@@ -1,0 +1,17 @@
+[package]
+name = "bench-sigs"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+signet = { git = "https://github.com/devonjonte/signet", rev = "55a84c56e394232d0fef0276b829979091ee8775" }
+clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev = "523e5c96126cf9cc2767e50095bf9e2abbf27abf" }
+
+[build-dependencies]
+cc = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

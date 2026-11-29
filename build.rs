@@ -1,0 +1,156 @@
+use std::env;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+fn main() {
+    let deps_dir = env::var("BENCH_SIGS_DEPS")
+        .map(PathBuf::from)
+        .unwrap_or_else(|_| PathBuf::from("/home/agent/bench-sigs-deps"));
+    let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
+    let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
+
+    println!("cargo:rerun-if-env-changed=BENCH_SIGS_DEPS");
+    println!("cargo:rerun-if-changed=csrc/mldsa44_wrap.c");
+    println!("cargo:rerun-if-changed=csrc/faest_em_128s_wrap.cpp");
+
+    build_mldsa44(&deps_dir, &arch);
+    build_faest_em_128s(&deps_dir, &out_dir, &arch);
+}
+
+fn build_mldsa44(deps_dir: &Path, arch: &str) {
+    let mono = deps_dir.join("mldsa-native/examples/monolithic_build_native");
+    let mld_dir = mono.join("mldsa_native");
+
+    let mut b = cc::Build::new();
+    b.opt_level(3)
+        .flag("-std=c99")
+        .flag("-fomit-frame-pointer")
+        .define("MLD_CONFIG_PARAMETER_SET", "44")
+        .include(&mld_dir)
+        .include(&mono)
+        .file(mld_dir.join("mldsa_native.c"))
+        .file(mld_dir.join("mldsa_native_asm.S"))
+        .file("csrc/mldsa44_wrap.c");
+
+    if arch == "x86_64" {
+        b.flag("-march=native");
+    } else if arch == "aarch64" {
+        b.flag("-march=armv8-a");
+    }
+    b.compile("mldsa44_native");
+}
+
+fn build_faest_em_128s(deps_dir: &Path, out_dir: &Path, arch: &str) {
+    let faest = deps_dir.join("faest-arch-opt");
+    let xkcp = deps_dir.join("xkcp");
+    let crt_dir = out_dir.join("faest_crt");
+    fs::create_dir_all(&crt_dir).unwrap();
+
+    // Generate only the 128s CRT table (~1s) needed by faest::v3::faest_em_128_s.
+    let json_path = crt_dir.join("crt_constants_128s.json");
+    let cpp_path = crt_dir.join("crt_constants_128s.cpp");
+    let hpp_path = crt_dir.join("crt_constants_128s.hpp");
+    let gen_hdr = crt_dir.join("generated_crt_constants.hpp");
+    if !cpp_path.exists() || !hpp_path.exists() {
+        let st = Command::new("python3")
+            .arg(faest.join("tools/vole_mult_tables.py"))
+            .args(["--preset", "128s", "--out"])
+            .arg(&json_path)
+            .status()
+            .expect("python3 vole_mult_tables.py");
+        assert!(st.success(), "vole_mult_tables.py failed");
+
+        let cpp_out = Command::new("python3")
+            .arg(faest.join("tools/gen_crt_tables.py"))
+            .arg(&json_path)
+            .output()
+            .expect("gen_crt_tables.py cpp");
+        assert!(cpp_out.status.success(), "gen_crt_tables.py cpp failed");
+        fs::write(&cpp_path, cpp_out.stdout).unwrap();
+
+        let hpp_out = Command::new("python3")
+            .arg(faest.join("tools/gen_crt_tables.py"))
+            .arg("--header")
+            .arg(&json_path)
+            .output()
+            .expect("gen_crt_tables.py header");
+        assert!(hpp_out.status.success(), "gen_crt_tables.py header failed");
+        fs::write(&hpp_path, hpp_out.stdout).unwrap();
+    }
+    fs::write(&gen_hdr, "#include \"crt_constants_128s.hpp\"\n").unwrap();
+
+    let mut xkcp_incs = vec![
+        xkcp.clone(),
+        xkcp.join("lib/common"),
+        xkcp.join("lib/high/Keccak"),
+        xkcp.join("lib/high/Keccak/FIPS202"),
+        xkcp.join("lib/low/common"),
+        xkcp.join("lib/low/KeccakP-1600/common"),
+    ];
+    let mut xkcp_srcs = vec![
+        xkcp.join("lib/high/Keccak/FIPS202/KeccakHash.c"),
+        xkcp.join("lib/high/Keccak/KeccakSponge.c"),
+        faest.join("sha3/KeccakHash-times4.c"),
+        faest.join("sha3/KeccakSponge-times4.c"),
+    ];
+    if arch == "x86_64" {
+        xkcp_incs.extend([
+            xkcp.join("lib/low/KeccakP-1600/AVX2"),
+            xkcp.join("lib/low/KeccakP-1600/AVX2/SnP"),
+            xkcp.join("lib/low/KeccakP-1600-times4/AVX2"),
+            xkcp.join("lib/low/KeccakP-1600-times4/AVX2/SnP"),
+        ]);
+        xkcp_srcs.extend([
+            xkcp.join("lib/low/KeccakP-1600/AVX2/KeccakP-1600-AVX2.s"),
+            xkcp.join("lib/low/KeccakP-1600-times4/AVX2/KeccakP-1600-times4-AVX2.c"),
+        ]);
+    } else {
+        xkcp_incs.extend([
+            xkcp.join("lib/low/KeccakP-1600/plain-64bits"),
+            xkcp.join("lib/low/KeccakP-1600/plain-64bits/SnP"),
+            xkcp.join("lib/low/KeccakP-1600-times4/fallback-on1"),
+        ]);
+        xkcp_srcs.extend([
+            xkcp.join("lib/low/KeccakP-1600/plain-64bits/KeccakP-1600-opt64.c"),
+            xkcp.join("lib/low/KeccakP-1600-times4/fallback-on1/KeccakP-1600-times4-on1.c"),
+        ]);
+    }
+
+    let mut cb = cc::Build::new();
+    cb.opt_level(3).define("NDEBUG", None).include(&faest);
+    for inc in &xkcp_incs {
+        cb.include(inc);
+    }
+    for src in &xkcp_srcs {
+        cb.file(src);
+    }
+    if arch == "x86_64" {
+        cb.flag("-march=native");
+    } else if arch == "aarch64" {
+        cb.flag("-march=armv8.2-a+crypto");
+    }
+    cb.compile("xkcp_faest");
+
+    let mut cppb = cc::Build::new();
+    cppb.cpp(true)
+        .opt_level(3)
+        .flag("-std=c++23")
+        .flag("-Wno-psabi")
+        .define("NDEBUG", None)
+        .include(&faest)
+        .include(&crt_dir)
+        .file(faest.join("aes.cpp"))
+        .file(faest.join("polynomials_constants.cpp"))
+        .file(&cpp_path)
+        .file("csrc/faest_em_128s_wrap.cpp");
+    for inc in &xkcp_incs {
+        cppb.include(inc);
+    }
+    if arch == "x86_64" {
+        cppb.flag("-march=native");
+    } else if arch == "aarch64" {
+        cppb.flag("-march=armv8.2-a+crypto");
+    }
+    cppb.compile("faest_em_128s");
+}

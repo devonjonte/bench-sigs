@@ -1,0 +1,24 @@
+#!/bin/sh
+set -eu
+# Fetch pinned C/C++ competitor sources into ./deps (or $BENCH_SIGS_DEPS).
+DEPS="${BENCH_SIGS_DEPS:-$(cd "$(dirname "$0")/.." && pwd)/deps}"
+mkdir -p "$DEPS"
+
+if [ ! -d "$DEPS/mldsa-native" ]; then
+  git clone --depth 1 --branch v2.1.0 https://github.com/pq-code-package/mldsa-native.git "$DEPS/mldsa-native"
+fi
+
+if [ ! -d "$DEPS/faest-arch-opt" ]; then
+  git clone https://github.com/faest-sign/faest-arch-opt.git "$DEPS/faest-arch-opt"
+  git -C "$DEPS/faest-arch-opt" checkout 1d83309
+fi
+
+if [ ! -d "$DEPS/xkcp" ]; then
+  git clone --depth 1 https://github.com/XKCP/XKCP.git "$DEPS/xkcp"
+  git -C "$DEPS/xkcp" fetch --depth 1 origin eb5244d6b95fb1c434b211bac293093e18aa8fd1
+  git -C "$DEPS/xkcp" checkout eb5244d6b95fb1c434b211bac293093e18aa8fd1
+  git -C "$DEPS/xkcp" apply "$DEPS/faest-arch-opt/subprojects/packagefiles/0001-Fix-unaligned-load-in-KeccakP1600times4_AVX2_AddByte.patch"
+  cp "$DEPS/faest-arch-opt/subprojects/packagefiles/xkcp/config.h" "$DEPS/xkcp/config.h"
+fi
+
+echo "Dependencies ready in $DEPS"

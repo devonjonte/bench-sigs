@@ -1,0 +1,4 @@
+/target
+/deps
+*.pyc
+__pycache__/

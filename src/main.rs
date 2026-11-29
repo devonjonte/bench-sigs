@@ -1,0 +1,787 @@
+//! Head-to-head single-core benchmark: Signet (BLINCS-48-X) vs ML-DSA-44 (mldsa-native) vs FAEST-EM-128s (faest-arch-opt).
+//! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
+
+use signet::{Context, IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet, SignetId};
+use std::env;
+use std::fs;
+use std::hint::black_box;
+use std::process;
+
+const BENCH_CTX_BYTES: &[u8] = b"sig-bench v1";
+const BENCH_CTX: Context<'static> = Context::new(BENCH_CTX_BYTES);
+const POOL_SIZE: usize = 16;
+
+unsafe extern "C" {
+    fn bench_mldsa44_pk_bytes() -> usize;
+    fn bench_mldsa44_sk_bytes() -> usize;
+    fn bench_mldsa44_sig_bytes() -> usize;
+    fn bench_mldsa44_keygen(pk: *mut u8, sk: *mut u8, seed32: *const u8) -> i32;
+    fn bench_mldsa44_sign(
+        sig: *mut u8,
+        msg: *const u8,
+        msg_len: usize,
+        ctx: *const u8,
+        ctx_len: usize,
+        rnd32: *const u8,
+        sk: *const u8,
+    ) -> i32;
+    fn bench_mldsa44_verify(
+        sig: *const u8,
+        msg: *const u8,
+        msg_len: usize,
+        ctx: *const u8,
+        ctx_len: usize,
+        pk: *const u8,
+    ) -> i32;
+
+    fn bench_faest_pk_bytes() -> usize;
+    fn bench_faest_sk_bytes() -> usize;
+    fn bench_faest_sig_bytes() -> usize;
+    fn bench_faest_keygen(pk: *mut u8, sk: *mut u8, seed32: *const u8) -> i32;
+    fn bench_faest_sign(
+        sig: *mut u8,
+        msg: *const u8,
+        msg_len: usize,
+        sk: *const u8,
+        rho: *const u8,
+        rho_len: usize,
+    ) -> i32;
+    fn bench_faest_verify(sig: *const u8, msg: *const u8, msg_len: usize, pk: *const u8) -> i32;
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Contender {
+    Signet,
+    Mldsa44,
+    FaestEm128s,
+}
+
+impl Contender {
+    fn from_str(s: &str) -> Self {
+        match s {
+            "signet" => Self::Signet,
+            "mldsa44" => Self::Mldsa44,
+            "faest_em_128s" => Self::FaestEm128s,
+            other => panic!("unknown contender: {other}"),
+        }
+    }
+
+    fn key(self) -> &'static str {
+        match self {
+            Self::Signet => "signet",
+            Self::Mldsa44 => "mldsa44",
+            Self::FaestEm128s => "faest_em_128s",
+        }
+    }
+
+    fn sizes(self) -> (usize, usize, usize) {
+        match self {
+            Self::Signet => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
+            Self::Mldsa44 => unsafe {
+                (
+                    bench_mldsa44_pk_bytes(),
+                    bench_mldsa44_sk_bytes(),
+                    bench_mldsa44_sig_bytes(),
+                )
+            },
+            Self::FaestEm128s => unsafe {
+                (
+                    bench_faest_pk_bytes(),
+                    bench_faest_sk_bytes(),
+                    bench_faest_sig_bytes(),
+                )
+            },
+        }
+    }
+}
+
+fn make_seed(i: usize) -> [u8; 32] {
+    let mut s = [0u8; 32];
+    for (k, b) in s.iter_mut().enumerate() {
+        *b = ((i as u32).wrapping_mul(37).wrapping_add((k as u32).wrapping_mul(17)).wrapping_add(11)) as u8;
+    }
+    s
+}
+
+fn make_msg(len: usize) -> Vec<u8> {
+    (0..len).map(|i| (i.wrapping_mul(31).wrapping_add(7) & 0xff) as u8).collect()
+}
+
+fn emit_batches(contender: &str, workload: &str, point: &str, bytes: usize, batches: &[clocks::Batch]) {
+    for b in batches {
+        let (cyc, ins, cm, mhz, e_pct) = if let Some(c) = b.counts {
+            (
+                c.p.cycles + c.e.cycles,
+                c.p.instructions + c.e.instructions,
+                c.p.cache_misses + c.e.cache_misses,
+                c.mhz(),
+                c.e_percent(),
+            )
+        } else {
+            (0, 0, 0, 0, 0)
+        };
+        println!(
+            "{contender}\t{workload}\t{point}\t{bytes}\t{}\t{}\t{cyc}\t{ins}\t{cm}\t{mhz}\t{e_pct}",
+            b.calls, b.wall_ns
+        );
+    }
+}
+
+fn emit_prepared(contender: &str, workload: &str, point: &str, bytes: usize, batches: &[clocks::PreparedBatch]) {
+    let calls: Vec<clocks::Batch> = batches.iter().map(|b| b.calls).collect();
+    emit_batches(contender, workload, point, bytes, &calls);
+}
+
+fn read_cpu_model() -> String {
+    if let Ok(txt) = fs::read_to_string("/proc/cpuinfo") {
+        for line in txt.lines() {
+            if let Some(rest) = line.strip_prefix("model name") {
+                if let Some((_, val)) = rest.split_once(':') {
+                    return val.trim().to_owned();
+                }
+            }
+        }
+    }
+    "unknown".to_owned()
+}
+
+fn read_governor() -> String {
+    fs::read_to_string("/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor")
+        .map(|s| s.trim().to_owned())
+        .unwrap_or_else(|_| "unknown".to_owned())
+}
+
+fn self_test_all() {
+    let dir = env::temp_dir().join(format!("bench-sigs-selftest-{}", process::id()));
+    let _ = fs::remove_dir_all(&dir);
+    fs::create_dir_all(&dir).unwrap();
+    let state = dir.join("signet.salt");
+    Randomness::create(&state).unwrap();
+    let rng = Randomness::initialize(&state).unwrap();
+
+    let msg = make_msg(128);
+    let mut bad_msg = msg.clone();
+    bad_msg[0] ^= 1;
+    let seed = make_seed(0);
+    let rnd = make_seed(99);
+
+    // 1. Signet
+    {
+        let (pk_b, sk_b, sig_b) = Contender::Signet.sizes();
+        let sk = Signet::from_seed(&seed);
+        let vk = SignetId::from_bytes(sk.id().as_bytes());
+        let sig = sk.imprint(&rng, BENCH_CTX, &msg);
+        vk.verify(BENCH_CTX, &msg, &sig).expect("signet verify ok");
+        assert!(vk.verify(BENCH_CTX, &bad_msg, &sig).is_err(), "signet bad msg rejected");
+        let mut bad_bytes = *sig.as_bytes();
+        bad_bytes[0] ^= 1;
+        let bad_sig = Imprint::try_from(bad_bytes.as_slice()).unwrap();
+        assert!(vk.verify(BENCH_CTX, &msg, &bad_sig).is_err(), "signet bad sig rejected");
+        eprintln!("SELF-TEST PASS: signet (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)", pk_b + sig_b);
+    }
+
+    // 2. ML-DSA-44
+    {
+        let (pk_b, sk_b, sig_b) = Contender::Mldsa44.sizes();
+        let mut pk = vec![0u8; pk_b];
+        let mut sk = vec![0u8; sk_b];
+        let mut sig = vec![0u8; sig_b];
+        unsafe {
+            assert_eq!(bench_mldsa44_keygen(pk.as_mut_ptr(), sk.as_mut_ptr(), seed.as_ptr()), 0);
+            assert_eq!(
+                bench_mldsa44_sign(
+                    sig.as_mut_ptr(),
+                    msg.as_ptr(),
+                    msg.len(),
+                    BENCH_CTX_BYTES.as_ptr(),
+                    BENCH_CTX_BYTES.len(),
+                    rnd.as_ptr(),
+                    sk.as_ptr(),
+                ),
+                0
+            );
+            assert_eq!(
+                bench_mldsa44_verify(
+                    sig.as_ptr(),
+                    msg.as_ptr(),
+                    msg.len(),
+                    BENCH_CTX_BYTES.as_ptr(),
+                    BENCH_CTX_BYTES.len(),
+                    pk.as_ptr(),
+                ),
+                0
+            );
+            assert_ne!(
+                bench_mldsa44_verify(
+                    sig.as_ptr(),
+                    bad_msg.as_ptr(),
+                    bad_msg.len(),
+                    BENCH_CTX_BYTES.as_ptr(),
+                    BENCH_CTX_BYTES.len(),
+                    pk.as_ptr(),
+                ),
+                0
+            );
+            sig[0] ^= 1;
+            assert_ne!(
+                bench_mldsa44_verify(
+                    sig.as_ptr(),
+                    msg.as_ptr(),
+                    msg.len(),
+                    BENCH_CTX_BYTES.as_ptr(),
+                    BENCH_CTX_BYTES.len(),
+                    pk.as_ptr(),
+                ),
+                0
+            );
+        }
+        eprintln!("SELF-TEST PASS: mldsa44 (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)", pk_b + sig_b);
+    }
+
+    // 3. FAEST-EM-128s
+    {
+        let (pk_b, sk_b, sig_b) = Contender::FaestEm128s.sizes();
+        let mut pk = vec![0u8; pk_b];
+        let mut sk = vec![0u8; sk_b];
+        let mut sig = vec![0u8; sig_b];
+        unsafe {
+            assert_eq!(bench_faest_keygen(pk.as_mut_ptr(), sk.as_mut_ptr(), seed.as_ptr()), 0);
+            assert_eq!(
+                bench_faest_sign(sig.as_mut_ptr(), msg.as_ptr(), msg.len(), sk.as_ptr(), rnd.as_ptr(), 16),
+                0
+            );
+            assert_eq!(bench_faest_verify(sig.as_ptr(), msg.as_ptr(), msg.len(), pk.as_ptr()), 0);
+            assert_ne!(bench_faest_verify(sig.as_ptr(), bad_msg.as_ptr(), bad_msg.len(), pk.as_ptr()), 0);
+            sig[0] ^= 1;
+            assert_ne!(bench_faest_verify(sig.as_ptr(), msg.as_ptr(), msg.len(), pk.as_ptr()), 0);
+        }
+        eprintln!(
+            "SELF-TEST PASS: faest_em_128s (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)",
+            pk_b + sig_b
+        );
+    }
+
+    let _ = fs::remove_dir_all(&dir);
+}
+
+#[inline(never)]
+fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usize, layout_pad: usize) {
+    // Shift stack frame slightly across layout runs to reduce alignment bias.
+    let mut stack_pad = [0u8; 4096];
+    let pad_idx = layout_pad % stack_pad.len();
+    black_box(&mut stack_pad[pad_idx]);
+
+    let (pk_b, sk_b, sig_b) = c.sizes();
+    println!("#meta\tcontender\t{}", c.key());
+    println!("#meta\tpk_bytes\t{pk_b}");
+    println!("#meta\tsk_bytes\t{sk_b}");
+    println!("#meta\tsig_bytes\t{sig_b}");
+    println!("#meta\twire_total_bytes\t{}", pk_b + sig_b);
+    println!("#meta\tcpu\t{}", read_cpu_model());
+    println!("#meta\tgovernor\t{}", read_governor());
+    println!("#meta\twall_clock\t{}", clocks::WALL_CLOCK);
+    println!("#meta\tcounter_overhead\t{}", clocks::read_overhead());
+    println!("contender\tworkload\tpoint\tbytes\tcalls\twall_ns\tcycles\tinsns\tcache_misses\tmhz\te_pct");
+
+    let batch_ns = batch_ms * 1_000_000;
+    let seeds: Vec<[u8; 32]> = (0..POOL_SIZE).map(make_seed).collect();
+    let rnds: Vec<[u8; 32]> = (0..POOL_SIZE).map(|i| make_seed(1000 + i)).collect();
+    let sizes: &[(&str, usize)] = &[
+        ("64 B", 64),
+        ("1 KiB", 1024),
+        ("64 KiB", 65_536),
+        ("1 MiB", 1_048_576),
+        ("16 MiB", 16 * 1_048_576),
+    ];
+
+    match c {
+        Contender::Signet => {
+            let dir = env::temp_dir().join(format!("bench-sigs-signet-{}", process::id()));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).unwrap();
+            let state = dir.join("signet.salt");
+            Randomness::create(&state).unwrap();
+            let rng = Randomness::initialize(&state).unwrap();
+
+            let sks: Vec<Signet> = seeds.iter().map(Signet::from_seed).collect();
+            let vks: Vec<SignetId> = sks.iter().map(|s| SignetId::from_bytes(s.id().as_bytes())).collect();
+
+            // Warmup
+            for i in 0..4 {
+                let s = sks[i].imprint(&rng, BENCH_CTX, b"warmup");
+                vks[i].verify(BENCH_CTX, b"warmup", &s).unwrap();
+            }
+
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(Signet::from_seed(black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<Imprint> = sks.iter().map(|sk| sk.imprint(&rng, BENCH_CTX, &msg)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    vk.verify(BENCH_CTX, &msg, sig).unwrap();
+                }
+
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let sk = &sks[si % POOL_SIZE];
+                    si += 1;
+                    black_box(sk.imprint(&rng, BENCH_CTX, black_box(&msg)));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(vks[idx].verify(BENCH_CTX, black_box(&msg), black_box(&sigs[idx]))).is_ok());
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % POOL_SIZE;
+                                    isi += 1;
+                                },
+                                |idx| {
+                                    black_box(sks[*idx].imprint(&rng, BENCH_CTX, black_box(&msg)));
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % POOL_SIZE;
+                                    ivi += 1;
+                                },
+                                |idx| {
+                                    assert!(black_box(vks[*idx].verify(BENCH_CTX, black_box(&msg), black_box(&sigs[*idx]))).is_ok());
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+            let _ = fs::remove_dir_all(&dir);
+        }
+        Contender::Mldsa44 => {
+            let mut pks = vec![vec![0u8; pk_b]; POOL_SIZE];
+            let mut sks = vec![vec![0u8; sk_b]; POOL_SIZE];
+            for i in 0..POOL_SIZE {
+                unsafe {
+                    assert_eq!(bench_mldsa44_keygen(pks[i].as_mut_ptr(), sks[i].as_mut_ptr(), seeds[i].as_ptr()), 0);
+                }
+            }
+            let mut sig_buf = vec![0u8; sig_b];
+            let mut pk_buf = vec![0u8; pk_b];
+            let mut sk_buf = vec![0u8; sk_b];
+
+            // Warmup
+            for i in 0..8 {
+                unsafe {
+                    assert_eq!(
+                        bench_mldsa44_sign(
+                            sig_buf.as_mut_ptr(),
+                            b"warmup".as_ptr(),
+                            6,
+                            BENCH_CTX_BYTES.as_ptr(),
+                            BENCH_CTX_BYTES.len(),
+                            rnds[i % POOL_SIZE].as_ptr(),
+                            sks[i % POOL_SIZE].as_ptr(),
+                        ),
+                        0
+                    );
+                    assert_eq!(
+                        bench_mldsa44_verify(
+                            sig_buf.as_ptr(),
+                            b"warmup".as_ptr(),
+                            6,
+                            BENCH_CTX_BYTES.as_ptr(),
+                            BENCH_CTX_BYTES.len(),
+                            pks[i % POOL_SIZE].as_ptr(),
+                        ),
+                        0
+                    );
+                }
+            }
+
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                unsafe {
+                    assert_eq!(
+                        bench_mldsa44_keygen(
+                            black_box(pk_buf.as_mut_ptr()),
+                            black_box(sk_buf.as_mut_ptr()),
+                            black_box(s.as_ptr()),
+                        ),
+                        0
+                    );
+                }
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let mut sigs = vec![vec![0u8; sig_b]; POOL_SIZE];
+                for i in 0..POOL_SIZE {
+                    unsafe {
+                        assert_eq!(
+                            bench_mldsa44_sign(
+                                sigs[i].as_mut_ptr(),
+                                msg.as_ptr(),
+                                msg.len(),
+                                BENCH_CTX_BYTES.as_ptr(),
+                                BENCH_CTX_BYTES.len(),
+                                rnds[i].as_ptr(),
+                                sks[i].as_ptr(),
+                            ),
+                            0
+                        );
+                        assert_eq!(
+                            bench_mldsa44_verify(
+                                sigs[i].as_ptr(),
+                                msg.as_ptr(),
+                                msg.len(),
+                                BENCH_CTX_BYTES.as_ptr(),
+                                BENCH_CTX_BYTES.len(),
+                                pks[i].as_ptr(),
+                            ),
+                            0
+                        );
+                    }
+                }
+
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    unsafe {
+                        assert_eq!(
+                            bench_mldsa44_sign(
+                                black_box(sig_buf.as_mut_ptr()),
+                                black_box(msg.as_ptr()),
+                                msg.len(),
+                                BENCH_CTX_BYTES.as_ptr(),
+                                BENCH_CTX_BYTES.len(),
+                                rnds[idx].as_ptr(),
+                                sks[idx].as_ptr(),
+                            ),
+                            0
+                        );
+                    }
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    unsafe {
+                        assert_eq!(
+                            bench_mldsa44_verify(
+                                black_box(sigs[idx].as_ptr()),
+                                black_box(msg.as_ptr()),
+                                msg.len(),
+                                BENCH_CTX_BYTES.as_ptr(),
+                                BENCH_CTX_BYTES.len(),
+                                pks[idx].as_ptr(),
+                            ),
+                            0
+                        );
+                    }
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % POOL_SIZE;
+                                    isi += 1;
+                                },
+                                |idx| unsafe {
+                                    assert_eq!(
+                                        bench_mldsa44_sign(
+                                            black_box(sig_buf.as_mut_ptr()),
+                                            black_box(msg.as_ptr()),
+                                            msg.len(),
+                                            BENCH_CTX_BYTES.as_ptr(),
+                                            BENCH_CTX_BYTES.len(),
+                                            rnds[*idx].as_ptr(),
+                                            sks[*idx].as_ptr(),
+                                        ),
+                                        0
+                                    );
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % POOL_SIZE;
+                                    ivi += 1;
+                                },
+                                |idx| unsafe {
+                                    assert_eq!(
+                                        bench_mldsa44_verify(
+                                            black_box(sigs[*idx].as_ptr()),
+                                            black_box(msg.as_ptr()),
+                                            msg.len(),
+                                            BENCH_CTX_BYTES.as_ptr(),
+                                            BENCH_CTX_BYTES.len(),
+                                            pks[*idx].as_ptr(),
+                                        ),
+                                        0
+                                    );
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
+        Contender::FaestEm128s => {
+            let mut pks = vec![vec![0u8; pk_b]; POOL_SIZE];
+            let mut sks = vec![vec![0u8; sk_b]; POOL_SIZE];
+            for i in 0..POOL_SIZE {
+                unsafe {
+                    assert_eq!(bench_faest_keygen(pks[i].as_mut_ptr(), sks[i].as_mut_ptr(), seeds[i].as_ptr()), 0);
+                }
+            }
+            let mut sig_buf = vec![0u8; sig_b];
+            let mut pk_buf = vec![0u8; pk_b];
+            let mut sk_buf = vec![0u8; sk_b];
+
+            // Warmup
+            for i in 0..4 {
+                unsafe {
+                    assert_eq!(
+                        bench_faest_sign(sig_buf.as_mut_ptr(), b"warmup".as_ptr(), 6, sks[i].as_ptr(), rnds[i].as_ptr(), 16),
+                        0
+                    );
+                    assert_eq!(bench_faest_verify(sig_buf.as_ptr(), b"warmup".as_ptr(), 6, pks[i].as_ptr()), 0);
+                }
+            }
+
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                unsafe {
+                    assert_eq!(
+                        bench_faest_keygen(
+                            black_box(pk_buf.as_mut_ptr()),
+                            black_box(sk_buf.as_mut_ptr()),
+                            black_box(s.as_ptr()),
+                        ),
+                        0
+                    );
+                }
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let mut sigs = vec![vec![0u8; sig_b]; POOL_SIZE];
+                for i in 0..POOL_SIZE {
+                    unsafe {
+                        assert_eq!(
+                            bench_faest_sign(sigs[i].as_mut_ptr(), msg.as_ptr(), msg.len(), sks[i].as_ptr(), rnds[i].as_ptr(), 16),
+                            0
+                        );
+                        assert_eq!(bench_faest_verify(sigs[i].as_ptr(), msg.as_ptr(), msg.len(), pks[i].as_ptr()), 0);
+                    }
+                }
+
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    unsafe {
+                        assert_eq!(
+                            bench_faest_sign(
+                                black_box(sig_buf.as_mut_ptr()),
+                                black_box(msg.as_ptr()),
+                                msg.len(),
+                                sks[idx].as_ptr(),
+                                rnds[idx].as_ptr(),
+                                16,
+                            ),
+                            0
+                        );
+                    }
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    unsafe {
+                        assert_eq!(
+                            bench_faest_verify(black_box(sigs[idx].as_ptr()), black_box(msg.as_ptr()), msg.len(), pks[idx].as_ptr()),
+                            0
+                        );
+                    }
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % POOL_SIZE;
+                                    isi += 1;
+                                },
+                                |idx| unsafe {
+                                    assert_eq!(
+                                        bench_faest_sign(
+                                            black_box(sig_buf.as_mut_ptr()),
+                                            black_box(msg.as_ptr()),
+                                            msg.len(),
+                                            sks[*idx].as_ptr(),
+                                            rnds[*idx].as_ptr(),
+                                            16,
+                                        ),
+                                        0
+                                    );
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % POOL_SIZE;
+                                    ivi += 1;
+                                },
+                                |idx| unsafe {
+                                    assert_eq!(
+                                        bench_faest_verify(
+                                            black_box(sigs[*idx].as_ptr()),
+                                            black_box(msg.as_ptr()),
+                                            msg.len(),
+                                            pks[*idx].as_ptr(),
+                                        ),
+                                        0
+                                    );
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
+    }
+}
+
+fn main() {
+    let args: Vec<String> = env::args().collect();
+    let mut contender: Option<Contender> = None;
+    let mut self_test = false;
+    let mut when_quiet = false;
+    let mut batches = 8usize;
+    let mut batch_ms = 120u64;
+    let mut idle_batches = 12usize;
+    let mut layout_pad = 0usize;
+
+    let mut i = 1;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--self-test" => self_test = true,
+            "--when-quiet" => when_quiet = true,
+            "--contender" => {
+                i += 1;
+                contender = Some(Contender::from_str(&args[i]));
+            }
+            "--batches" => {
+                i += 1;
+                batches = args[i].parse().unwrap();
+            }
+            "--batch-ms" => {
+                i += 1;
+                batch_ms = args[i].parse().unwrap();
+            }
+            "--idle-batches" => {
+                i += 1;
+                idle_batches = args[i].parse().unwrap();
+            }
+            "--layout-pad" => {
+                i += 1;
+                layout_pad = args[i].parse().unwrap();
+            }
+            other => panic!("unknown arg: {other}"),
+        }
+        i += 1;
+    }
+
+    if self_test {
+        self_test_all();
+        return;
+    }
+
+    let c = contender.expect("pass --contender signet|mldsa44|faest_em_128s or --self-test");
+    if when_quiet {
+        clocks::load::wait_until_quiet().expect("machine did not become quiet");
+    }
+    run_contender(c, batches, batch_ms, idle_batches, layout_pad);
+}
