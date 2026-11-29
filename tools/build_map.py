@@ -69,6 +69,18 @@ CONTENDER_INFO = {
         "sig_bytes": 3466,
         "wire_bytes": 3498,
     },
+    "slh_dsa_sha2_128s": {
+        "name": "SLH-DSA-SHA2-128s",
+        "short": "SLH-DSA-128s",
+        "color": "#059669",
+        "param": "FIPS 205 SHA2-128s (Cat. 1)",
+        "impl": "sphincs/sphincsplus sha2-avx2 (8-way AVX2 SHA-256)",
+        "assumption": "Hash-only (SHA-256, q ≤ 2⁶⁴)",
+        "pk_bytes": 32,
+        "sk_bytes": 64,
+        "sig_bytes": 7856,
+        "wire_bytes": 7888,
+    },
 }
 
 
@@ -178,7 +190,7 @@ HTML_TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Signet (BLINCS-48-X) vs ML-DSA-44 vs FAEST-EM-128s — Benchmark Map</title>
+<title>Signet (BLINCS-48-X) vs SLH-DSA-128s vs ML-DSA-44 vs FAEST-EM-128s — Benchmark Map</title>
 <style>
 :root {
   --bg: #fdfdfc;
@@ -264,8 +276,9 @@ h3 { font-size: 13px; margin: 0 0 8px; color: var(--ink2); font-weight: 600; }
 .bar-sub { font-size: 11px; color: var(--muted); margin-top: -2px; margin-bottom: 8px; padding-left: 126px; }
 
 /* Contender profile strip */
-.profiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 18px; }
-@media (max-width: 860px) { .profiles { grid-template-columns: 1fr; } }
+.profiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+@media (max-width: 1060px) { .profiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .profiles { grid-template-columns: 1fr; } }
 .prof {
   background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--c);
   border-radius: 8px; padding: 10px 12px;
@@ -323,10 +336,10 @@ svg text { user-select: none; }
 </style>
 </head>
 <body>
-<h1>How Signet (BLINCS-48-X) compares to ML-DSA-44 and FAEST-EM-128s</h1>
+<h1>How Signet (BLINCS-48-X) compares to SLH-DSA-128s, ML-DSA-44, and FAEST-EM-128s</h1>
 <p class="sub">
-  Single-core, bare-metal head-to-head comparison of three 128-bit-class post-quantum signature schemes —
-  weighting <b>signature &amp; public-key wire size</b> alongside verification latency, signing latency, key generation, and large-message scaling.
+  Single-core, bare-metal head-to-head comparison of four 128-bit-class post-quantum signature schemes —
+  weighting <b>signature &amp; verifying-key wire size</b> alongside verification latency, signing latency, key generation, and large-message scaling.
   Switch machines or wire-size modes in the bar below; click any workload card to inspect all raw per-layout batch samples, cycles, and IPC.
 </p>
 
@@ -421,14 +434,14 @@ svg text { user-select: none; }
 
 <script>
 const REPORT = @REPORT_JSON@;
-const ORDER = ["signet", "mldsa44", "faest_em_128s"];
+const ORDER = ["signet", "slh_dsa_sha2_128s", "mldsa44", "faest_em_128s"].filter(k => REPORT.contenders[k]);
 const MSG_POINTS = ["64 B", "1 KiB", "64 KiB", "1 MiB", "16 MiB"];
 const MSG_BYTES = { "64 B": 64, "1 KiB": 1024, "64 KiB": 65536, "1 MiB": 1048576, "16 MiB": 16777216 };
 
 let state = {
   host: REPORT.host_order[0],
   wire: "total", // "total" (pk + sig stacked) or "sig"
-  enabled: { signet: true, mldsa44: true, faest_em_128s: true },
+  enabled: Object.fromEntries(ORDER.map(k => [k, true])),
   openCard: null,
 };
 
@@ -861,10 +874,10 @@ function renderHostTable() {
   const el = document.getElementById("host-table");
   const head = `<thead><tr>
     <th>Bare-metal Machine</th>
-    <th>Verify 64 B (Signet / ML-DSA / FAEST)</th>
-    <th>Sign 64 B (Signet / ML-DSA / FAEST)</th>
-    <th>Keygen (Signet / ML-DSA / FAEST)</th>
-    <th>Verify 16 MiB (Signet / ML-DSA / FAEST)</th>
+    <th>Verify 64 B (${ORDER.map(k => REPORT.contenders[k].short).join(" / ")})</th>
+    <th>Sign 64 B (${ORDER.map(k => REPORT.contenders[k].short).join(" / ")})</th>
+    <th>Keygen (${ORDER.map(k => REPORT.contenders[k].short).join(" / ")})</th>
+    <th>Verify 16 MiB (${ORDER.map(k => REPORT.contenders[k].short).join(" / ")})</th>
   </tr></thead>`;
   const rows = REPORT.host_order.map(hk => {
     const m = REPORT.hosts[hk].meta;

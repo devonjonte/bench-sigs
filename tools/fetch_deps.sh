@@ -21,4 +21,9 @@ if [ ! -d "$DEPS/xkcp" ]; then
   cp "$DEPS/faest-arch-opt/subprojects/packagefiles/xkcp/config.h" "$DEPS/xkcp/config.h"
 fi
 
+if [ ! -d "$DEPS/sphincsplus" ]; then
+  git clone --depth 1 https://github.com/sphincs/sphincsplus.git "$DEPS/sphincsplus"
+  git -C "$DEPS/sphincsplus" checkout 7ec789a 2>/dev/null || true
+fi
+
 echo "Dependencies ready in $DEPS"

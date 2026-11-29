@@ -13,9 +13,11 @@ fn main() {
     println!("cargo:rerun-if-env-changed=BENCH_SIGS_DEPS");
     println!("cargo:rerun-if-changed=csrc/mldsa44_wrap.c");
     println!("cargo:rerun-if-changed=csrc/faest_em_128s_wrap.cpp");
+    println!("cargo:rerun-if-changed=csrc/slhdsa_sha2_128s_wrap.c");
 
     build_mldsa44(&deps_dir, &arch);
     build_faest_em_128s(&deps_dir, &out_dir, &arch);
+    build_slhdsa_sha2_128s(&deps_dir, &arch);
 }
 
 fn build_mldsa44(deps_dir: &Path, arch: &str) {
@@ -153,4 +155,57 @@ fn build_faest_em_128s(deps_dir: &Path, out_dir: &Path, arch: &str) {
         cppb.flag("-march=armv8.2-a+crypto");
     }
     cppb.compile("faest_em_128s");
+}
+
+fn build_slhdsa_sha2_128s(deps_dir: &Path, arch: &str) {
+    let spx = deps_dir.join("sphincsplus");
+    let mut b = cc::Build::new();
+    b.opt_level(3)
+        .flag("-std=c99")
+        .flag("-fomit-frame-pointer")
+        .define("PARAMS", "sphincs-sha2-128s");
+
+    if arch == "x86_64" {
+        let dir = spx.join("sha2-avx2");
+        b.flag("-march=native").include(&dir);
+        for f in [
+            "hash_sha2.c",
+            "hash_sha2x8.c",
+            "thash_sha2_simple.c",
+            "thash_sha2_simplex8.c",
+            "sha2.c",
+            "sha256x8.c",
+            "sha512x4.c",
+            "sha256avx.c",
+            "address.c",
+            "merkle.c",
+            "wots.c",
+            "utils.c",
+            "utilsx8.c",
+            "fors.c",
+            "sign.c",
+        ] {
+            b.file(dir.join(f));
+        }
+    } else {
+        let dir = spx.join("ref");
+        b.include(&dir);
+        for f in [
+            "hash_sha2.c",
+            "thash_sha2_simple.c",
+            "sha2.c",
+            "address.c",
+            "merkle.c",
+            "wots.c",
+            "wotsx1.c",
+            "utils.c",
+            "utilsx1.c",
+            "fors.c",
+            "sign.c",
+        ] {
+            b.file(dir.join(f));
+        }
+    }
+    b.file("csrc/slhdsa_sha2_128s_wrap.c");
+    b.compile("slhdsa_sha2_128s");
 }
