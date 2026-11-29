@@ -132,12 +132,13 @@ fn make_msg(len: usize) -> Vec<u8> {
 fn emit_batches(contender: &str, workload: &str, point: &str, bytes: usize, batches: &[clocks::Batch]) {
     for b in batches {
         let (cyc, ins, cm, mhz, e_pct) = if let Some(c) = b.counts {
+            let total_time = c.p.time_ns + c.e.time_ns;
             (
                 c.p.cycles + c.e.cycles,
                 c.p.instructions + c.e.instructions,
                 c.p.cache_misses + c.e.cache_misses,
-                c.mhz(),
-                c.e_percent(),
+                if total_time > 0 { c.mhz() } else { 0 },
+                if total_time > 0 { c.e_percent() } else { 0 },
             )
         } else {
             (0, 0, 0, 0, 0)
@@ -161,6 +162,18 @@ fn read_cpu_model() -> String {
                 if let Some((_, val)) = rest.split_once(':') {
                     return val.trim().to_owned();
                 }
+            }
+        }
+    }
+    #[cfg(target_os = "macos")]
+    if let Ok(out) = process::Command::new("sysctl")
+        .args(["-n", "machdep.cpu.brand_string"])
+        .output()
+    {
+        if out.status.success() {
+            let s = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+            if !s.is_empty() {
+                return s;
             }
         }
     }

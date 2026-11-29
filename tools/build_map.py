@@ -10,6 +10,16 @@ import sys
 from pathlib import Path
 
 HOST_META = {
+    "apple-m6": {
+        "short": "Apple M6",
+        "arch": "ARM64 · SME2 + NEON + SHA3",
+        "kind": "Desktop",
+    },
+    "apple-m4": {
+        "short": "Apple M4",
+        "arch": "ARM64 · SME + NEON + SHA3",
+        "kind": "Desktop",
+    },
     "x86-9700x": {
         "short": "Ryzen 7 9700X",
         "arch": "Zen 5 · AVX-512 + VAES",
