@@ -43,18 +43,6 @@ HOST_META = {
 }
 
 CONTENDER_INFO = {
-    "signet": {
-        "name": "Signet (BLINCS-48-X)",
-        "short": "Signet",
-        "color": "#6d28d9",
-        "param": "BLINCS-48-X Draft 0.6.0",
-        "impl": "servil-software-factory/signet (blake3-servil-core 0.12.0)",
-        "assumption": "Hash-only (BLAKE3, q ≤ 2⁴⁸)",
-        "pk_bytes": 32,
-        "sk_bytes": 32,
-        "sig_bytes": 3990,
-        "wire_bytes": 4022,
-    },
     "mldsa44": {
         "name": "ML-DSA-44 (mldsa-native)",
         "short": "ML-DSA-44",
@@ -212,7 +200,7 @@ HTML_TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Signet (BLINCS-48-X) vs SLH-DSA-128s vs ML-DSA-44 vs FAEST-EM-128s — Benchmark Map</title>
+<title>SLH-DSA-128s vs ML-DSA-44 vs ML-DSA-44 (VG) vs FAEST-EM-128s — Benchmark Map</title>
 <style>
 :root {
   --bg: #fdfdfc;
@@ -356,9 +344,9 @@ svg text { user-select: none; }
 </style>
 </head>
 <body>
-<h1>How Signet (BLINCS-48-X) compares to SLH-DSA-128s, ML-DSA-44, and FAEST-EM-128s</h1>
+<h1>Post-quantum signatures: SLH-DSA-128s, ML-DSA-44, ML-DSA-44 (VG), and FAEST-EM-128s</h1>
 <p class="sub">
-  Single-core, bare-metal head-to-head comparison of four 128-bit-class post-quantum signature schemes —
+  Single-core, bare-metal head-to-head comparison of 128-bit-class post-quantum signature schemes —
   weighting <b>signature &amp; verifying-key wire size</b> alongside verification latency, signing latency, key generation, and large-message scaling.
   Switch machines or wire-size modes in the bar below; click any workload card to inspect all raw per-layout batch samples, cycles, and IPC.
 </p>
@@ -421,7 +409,7 @@ svg text { user-select: none; }
 
 <h2>3. Message-size scaling (64 B → 16 MiB)</h2>
 <p class="sub" style="margin-bottom:10px">
-  How verify and sign latency scale from small 64 B hashes/headers up to 16 MiB release artifacts — showing where Signet's single-pass BLAKE3 catches up to SHAKE-based ML-DSA-44 and FAEST-EM-128s. Hover any column to read exact latency and throughput.
+  How verify and sign latency scale from small 64 B hashes/headers up to 16 MiB release artifacts across SHA-256, SHAKE256, and AES-based post-quantum signatures. Hover any column to read exact latency and throughput.
 </p>
 <div class="two-col">
   <div class="panel">
@@ -454,7 +442,7 @@ svg text { user-select: none; }
 
 <script>
 const REPORT = @REPORT_JSON@;
-const ORDER = ["signet", "slh_dsa_sha2_128s", "mldsa44", "mldsa44_vg", "faest_em_128s"].filter(k => REPORT.contenders[k]);
+const ORDER = ["slh_dsa_sha2_128s", "mldsa44", "mldsa44_vg", "faest_em_128s"].filter(k => REPORT.contenders[k]);
 const MSG_POINTS = ["64 B", "1 KiB", "64 KiB", "1 MiB", "16 MiB"];
 const MSG_BYTES = { "64 B": 64, "1 KiB": 1024, "64 KiB": 65536, "1 MiB": 1048576, "16 MiB": 16777216 };
 
