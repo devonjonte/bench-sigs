@@ -6,6 +6,7 @@ use std::env;
 use std::fs;
 use std::hint::black_box;
 use std::process;
+use verified_garbage::mldsa44::{SigningKey44 as VgSk44, VerifyingKey44 as VgVk44};
 
 const BENCH_CTX_BYTES: &[u8] = b"sig-bench v1";
 const BENCH_CTX: Context<'static> = Context::new(BENCH_CTX_BYTES);
@@ -61,6 +62,7 @@ unsafe extern "C" {
 enum Contender {
     Signet,
     Mldsa44,
+    Mldsa44Vg,
     FaestEm128s,
     SlhDsaSha2_128s,
 }
@@ -70,6 +72,7 @@ impl Contender {
         match s {
             "signet" => Self::Signet,
             "mldsa44" => Self::Mldsa44,
+            "mldsa44_vg" => Self::Mldsa44Vg,
             "faest_em_128s" => Self::FaestEm128s,
             "slh_dsa_sha2_128s" => Self::SlhDsaSha2_128s,
             other => panic!("unknown contender: {other}"),
@@ -80,6 +83,7 @@ impl Contender {
         match self {
             Self::Signet => "signet",
             Self::Mldsa44 => "mldsa44",
+            Self::Mldsa44Vg => "mldsa44_vg",
             Self::FaestEm128s => "faest_em_128s",
             Self::SlhDsaSha2_128s => "slh_dsa_sha2_128s",
         }
@@ -88,7 +92,7 @@ impl Contender {
     fn sizes(self) -> (usize, usize, usize) {
         match self {
             Self::Signet => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
-            Self::Mldsa44 => unsafe {
+            Self::Mldsa44 | Self::Mldsa44Vg => unsafe {
                 (
                     bench_mldsa44_pk_bytes(),
                     bench_mldsa44_sk_bytes(),
@@ -298,6 +302,37 @@ fn self_test_all() {
         }
         eprintln!(
             "SELF-TEST PASS: slh_dsa_sha2_128s (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)",
+            pk_b + sig_b
+        );
+    }
+
+    // 5. ML-DSA-44 (verified-garbage) + cross-verify against mldsa-native!
+    {
+        let (pk_b, sk_b, sig_b) = Contender::Mldsa44Vg.sizes();
+        let sk = VgSk44::from_seed(&seed).expect("vg keygen");
+        let vk = VgVk44::from_bytes(sk.verifying_key().as_bytes());
+        let mut sig = sk.sign_deterministic(&msg, BENCH_CTX_BYTES).expect("vg sign");
+        vk.verify(&msg, BENCH_CTX_BYTES, &sig).expect("vg verify ok");
+        assert!(vk.verify(&bad_msg, BENCH_CTX_BYTES, &sig).is_err(), "vg bad msg rejected");
+        // Cross-verify VG signature with mldsa-native!
+        unsafe {
+            assert_eq!(
+                bench_mldsa44_verify(
+                    sig.as_ptr(),
+                    msg.as_ptr(),
+                    msg.len(),
+                    BENCH_CTX_BYTES.as_ptr(),
+                    BENCH_CTX_BYTES.len(),
+                    vk.as_bytes().as_ptr(),
+                ),
+                0,
+                "mldsa-native must verify verified-garbage ML-DSA-44 signature"
+            );
+        }
+        sig[0] ^= 1;
+        assert!(vk.verify(&msg, BENCH_CTX_BYTES, &sig).is_err(), "vg bad sig rejected");
+        eprintln!(
+            "SELF-TEST PASS: mldsa44_vg (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B; cross-verified with mldsa-native)",
             pk_b + sig_b
         );
     }
@@ -616,6 +651,94 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                                         ),
                                         0
                                     );
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
+        Contender::Mldsa44Vg => {
+            let sks: Vec<VgSk44> = seeds.iter().map(|s| VgSk44::from_seed(s).unwrap()).collect();
+            let vks: Vec<VgVk44> = sks.iter().map(|s| VgVk44::from_bytes(s.verifying_key().as_bytes())).collect();
+
+            // Warmup
+            for i in 0..8 {
+                let s = sks[i].sign_deterministic(b"warmup", BENCH_CTX_BYTES).unwrap();
+                vks[i].verify(b"warmup", BENCH_CTX_BYTES, &s).unwrap();
+            }
+
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(VgSk44::from_seed(black_box(s)).unwrap());
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<[u8; 2420]> = sks
+                    .iter()
+                    .map(|sk| sk.sign_deterministic(&msg, BENCH_CTX_BYTES).unwrap())
+                    .collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    vk.verify(&msg, BENCH_CTX_BYTES, sig).unwrap();
+                }
+
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    black_box(sks[idx].sign_deterministic(black_box(&msg), BENCH_CTX_BYTES).unwrap());
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(vks[idx].verify(black_box(&msg), BENCH_CTX_BYTES, black_box(&sigs[idx]))).is_ok());
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % POOL_SIZE;
+                                    isi += 1;
+                                },
+                                |idx| {
+                                    black_box(sks[*idx].sign_deterministic(black_box(&msg), BENCH_CTX_BYTES).unwrap());
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % POOL_SIZE;
+                                    ivi += 1;
+                                },
+                                |idx| {
+                                    assert!(black_box(vks[*idx].verify(black_box(&msg), BENCH_CTX_BYTES, black_box(&sigs[*idx]))).is_ok());
                                 },
                             )
                         })

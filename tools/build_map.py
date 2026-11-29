@@ -46,11 +46,23 @@ CONTENDER_INFO = {
         "wire_bytes": 4022,
     },
     "mldsa44": {
-        "name": "ML-DSA-44",
+        "name": "ML-DSA-44 (mldsa-native)",
         "short": "ML-DSA-44",
         "color": "#0284c7",
         "param": "FIPS 204 ML-DSA-44 (Cat. 2)",
         "impl": "pq-code-package/mldsa-native v2.1.0 (native AVX2/AVX-512)",
+        "assumption": "Module-LWE / Module-SIS lattices",
+        "pk_bytes": 1312,
+        "sk_bytes": 2560,
+        "sig_bytes": 2420,
+        "wire_bytes": 3732,
+    },
+    "mldsa44_vg": {
+        "name": "ML-DSA-44 (VG)",
+        "short": "ML-DSA-44 (VG)",
+        "color": "#db2777",
+        "param": "FIPS 204 ML-DSA-44 (Cat. 2)",
+        "impl": "pyca/verified-garbage@4d377d81 (Lean-verified Rust + asm)",
         "assumption": "Module-LWE / Module-SIS lattices",
         "pk_bytes": 1312,
         "sk_bytes": 2560,
@@ -276,9 +288,7 @@ h3 { font-size: 13px; margin: 0 0 8px; color: var(--ink2); font-weight: 600; }
 .bar-sub { font-size: 11px; color: var(--muted); margin-top: -2px; margin-bottom: 8px; padding-left: 126px; }
 
 /* Contender profile strip */
-.profiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
-@media (max-width: 1060px) { .profiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .profiles { grid-template-columns: 1fr; } }
+.profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; margin-bottom: 18px; }
 .prof {
   background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--c);
   border-radius: 8px; padding: 10px 12px;
@@ -434,7 +444,7 @@ svg text { user-select: none; }
 
 <script>
 const REPORT = @REPORT_JSON@;
-const ORDER = ["signet", "slh_dsa_sha2_128s", "mldsa44", "faest_em_128s"].filter(k => REPORT.contenders[k]);
+const ORDER = ["signet", "slh_dsa_sha2_128s", "mldsa44", "mldsa44_vg", "faest_em_128s"].filter(k => REPORT.contenders[k]);
 const MSG_POINTS = ["64 B", "1 KiB", "64 KiB", "1 MiB", "16 MiB"];
 const MSG_BYTES = { "64 B": 64, "1 KiB": 1024, "64 KiB": 65536, "1 MiB": 1048576, "16 MiB": 16777216 };
 

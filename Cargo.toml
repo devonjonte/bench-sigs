@@ -7,6 +7,7 @@ publish = false
 [dependencies]
 signet = { git = "https://github.com/devonjonte/signet", rev = "55a84c56e394232d0fef0276b829979091ee8775" }
 clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev = "523e5c96126cf9cc2767e50095bf9e2abbf27abf" }
+verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "4d377d816f6d2920de6ba09db61921c40b7a46cc" }
 
 [build-dependencies]
 cc = "1"
