@@ -247,9 +247,19 @@ h3 { font-size: 13px; margin: 0 0 8px; color: var(--ink2); font-weight: 600; }
 /* Horizontal metric bars */
 .bar-row { display: grid; grid-template-columns: 118px minmax(0, 1fr) 122px; gap: 8px; align-items: center; margin: 7px 0; }
 .bar-name { font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 6px; }
-.bar-track { height: 14px; background: #f3f4f6; border-radius: 4px; overflow: hidden; position: relative; }
-.bar-fill { height: 100%; border-radius: 4px; transition: width .2s ease; }
-.bar-fill.split-pk { opacity: 0.42; position: absolute; top: 0; }
+.bar-track { height: 18px; background: #f3f4f6; border-radius: 4px; overflow: hidden; position: relative; }
+.bar-fill { height: 100%; border-radius: 4px 0 0 4px; transition: width .2s ease; }
+.bar-fill.solo { border-radius: 4px; }
+.bar-fill.split-pk {
+  position: absolute; top: 0; border-radius: 0 4px 4px 0;
+  border-left: 1.5px solid #fff;
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.45) 0 3px, transparent 3px 6px);
+  opacity: 0.72;
+}
+.wire-legend { display: flex; gap: 14px; font-size: 11px; color: var(--muted); margin: -2px 0 8px; }
+.wire-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.wire-legend i { display: inline-block; width: 12px; height: 9px; border-radius: 2px; background: #4b5563; }
+.wire-legend i.pk { opacity: 0.65; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,0.55) 0 2px, transparent 2px 4px); }
 .bar-val { font-size: 12px; text-align: right; color: var(--ink); white-space: nowrap; }
 .bar-sub { font-size: 11px; color: var(--muted); margin-top: -2px; margin-bottom: 8px; padding-left: 126px; }
 
@@ -330,8 +340,8 @@ svg text { user-select: none; }
   <div class="bar-group" id="contender-pills"><span class="bar-label">Schemes</span></div>
   <div class="bar-group" id="wire-pills">
     <span class="bar-label">Wire Size</span>
-    <button class="pill active" data-wire="sig">Signature only</button>
-    <button class="pill" data-wire="total">Public key + Signature</button>
+    <button class="pill active" data-wire="total">Verifying key + Signature</button>
+    <button class="pill" data-wire="sig">Signature only</button>
   </div>
 </div>
 
@@ -417,7 +427,7 @@ const MSG_BYTES = { "64 B": 64, "1 KiB": 1024, "64 KiB": 65536, "1 MiB": 1048576
 
 let state = {
   host: REPORT.host_order[0],
-  wire: "sig", // "sig" or "total"
+  wire: "total", // "total" (pk + sig stacked) or "sig"
   enabled: { signet: true, mldsa44: true, faest_em_128s: true },
   openCard: null,
 };
@@ -436,7 +446,7 @@ function wireVal(cKey) {
   return state.wire === "sig" ? info.sig_bytes : info.wire_bytes;
 }
 function wireLabel() {
-  return state.wire === "sig" ? "Signature size" : "Public key + Signature";
+  return state.wire === "sig" ? "Signature size" : "Verifying key + Signature";
 }
 function activeContenders() {
   return ORDER.filter(k => state.enabled[k]);
@@ -525,21 +535,25 @@ function renderHeroBars() {
   // 1. Wire footprint panel
   const maxWire = Math.max(...cs.map(ck => REPORT.contenders[ck].wire_bytes), 1);
   const wTitle = state.wire === "sig"
-    ? "Signature Size & Public Key Overhead (bytes — smaller is better)"
-    : "Total Wire Size: Public Key + Signature (bytes — smaller is better)";
+    ? "Signature Size (bytes — smaller is better)"
+    : "Wire Footprint = Signature + Verifying Key (bytes — smaller is better)";
   document.getElementById("wire-panel-title").textContent = wTitle;
 
-  const wireHtml = cs.map(ck => {
+  const legendHtml = state.wire === "total"
+    ? `<div class="wire-legend"><span><i></i>Signature</span><span><i class="pk"></i>Verifying key (stacked)</span></div>`
+    : "";
+
+  const wireHtml = legendHtml + cs.map(ck => {
     const info = REPORT.contenders[ck];
     const sigPct = (info.sig_bytes / maxWire) * 100;
-    const pkPct = (info.pk_bytes / maxWire) * 100;
+    const pkPct = Math.max((info.pk_bytes / maxWire) * 100, 1.0); // keep 32 B visibly present
     const val = state.wire === "sig" ? info.sig_bytes : info.wire_bytes;
     const extra = state.wire === "sig"
-      ? `PK ${fmtBytes(info.pk_bytes)} · PK+Sig ${fmtBytes(info.wire_bytes)} · Base64 ${fmtBytes(Math.ceil(info.sig_bytes / 3) * 4)}`
-      : `Sig ${fmtBytes(info.sig_bytes)} + PK ${fmtBytes(info.pk_bytes)} (lighter bar = PK)`;
+      ? `VK ${fmtBytes(info.pk_bytes)} · VK+Sig ${fmtBytes(info.wire_bytes)} · Base64 ${fmtBytes(Math.ceil(info.sig_bytes / 3) * 4)}`
+      : `${fmtBytes(info.sig_bytes)} sig + ${fmtBytes(info.pk_bytes)} verifying key = ${fmtBytes(info.wire_bytes)}`;
     const barInner = state.wire === "sig"
-      ? `<div class="bar-fill" style="width:${(info.sig_bytes / Math.max(...cs.map(x => REPORT.contenders[x].sig_bytes))) * 100}%;background:${info.color}"></div>`
-      : `<div class="bar-fill" style="width:${sigPct}%;background:${info.color}"></div><div class="bar-fill split-pk" style="left:${sigPct}%;width:${pkPct}%;background:${info.color}"></div>`;
+      ? `<div class="bar-fill solo" style="width:${(info.sig_bytes / Math.max(...cs.map(x => REPORT.contenders[x].sig_bytes))) * 100}%;background:${info.color}"></div>`
+      : `<div class="bar-fill" style="width:${sigPct}%;background:${info.color}"></div><div class="bar-fill split-pk" style="left:${sigPct}%;width:${pkPct}%;background-color:${info.color}"></div>`;
     return `<div class="bar-row">
       <div class="bar-name"><span class="sw" style="background:${info.color}"></span>${info.short}</div>
       <div class="bar-track">${barInner}</div>
