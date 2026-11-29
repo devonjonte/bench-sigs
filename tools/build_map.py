@@ -48,7 +48,9 @@ CONTENDER_INFO = {
         "short": "ML-DSA-44",
         "color": "#0284c7",
         "param": "FIPS 204 ML-DSA-44 (Cat. 2)",
-        "impl": "pq-code-package/mldsa-native v2.1.0 (native AVX2/AVX-512)",
+        "impl": "pq-code-package/mldsa-native v2.1.0 (native AVX2/AVX-512/NEON C90 + asm)",
+        "repo_url": "https://github.com/pq-code-package/mldsa-native",
+        "commit": "c9999d77599a9f0f0281ad745ad59a83f177b22c",
         "assumption": "Module-LWE / Module-SIS lattices",
         "pk_bytes": 1312,
         "sk_bytes": 2560,
@@ -60,7 +62,9 @@ CONTENDER_INFO = {
         "short": "ML-DSA-44 (VG)",
         "color": "#db2777",
         "param": "FIPS 204 ML-DSA-44 (Cat. 2)",
-        "impl": "pyca/verified-garbage@4d377d81 (Lean-verified Rust + asm)",
+        "impl": "pyca/verified-garbage (Lean-verified Rust + AVX2/NEON/SHA3 asm)",
+        "repo_url": "https://github.com/pyca/verified-garbage",
+        "commit": "4d377d816f6d2920de6ba09db61921c40b7a46cc",
         "assumption": "Module-LWE / Module-SIS lattices",
         "pk_bytes": 1312,
         "sk_bytes": 2560,
@@ -72,7 +76,9 @@ CONTENDER_INFO = {
         "short": "FAEST-EM-128s",
         "color": "#d97706",
         "param": "FAEST v3.0.0 EM-128s (Cat. 1)",
-        "impl": "faest-sign/faest-arch-opt v3.0.0 (AVX2/AES-NI + XKCP)",
+        "impl": "faest-sign/faest-arch-opt v3.0.0 (AVX2/VAES/ARMv8-crypto) + XKCP eb5244d6",
+        "repo_url": "https://github.com/faest-sign/faest-arch-opt",
+        "commit": "1d8330979cb467c54edac43ffe695da249fa3417",
         "assumption": "AES-128 (Even-Mansour) + VOLE-in-the-head",
         "pk_bytes": 32,
         "sk_bytes": 32,
@@ -84,7 +90,9 @@ CONTENDER_INFO = {
         "short": "SLH-DSA-128s",
         "color": "#059669",
         "param": "FIPS 205 SHA2-128s (Cat. 1)",
-        "impl": "sphincs/sphincsplus sha2-avx2 (8-way AVX2 SHA-256)",
+        "impl": "sphincs/sphincsplus (sha2-avx2 on x86-64, ref on ARM64; thash_sha2_simple)",
+        "repo_url": "https://github.com/sphincs/sphincsplus",
+        "commit": "7ec789ace6874d875f4bb84cb61b81155398167e",
         "assumption": "Hash-only (SHA-256, q ≤ 2⁶⁴)",
         "pk_bytes": 32,
         "sk_bytes": 64,
@@ -493,11 +501,21 @@ function hideTip() { tip.style.display = "none"; }
 function renderProvenance() {
   const h = REPORT.hosts[state.host];
   const dl = document.getElementById("prov-dl");
+  const contenderHtml = ORDER.map(k => {
+    const c = REPORT.contenders[k];
+    const link = c.repo_url && c.commit
+      ? `<a href="${c.repo_url}/tree/${c.commit}" target="_blank" rel="noopener"><code>${c.commit}</code></a>`
+      : "";
+    return `<div><b>${c.name}</b> — ${c.impl} ${link}</div>`;
+  }).join("");
+  const repoBase = "https://github.com/devonjonte/bench-sigs";
   const rows = [
-    ["Contenders", ORDER.map(k => `${REPORT.contenders[k].name}: ${REPORT.contenders[k].impl}`).join(" · ")],
+    ["Contenders", contenderHtml],
+    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">devonjonte/bench-sigs</a> · <a href="${repoBase}/tree/main/results/2026-11-29" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs compiler flags</a>`],
     ["Selected host", `${h.meta.short} (${h.meta.cpu || h.meta.host}) · governor: ${h.meta.governor || "unknown"} · ${h.meta.arch}`],
     ["Methodology", "4 alternating fresh-process rounds per host (stack-offset layout variation, --when-quiet load gating via bench-hashes clocks crate, self-verification before timing, 16-key pools, 5 ms idle-gap cells)."],
     ["Clock & counters", `${h.meta.wall_clock || "CLOCK_MONOTONIC_RAW"} · ${h.meta.counter_overhead || ""}`],
+    ["Reproduce", `<code>sh tools/fetch_deps.sh &amp;&amp; BENCH_SIGS_DEPS="$PWD/deps" cargo build --release &amp;&amp; ./target/release/bench-sigs --self-test</code>`],
     ["Generated", REPORT.generated_utc],
   ];
   dl.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
