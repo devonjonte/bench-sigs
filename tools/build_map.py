@@ -41,9 +41,9 @@ HOST_META = {
         "kind": "Server",
     },
     "arm-vm": {
-        "short": "AmpereOne",
-        "arch": "ARM64 · NEON + Crypto",
-        "kind": "Server",
+        "short": "AmpereOne (VM)",
+        "arch": "ARM64 · NEON + Crypto (Linux VM)",
+        "kind": "VM",
     },
 }
 
@@ -530,7 +530,7 @@ function renderProvenance() {
   const repoBase = "https://github.com/devonjonte/bench-sigs";
   const rows = [
     ["Contenders", contenderHtml],
-    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">devonjonte/bench-sigs</a> · <a href="${repoBase}/tree/main/results/2026-11-29" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs compiler flags</a>`],
+    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">devonjonte/bench-sigs</a> · <a href="${repoBase}/tree/main/results/2026-12-03" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs compiler flags</a>`],
     ["Selected host", `${h.meta.short} (${h.meta.cpu || h.meta.host}) · governor: ${h.meta.governor || "unknown"} · ${h.meta.arch}`],
     ["Methodology", "4 alternating fresh-process rounds per host (stack-offset layout variation, --when-quiet load gating via bench-hashes clocks crate, self-verification before timing, 16-key pools, 5 ms idle-gap cells)."],
     ["Clock & counters", `${h.meta.wall_clock || "CLOCK_MONOTONIC_RAW"} · ${h.meta.counter_overhead || ""}`],
