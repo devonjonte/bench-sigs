@@ -1,4 +1,4 @@
-//! Head-to-head single-core benchmark: Signet (BLINCS-48-X) vs ML-DSA-44 (mldsa-native) vs FAEST-EM-128s (faest-arch-opt).
+//! Head-to-head single-core benchmark: Signet (BLINCS-BLAKE3-q40-7-7-7-7-14, PID = 0x56) vs SLH-DSA-SHA2-128s vs ML-DSA-44 vs FAEST-EM-128s.
 //! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
 
 use signet::{Context, IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet, SignetId};

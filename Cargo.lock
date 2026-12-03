@@ -9,6 +9,7 @@ dependencies = [
  "cc",
  "clocks",
  "signet",
+ "verified-garbage",
 ]
 
 [[package]]
@@ -91,9 +92,77 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 [[package]]
 name = "signet"
 version = "0.1.0"
-source = "git+https://github.com/devonjonte/signet?rev=55a84c56e394232d0fef0276b829979091ee8775#55a84c56e394232d0fef0276b829979091ee8775"
+source = "git+https://github.com/devonjonte/signet?rev=08059539214839b8436df14d6fc4d24153ddaa52#08059539214839b8436df14d6fc4d24153ddaa52"
 dependencies = [
  "blake3-servil-core",
  "constant_time_eq",
  "getrandom",
 ]
+
+[[package]]
+name = "verified-garbage"
+version = "0.1.0"
+source = "git+https://github.com/pyca/verified-garbage?rev=4d377d816f6d2920de6ba09db61921c40b7a46cc#4d377d816f6d2920de6ba09db61921c40b7a46cc"
+dependencies = [
+ "getrandom",
+ "verified-garbage-asm-aarch64",
+ "verified-garbage-asm-arm",
+ "verified-garbage-asm-powerpc64le",
+ "verified-garbage-asm-riscv64",
+ "verified-garbage-asm-x86",
+ "verified-garbage-asm-x86_64",
+ "verified-garbage-cpu",
+]
+
+[[package]]
+name = "verified-garbage-asm-aarch64"
+version = "0.1.0"
+source = "git+https://github.com/pyca/verified-garbage?rev=4d377d816f6d2920de6ba09db61921c40b7a46cc#4d377d816f6d2920de6ba09db61921c40b7a46cc"
+dependencies = [
+ "verified-garbage-cpu",
+]
+
+[[package]]
+name = "verified-garbage-asm-arm"
+version = "0.1.0"
+source = "git+https://github.com/pyca/verified-garbage?rev=4d377d816f6d2920de6ba09db61921c40b7a46cc#4d377d816f6d2920de6ba09db61921c40b7a46cc"
+dependencies = [
+ "verified-garbage-cpu",
+]
+
+[[package]]
+name = "verified-garbage-asm-powerpc64le"
+version = "0.1.0"
+source = "git+https://github.com/pyca/verified-garbage?rev=4d377d816f6d2920de6ba09db61921c40b7a46cc#4d377d816f6d2920de6ba09db61921c40b7a46cc"
+dependencies = [
+ "verified-garbage-cpu",
+]
+
+[[package]]
+name = "verified-garbage-asm-riscv64"
+version = "0.1.0"
+source = "git+https://github.com/pyca/verified-garbage?rev=4d377d816f6d2920de6ba09db61921c40b7a46cc#4d377d816f6d2920de6ba09db61921c40b7a46cc"
+dependencies = [
+ "verified-garbage-cpu",
+]
+
+[[package]]
+name = "verified-garbage-asm-x86"
+version = "0.1.0"
+source = "git+https://github.com/pyca/verified-garbage?rev=4d377d816f6d2920de6ba09db61921c40b7a46cc#4d377d816f6d2920de6ba09db61921c40b7a46cc"
+dependencies = [
+ "verified-garbage-cpu",
+]
+
+[[package]]
+name = "verified-garbage-asm-x86_64"
+version = "0.1.0"
+source = "git+https://github.com/pyca/verified-garbage?rev=4d377d816f6d2920de6ba09db61921c40b7a46cc#4d377d816f6d2920de6ba09db61921c40b7a46cc"
+dependencies = [
+ "verified-garbage-cpu",
+]
+
+[[package]]
+name = "verified-garbage-cpu"
+version = "0.1.0"
+source = "git+https://github.com/pyca/verified-garbage?rev=4d377d816f6d2920de6ba09db61921c40b7a46cc#4d377d816f6d2920de6ba09db61921c40b7a46cc"
