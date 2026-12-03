@@ -119,21 +119,6 @@ fn build_faest_em_128s(deps_dir: &Path, out_dir: &Path, arch: &str) {
         ]);
     }
 
-    let mut cb = cc::Build::new();
-    cb.opt_level(3).define("NDEBUG", None).include(&faest);
-    for inc in &xkcp_incs {
-        cb.include(inc);
-    }
-    for src in &xkcp_srcs {
-        cb.file(src);
-    }
-    if arch == "x86_64" {
-        cb.flag("-march=native");
-    } else if arch == "aarch64" {
-        cb.flag("-march=armv8.2-a+crypto");
-    }
-    cb.compile("xkcp_faest");
-
     let mut cppb = cc::Build::new();
     cppb.cpp(true)
         .opt_level(3)
@@ -155,6 +140,21 @@ fn build_faest_em_128s(deps_dir: &Path, out_dir: &Path, arch: &str) {
         cppb.flag("-march=armv8.2-a+crypto");
     }
     cppb.compile("faest_em_128s");
+
+    let mut cb = cc::Build::new();
+    cb.opt_level(3).define("NDEBUG", None).include(&faest);
+    for inc in &xkcp_incs {
+        cb.include(inc);
+    }
+    for src in &xkcp_srcs {
+        cb.file(src);
+    }
+    if arch == "x86_64" {
+        cb.flag("-march=native");
+    } else if arch == "aarch64" {
+        cb.flag("-march=armv8.2-a+crypto");
+    }
+    cb.compile("xkcp_faest");
 }
 
 fn build_slhdsa_sha2_128s(deps_dir: &Path, arch: &str) {

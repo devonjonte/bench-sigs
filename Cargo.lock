@@ -14,18 +14,18 @@ dependencies = [
 
 [[package]]
 name = "blake3-servil-core"
-version = "0.12.0+45a23f074c045ba970b00cd1a96d568fee8f7138"
+version = "0.13.0+2ad2359fe4811f3c4cd8d11d3fd25dac7e30e8df"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9907e8df108e44ac0d6ea7ec9a8c487a1f6d136c72d49bfb1e952bba9eaed4ba"
+checksum = "bca9e3f552cef6f98aa61b2b24cb96b994260fc62fadef6bb1f2b730685f0f7c"
 dependencies = [
  "blake3-servil-version",
 ]
 
 [[package]]
 name = "blake3-servil-version"
-version = "0.12.0+45a23f074c045ba970b00cd1a96d568fee8f7138"
+version = "0.13.0+2ad2359fe4811f3c4cd8d11d3fd25dac7e30e8df"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3360fcf56b8c8707d84d4e52f68f1058a047ba82ddadc2b00290de4febc5b370"
+checksum = "abae203947816a677e8d17532a06120aecc57bdf9bb7a2f82cfb674b31d33532"
 
 [[package]]
 name = "cc"
@@ -92,7 +92,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 [[package]]
 name = "signet"
 version = "0.1.0"
-source = "git+https://github.com/devonjonte/signet?rev=08059539214839b8436df14d6fc4d24153ddaa52#08059539214839b8436df14d6fc4d24153ddaa52"
+source = "git+https://github.com/devonjonte/signet?rev=2c5d999e84254dc60527aa4c615b0a14e216643a#2c5d999e84254dc60527aa4c615b0a14e216643a"
 dependencies = [
  "blake3-servil-core",
  "constant_time_eq",
