@@ -49,11 +49,11 @@ HOST_META = {
 
 CONTENDER_INFO = {
     "signet": {
-        "name": "Signet (BLINCS-q40)",
-        "short": "Signet",
+        "name": "BLINCS",
+        "short": "BLINCS",
         "color": "#6d28d9",
         "param": "BLINCS-BLAKE3-q40-7-7-7-7-14 (PID = 0x56)",
-        "impl": "servil-software-factory/signet (131f0cf + blake3-servil-core 0.13.0+dev PR #612 bef3b368)",
+        "impl": "servil-software-factory/signet (131f0cf) + blake3-servil-core (PR #612, 8ab5996d)",
         "repo_url": "https://github.com/devonjonte/signet",
         "commit": "131f0cfb3b54312c281e29b7e17e43b3edb272f1",
         "assumption": "Hash-only (BLAKE3, q ≤ 2⁴⁰)",
@@ -227,7 +227,7 @@ HTML_TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Signet (BLINCS-q40) vs SLH-DSA-128s vs ML-DSA-44 vs FAEST-EM-128s — Benchmark Map</title>
+<title>BLINCS vs SLH-DSA-128s vs ML-DSA-44 vs FAEST-EM-128s — Benchmark Map</title>
 <style>
 :root {
   --bg: #fdfdfc;
@@ -312,14 +312,21 @@ h3 { font-size: 13px; margin: 0 0 8px; color: var(--ink2); font-weight: 600; }
 .bar-val { font-size: 12px; text-align: right; color: var(--ink); white-space: nowrap; }
 .bar-sub { font-size: 11px; color: var(--muted); margin-top: -2px; margin-bottom: 8px; padding-left: 126px; }
 
-/* Contender profile strip */
+/* Contender profile strip (clickable on/off toggles) */
 .profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; margin-bottom: 18px; }
 .prof {
   background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--c);
-  border-radius: 8px; padding: 10px 12px;
+  border-radius: 8px; padding: 10px 12px; cursor: pointer; user-select: none;
+  transition: opacity .15s, border-color .15s, box-shadow .15s, filter .15s;
 }
-.prof-title { font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; align-items: baseline; }
-.prof-param { font-size: 11px; color: var(--muted); font-weight: 500; }
+.prof:hover { border-color: var(--c); box-shadow: 0 3px 12px rgba(17,24,39,.08); }
+.prof:focus-visible { outline: 2px solid var(--c); outline-offset: 2px; }
+.prof.off { opacity: 0.36; filter: grayscale(0.6); }
+.prof.off:hover { opacity: 0.6; }
+.prof-title { font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.prof-state { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 9px; background: #f3f4f6; color: var(--ink2); flex-shrink: 0; }
+.prof.off .prof-state { text-decoration: line-through; color: var(--muted); }
+.prof-param { font-size: 11px; color: var(--muted); font-weight: 500; margin-top: 2px; }
 .prof-meta { font-size: 12px; color: var(--ink2); margin-top: 4px; }
 .prof-sizes {
   display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 7px; padding-top: 7px;
@@ -371,11 +378,11 @@ svg text { user-select: none; }
 </style>
 </head>
 <body>
-<h1>Post-quantum signatures: Signet (BLINCS-q40), SLH-DSA-128s, ML-DSA-44, and FAEST-EM-128s</h1>
+<h1>Post-quantum signatures: BLINCS, SLH-DSA-128s, ML-DSA-44, and FAEST-EM-128s</h1>
 <p class="sub">
   Single-core, bare-metal head-to-head comparison of 128-bit-class post-quantum signature schemes —
   weighting <b>signature &amp; verifying-key wire size</b> alongside verification latency, signing latency, key generation, and large-message scaling.
-  Switch machines or wire-size modes in the bar below; click any workload card to inspect all raw per-layout batch samples, cycles, and IPC.
+  Switch machines or wire-size modes in the bar below; click any scheme card to toggle it on or off, and click any workload card to inspect all raw per-layout batch samples, cycles, and IPC.
 </p>
 
 <details class="run">
@@ -385,7 +392,6 @@ svg text { user-select: none; }
 
 <div class="bar">
   <div class="bar-group" id="host-pills"><span class="bar-label">Machine</span></div>
-  <div class="bar-group" id="contender-pills"><span class="bar-label">Schemes</span></div>
   <div class="bar-group" id="wire-pills">
     <span class="bar-label">Wire Size</span>
     <button class="pill active" data-wire="total">Verifying key + Signature</button>
@@ -530,7 +536,7 @@ function renderProvenance() {
   const repoBase = "https://github.com/devonjonte/bench-sigs";
   const rows = [
     ["Contenders", contenderHtml],
-    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">devonjonte/bench-sigs</a> · <a href="${repoBase}/tree/main/results/2026-12-03" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs compiler flags</a>`],
+    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">devonjonte/bench-sigs</a> · <a href="${repoBase}/tree/main/results/2026-12-03-opt" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs compiler flags</a>`],
     ["Selected host", `${h.meta.short} (${h.meta.cpu || h.meta.host}) · governor: ${h.meta.governor || "unknown"} · ${h.meta.arch}`],
     ["Methodology", "4 alternating fresh-process rounds per host (stack-offset layout variation, --when-quiet load gating via bench-hashes clocks crate, self-verification before timing, 16-key pools, 5 ms idle-gap cells)."],
     ["Clock & counters", `${h.meta.wall_clock || "CLOCK_MONOTONIC_RAW"} · ${h.meta.counter_overhead || ""}`],
@@ -550,33 +556,26 @@ function renderBar() {
     btn.onclick = () => { state.host = btn.dataset.host; renderAll(); };
   });
 
-  const cp = document.getElementById("contender-pills");
-  cp.innerHTML = `<span class="bar-label">Schemes</span>` + ORDER.map(ck => {
-    const info = REPORT.contenders[ck];
-    return `<button class="pill ${state.enabled[ck] ? "" : "off"}" data-c="${ck}"><span class="sw" style="background:${info.color}"></span>${info.short}</button>`;
-  }).join("");
-  cp.querySelectorAll("button").forEach(btn => {
-    btn.onclick = () => {
-      const ck = btn.dataset.c;
-      if (state.enabled[ck] && activeContenders().length === 1) return;
-      state.enabled[ck] = !state.enabled[ck];
-      renderAll();
-    };
-  });
-
   document.querySelectorAll("#wire-pills button").forEach(btn => {
     btn.classList.toggle("active", btn.dataset.wire === state.wire);
     btn.onclick = () => { state.wire = btn.dataset.wire; renderAll(); };
   });
 }
 
+function toggleContender(ck) {
+  if (state.enabled[ck] && activeContenders().length === 1) return;
+  state.enabled[ck] = !state.enabled[ck];
+  renderAll();
+}
+
 function renderProfiles() {
   const el = document.getElementById("profiles");
   el.innerHTML = ORDER.map(ck => {
     const info = REPORT.contenders[ck];
-    const off = state.enabled[ck] ? "" : "opacity:0.4";
-    return `<div class="prof" style="--c:${info.color};${off}">
-      <div class="prof-title"><span>${info.name}</span><span class="prof-param">${info.param}</span></div>
+    const on = state.enabled[ck];
+    return `<div class="prof ${on ? "" : "off"}" role="button" tabindex="0" aria-pressed="${on}" data-c="${ck}" style="--c:${info.color}" title="Click to ${on ? "hide" : "show"} ${info.short}">
+      <div class="prof-title"><span>${info.name}</span><span class="prof-state">${on ? "on" : "off"}</span></div>
+      <div class="prof-param">${info.param}</div>
       <div class="prof-meta">${info.assumption}</div>
       <div class="prof-sizes mono">
         <span>Sig <b>${fmtBytes(info.sig_bytes)}</b></span>
@@ -586,6 +585,16 @@ function renderProfiles() {
       </div>
     </div>`;
   }).join("");
+  el.querySelectorAll(".prof").forEach(card => {
+    const ck = card.dataset.c;
+    card.onclick = () => toggleContender(ck);
+    card.onkeydown = ev => {
+      if (ev.key === "Enter" || ev.key === " ") {
+        ev.preventDefault();
+        toggleContender(ck);
+      }
+    };
+  });
 }
 
 function renderHeroBars() {
