@@ -126,6 +126,60 @@ impl Contender {
         }
     }
 
+    /// (repo_url, version_or_branch, commit_40hex, b3_git_archive_tar)
+    fn provenance(self) -> (&'static str, &'static str, &'static str, &'static str) {
+        match self {
+            Self::Signet => (
+                "https://github.com/devonjonte/signet",
+                "0.1.0 (blincs-pid58)",
+                "982d657311fdea47a0cd66d46df1190901cbbe8d",
+                "4b8c13e9175b3114e8dbd0f1a43a4d87213578567daf88ccce1da95632c44181",
+            ),
+            Self::Signet144 => (
+                "https://github.com/devonjonte/signet",
+                "0.1.0 (blincs144-pid59)",
+                "892618b9369cee3013bb19c0b5e6520e2fc5acfe",
+                "2b8da66570f6778f22565d886f15df636380522e5b326459e7f331c4cb0df4de",
+            ),
+            Self::BonsaiRegular | Self::BonsaiCustody => (
+                "https://github.com/valargroup/bonsai",
+                "0.1.0 (PR #14/#15, adam/keystone-sha512-asm)",
+                "db950b52933c726dc52ad6c4ae324eba922e8c7d",
+                "94b4d0075f7757a353bd46c43ce3d9aead3b65dbb76b1b3ab55fc3ba9facc52a",
+            ),
+            Self::Mldsa44 => (
+                "https://github.com/pq-code-package/mldsa-native",
+                "v2.1.0",
+                "c9999d77599a9f0f0281ad745ad59a83f177b22c",
+                "1ecc48438eab906b00f808196fb90400ff9a4435d251b5a417f14f9f4bd09985",
+            ),
+            Self::Mldsa44Vg => (
+                "https://github.com/pyca/verified-garbage",
+                "main (4d377d81)",
+                "4d377d816f6d2920de6ba09db61921c40b7a46cc",
+                "91077fb389111f59b08a4bd450ac21be901092401b88f927422063abf081827e",
+            ),
+            Self::FnDsa512 => (
+                "https://github.com/PQClean/PQClean",
+                "master (0586a82)",
+                "0586a824fc0d49df0b6b6e9179d8d15d06d0974f",
+                "963e93b5b270a26d310a51315b9004498a1c820ed756b00392672f437a6d45ba",
+            ),
+            Self::FaestEm128s => (
+                "https://github.com/faest-sign/faest-arch-opt",
+                "v3.0.0 (1d83309)",
+                "1d8330979cb467c54edac43ffe695da249fa3417",
+                "ef2e8417736ffa62c2d6652e82a495d8ffe69c46a206572c59169939e53311e5",
+            ),
+            Self::SlhDsaSha2_128s | Self::SlhDsaSha2_128f => (
+                "https://github.com/sphincs/sphincsplus",
+                "master (7ec789a)",
+                "7ec789ace6874d875f4bb84cb61b81155398167e",
+                "752d4a6809ac304e53a3a34dc8629c1fe08d178e453c445487d23aafa77c03ec",
+            ),
+        }
+    }
+
     fn sizes(self) -> (usize, usize, usize) {
         match self {
             Self::Signet => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
@@ -506,7 +560,12 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
     black_box(&mut stack_pad[pad_idx]);
 
     let (pk_b, sk_b, sig_b) = c.sizes();
+    let (src_url, src_ver, src_commit, src_b3_tar) = c.provenance();
     println!("#meta\tcontender\t{}", c.key());
+    println!("#meta\tsource_url\t{src_url}");
+    println!("#meta\tsource_version\t{src_ver}");
+    println!("#meta\tsource_commit\t{src_commit}");
+    println!("#meta\tsource_b3_tar\t{src_b3_tar}");
     println!("#meta\tpk_bytes\t{pk_b}");
     println!("#meta\tsk_bytes\t{sk_b}");
     println!("#meta\tsig_bytes\t{sig_b}");

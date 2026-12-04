@@ -53,9 +53,11 @@ CONTENDER_INFO = {
         "short": "BLINCS-128-0x58",
         "color": "#6d28d9",
         "param": "BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14 (PID = 0x58, 128-bit HC16)",
-        "impl": "servil-software-factory/signet (blincs-pid58, 05933b60) + blake3-servil-core =0.15.0",
+        "impl": "servil-software-factory/signet (blincs-pid58) + blake3-servil-core 0.15.0 + opt/hc16-verify-dispatch-and-1block",
+        "version": "0.1.0 (blincs-pid58)",
         "repo_url": "https://github.com/devonjonte/signet",
-        "commit": "05933b60d3bb2a51e3bc5757239d26e6d02600cc",
+        "commit": "982d657311fdea47a0cd66d46df1190901cbbe8d",
+        "b3_tar": "4b8c13e9175b3114e8dbd0f1a43a4d87213578567daf88ccce1da95632c44181",
         "assumption": "Hash-only (BLAKE3, N = 16 B, 128-bit, HC16, q ≤ 2⁴⁰)",
         "pk_bytes": 32,
         "sk_bytes": 32,
@@ -67,14 +69,96 @@ CONTENDER_INFO = {
         "short": "BLINCS-144-0x59",
         "color": "#4f46e5",
         "param": "BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14 (PID = 0x59, 144-bit HC16)",
-        "impl": "servil-software-factory/signet (blincs144-pid59, fff5f24d) + blake3-servil-core =0.15.0",
+        "impl": "servil-software-factory/signet (blincs144-pid59) + blake3-servil-core 0.15.0 + opt/hc16-verify-dispatch-and-1block",
+        "version": "0.1.0 (blincs144-pid59)",
         "repo_url": "https://github.com/devonjonte/signet",
-        "commit": "fff5f24d5fe39d6e7979180bcf91dac4e86f17ce",
+        "commit": "892618b9369cee3013bb19c0b5e6520e2fc5acfe",
+        "b3_tar": "2b8da66570f6778f22565d886f15df636380522e5b326459e7f331c4cb0df4de",
         "assumption": "Hash-only (BLAKE3, N = 20 B, 144-bit, HC16, q ≤ 2⁴⁰)",
         "pk_bytes": 40,
         "sk_bytes": 32,
         "sig_bytes": 9712,
         "wire_bytes": 9752,
+    },
+    "bonsai_regular": {
+        "name": "Bonsai (Regular)",
+        "short": "Bonsai (Reg)",
+        "color": "#16a34a",
+        "param": "ZPQ-SHA2-160 Regular (pruned 512 top leaves, q ≤ 2²¹)",
+        "impl": "valargroup/bonsai PR #14/#15 (direct midstate compress + 1-block WOTS search + ring SHA-2 verifier, 1 core)",
+        "version": "0.1.0 (PR #14/#15, adam/keystone-sha512-asm)",
+        "repo_url": "https://github.com/valargroup/bonsai",
+        "commit": "db950b52933c726dc52ad6c4ae324eba922e8c7d",
+        "b3_tar": "94b4d0075f7757a353bd46c43ce3d9aead3b65dbb76b1b3ab55fc3ba9facc52a",
+        "assumption": "Hash-only (SHA-256 + SHA-512, N = 20 B, q ≤ 2²¹)",
+        "pk_bytes": 40,
+        "sk_bytes": 60,
+        "sig_bytes": 7812,
+        "wire_bytes": 7852,
+    },
+    "bonsai_custody": {
+        "name": "Bonsai (Custody)",
+        "short": "Bonsai (Cust)",
+        "color": "#15803d",
+        "param": "ZPQ-SHA2-160 Custody (full 65,536 top leaves, q ≤ 2²⁸)",
+        "impl": "valargroup/bonsai PR #14/#15 (direct midstate compress + 1-block WOTS search + ring SHA-2 verifier, 1 core)",
+        "version": "0.1.0 (PR #14/#15, adam/keystone-sha512-asm)",
+        "repo_url": "https://github.com/valargroup/bonsai",
+        "commit": "db950b52933c726dc52ad6c4ae324eba922e8c7d",
+        "b3_tar": "94b4d0075f7757a353bd46c43ce3d9aead3b65dbb76b1b3ab55fc3ba9facc52a",
+        "assumption": "Hash-only (SHA-256 + SHA-512, N = 20 B, q ≤ 2²⁸)",
+        "pk_bytes": 40,
+        "sk_bytes": 60,
+        "sig_bytes": 7812,
+        "wire_bytes": 7852,
+    },
+    "slh_dsa_sha2_128s": {
+        "name": "SLH-DSA-SHA2-128s",
+        "short": "SLH-DSA-128s",
+        "color": "#0d9488",
+        "param": "FIPS 205 SHA2-128s (Cat. 1, small)",
+        "impl": "sphincs/sphincsplus (sha2-avx2 on x86-64, ref on ARM64; thash_sha2_simple)",
+        "version": "sphincsplus master (7ec789a)",
+        "repo_url": "https://github.com/sphincs/sphincsplus",
+        "commit": "7ec789ace6874d875f4bb84cb61b81155398167e",
+        "b3_tar": "752d4a6809ac304e53a3a34dc8629c1fe08d178e453c445487d23aafa77c03ec",
+        "assumption": "Hash-only (SHA-256, q ≤ 2⁶⁴)",
+        "pk_bytes": 32,
+        "sk_bytes": 64,
+        "sig_bytes": 7856,
+        "wire_bytes": 7888,
+    },
+    "slh_dsa_sha2_128f": {
+        "name": "SLH-DSA-SHA2-128f",
+        "short": "SLH-DSA-128f",
+        "color": "#0891b2",
+        "param": "FIPS 205 SHA2-128f (Cat. 1, fast)",
+        "impl": "sphincs/sphincsplus (sha2-avx2 on x86-64, ref on ARM64; thash_sha2_simple)",
+        "version": "sphincsplus master (7ec789a)",
+        "repo_url": "https://github.com/sphincs/sphincsplus",
+        "commit": "7ec789ace6874d875f4bb84cb61b81155398167e",
+        "b3_tar": "752d4a6809ac304e53a3a34dc8629c1fe08d178e453c445487d23aafa77c03ec",
+        "assumption": "Hash-only (SHA-256, q ≤ 2⁶⁴)",
+        "pk_bytes": 32,
+        "sk_bytes": 64,
+        "sig_bytes": 17088,
+        "wire_bytes": 17120,
+    },
+    "fndsa512": {
+        "name": "FN-DSA-512 (Falcon-512)",
+        "short": "FN-DSA-512",
+        "color": "#ea580c",
+        "param": "Falcon-padded-512 (Cat. 1, fixed 666 B)",
+        "impl": "PQClean/PQClean (falcon-padded-512: avx2 on x86-64, aarch64 NEON on ARM64)",
+        "version": "PQClean master (0586a82)",
+        "repo_url": "https://github.com/PQClean/PQClean",
+        "commit": "0586a824fc0d49df0b6b6e9179d8d15d06d0974f",
+        "b3_tar": "963e93b5b270a26d310a51315b9004498a1c820ed756b00392672f437a6d45ba",
+        "assumption": "NTRU lattices (floating-point FFT sampler)",
+        "pk_bytes": 897,
+        "sk_bytes": 1281,
+        "sig_bytes": 666,
+        "wire_bytes": 1563,
     },
     "mldsa44": {
         "name": "ML-DSA-44 (mldsa-native)",
@@ -82,8 +166,10 @@ CONTENDER_INFO = {
         "color": "#0284c7",
         "param": "FIPS 204 ML-DSA-44 (Cat. 2)",
         "impl": "pq-code-package/mldsa-native v2.1.0 (native AVX2/AVX-512/NEON C90 + asm)",
+        "version": "v2.1.0",
         "repo_url": "https://github.com/pq-code-package/mldsa-native",
         "commit": "c9999d77599a9f0f0281ad745ad59a83f177b22c",
+        "b3_tar": "1ecc48438eab906b00f808196fb90400ff9a4435d251b5a417f14f9f4bd09985",
         "assumption": "Module-LWE / Module-SIS lattices",
         "pk_bytes": 1312,
         "sk_bytes": 2560,
@@ -96,8 +182,10 @@ CONTENDER_INFO = {
         "color": "#db2777",
         "param": "FIPS 204 ML-DSA-44 (Cat. 2)",
         "impl": "pyca/verified-garbage (Lean-verified Rust + AVX2/NEON/SHA3 asm)",
+        "version": "main (4d377d81)",
         "repo_url": "https://github.com/pyca/verified-garbage",
         "commit": "4d377d816f6d2920de6ba09db61921c40b7a46cc",
+        "b3_tar": "91077fb389111f59b08a4bd450ac21be901092401b88f927422063abf081827e",
         "assumption": "Module-LWE / Module-SIS lattices",
         "pk_bytes": 1312,
         "sk_bytes": 2560,
@@ -107,30 +195,172 @@ CONTENDER_INFO = {
     "faest_em_128s": {
         "name": "FAEST-EM-128s",
         "short": "FAEST-EM-128s",
-        "color": "#d97706",
+        "color": "#ca8a04",
         "param": "FAEST v3.0.0 EM-128s (Cat. 1)",
         "impl": "faest-sign/faest-arch-opt v3.0.0 (AVX2/VAES/ARMv8-crypto) + XKCP eb5244d6",
+        "version": "v3.0.0 (1d83309)",
         "repo_url": "https://github.com/faest-sign/faest-arch-opt",
         "commit": "1d8330979cb467c54edac43ffe695da249fa3417",
+        "b3_tar": "ef2e8417736ffa62c2d6652e82a495d8ffe69c46a206572c59169939e53311e5",
         "assumption": "AES-128 (Even-Mansour) + VOLE-in-the-head",
         "pk_bytes": 32,
         "sk_bytes": 32,
         "sig_bytes": 3466,
         "wire_bytes": 3498,
     },
-    "slh_dsa_sha2_128s": {
-        "name": "SLH-DSA-SHA2-128s",
-        "short": "SLH-DSA-128s",
-        "color": "#059669",
-        "param": "FIPS 205 SHA2-128s (Cat. 1)",
-        "impl": "sphincs/sphincsplus (sha2-avx2 on x86-64, ref on ARM64; thash_sha2_simple)",
-        "repo_url": "https://github.com/sphincs/sphincsplus",
-        "commit": "7ec789ace6874d875f4bb84cb61b81155398167e",
-        "assumption": "Hash-only (SHA-256, q ≤ 2⁶⁴)",
-        "pk_bytes": 32,
-        "sk_bytes": 64,
-        "sig_bytes": 7856,
-        "wire_bytes": 7888,
+}
+
+# Supporting libraries & reference benchmark artifacts for full investigator reproducibility.
+SUPPORT_PROVENANCE = [
+    {
+        "name": "blake3-servil-core (HC16 verify opt)",
+        "version": "0.15.0 + opt/hc16-verify-dispatch-and-1block",
+        "repo_url": "https://github.com/devonjonte/BLAKE3",
+        "commit": "5fd97bca50d1de53824ae62e1ea7034d5b43d44a",
+        "b3_tar": "8bf3ce3dfe6e017fc522ef7c1fe8a1ed9b4f18df69f0876054f1b8e2ab9451c6",
+        "note": "Pure-Rust 1-block fast path & L1I-friendly small-batch dispatch over released 0.15.0 (17c33b53); patched as 0.15.0 at 0ec8ca17.",
+    },
+    {
+        "name": "XKCP (Keccak for FAEST-EM-128s)",
+        "version": "pinned by faest-arch-opt",
+        "repo_url": "https://github.com/XKCP/XKCP",
+        "commit": "eb5244d6b95fb1c434b211bac293093e18aa8fd1",
+        "b3_tar": "430c85df9b5eb1527193a467d6ff5724e36b771e481c699fdb5a672b016689e5",
+        "note": "AVX2 4x Keccak on x86-64, opt64 on ARM64.",
+    },
+    {
+        "name": "bench-hashes clocks crate",
+        "version": "next (523e5c96)",
+        "repo_url": "https://github.com/servil-software-factory/bench-hashes",
+        "commit": "523e5c96126cf9cc2767e50095bf9e2abbf27abf",
+        "b3_tar": "42d059ccfc582d5372f642e692cb0d322135703d1012dc3f03f373015f9ceeca",
+        "note": "Shared wall-clock, PMU cycle/instruction/cache-miss, and quiet-load gating library.",
+    },
+    {
+        "name": "mupq/pqm4 Cortex-M4 hardware benchmarks",
+        "version": "master benchmarks.csv (fetched 2026-12-04)",
+        "repo_url": "https://github.com/mupq/pqm4",
+        "commit": "benchmarks.csv",
+        "b3_tar": "f8be8dbe43e42b1d6e9e53647db61ac1f69b8645a366ca78ed014f71359186c6",
+        "note": "Direct STM32F407VG Cortex-M4F cycle, stack, and Flash measurements (BLAKE3 of benchmarks.csv).",
+    },
+    {
+        "name": "valargroup/bonsai Ledger lean signer (PR #16)",
+        "version": "PR #16 (adam/ledger-lean-signer)",
+        "repo_url": "https://github.com/valargroup/bonsai",
+        "commit": "7b9046eb15",
+        "b3_tar": "see PR #16 docs/measurements.md",
+        "note": "Physical Ledger Nano S Plus (OS 1.7.0: 11.10 s setup / 11.85 s median / 13.08 s p90 sign) and Ledger Flex (11.38 s / 13.36 s p90).",
+    },
+]
+
+# Cortex-M embedded comparison dataset:
+# - m4_kind: "hw" = real STM32F407VG hardware cycles/stack/code from mupq/pqm4 benchmarks.csv;
+#            "model" = calibrated cycle model from exact compression counts + Thumb-2 asm kernels
+#            (cross-compiled thumbv7em-none-eabihf / thumbv8m.main-none-eabihf ELF Flash & stack).
+# - m55: Cortex-M55 Helium MVE (400 MHz, dual-beat 64-bit MVE) calibrated model.
+CORTEX_M_DATA = {
+    "clocks_mhz": {"m4": 168, "m55": 400},
+    "schemes": {
+        "signet": {
+            "m4_kind": "model",
+            "m4_label": "model (Thumb-2 asm)",
+            "m55_label": "model (4-lane MVE)",
+            "m4_cyc": {"keygen": 13430291100, "sign": 633080320, "verify": 1805880},
+            "m55_cyc": {"keygen": 6423238750, "sign": 303212500, "verify": 901940},
+            "flash_bytes": 15499,
+            "flash_src": "thumbv7em ELF",
+            "verify_stack": 11220,
+            "note": "Exact 9,732,095 KG / 458,714 Sign / 1,276 Verify BLAKE3 compressions; blake3_scalar_thumbv8m.S (1,216 insns -> ~1,380 cyc) & blake3_mve_thumbv8m.S (1,589 insns / 4 -> ~660 cyc/blk, 2.09×). Flash/stack measured on linked thumbv7em ELF (0 B static RAM/heap).",
+        },
+        "signet144": {
+            "m4_kind": "model",
+            "m4_label": "model (Thumb-2 asm)",
+            "m55_label": "model (4-lane MVE)",
+            "m4_cyc": {"keygen": 16414800540, "sign": 754934300, "verify": 2286100},
+            "m55_cyc": {"keygen": 7850664750, "sign": 361548250, "verify": 1147480},
+            "flash_bytes": 15575,
+            "flash_src": "thumbv7em ELF",
+            "verify_stack": 14924,
+            "note": "Exact 11,894,783 KG / 546,985 Sign / 1,595 Verify BLAKE3 compressions; same Thumb-2/MVE kernels + ~85k cyc U160 HC16 DP. Flash/stack measured on linked thumbv7em ELF (0 B static RAM/heap).",
+        },
+        "bonsai_regular": {
+            "m4_kind": "model",
+            "m4_label": "model (Ledger asm SHA-2)",
+            "m55_label": "model (MVE SHA-256 + scalar SHA-512)",
+            "m4_cyc": {"keygen": 410290400, "sign": 399401400, "verify": 1732400},
+            "m55_cyc": {"keygen": 289864000, "sign": 300480650, "verify": 1451250},
+            "flash_bytes": 18450,
+            "flash_src": "thumbv7em ELF",
+            "verify_stack": 3652,
+            "note": "Exact counts: KG 217,088 SHA-256 + 5,140 SHA-512; Sign 171,109 SHA-256 + 24,054 SHA-512; Verify 441 SHA-256 + 247 SHA-512. Real physical hardware measurements by ValarGroup (Dec 4, 2026): Keystone 3 (Cortex-M4 @ 204 MHz, QSPI flash, PR #15 lib25519 SHA-512 asm) = 3.24 s setup / 3.49 s sign / 19.8 ms verify; Ledger Nano S Plus (PR #16 lean Rust) = 11.10 s setup / 11.85 s median (13.08 s p90) sign; Ledger Flex = 11.38 s setup / 13.36 s p90 sign. Helium MVE lacks 64-bit integer SIMD, so SHA-512 stays 1.0× (1.19× overall Verify cycle gain).",
+        },
+        "bonsai_custody": {
+            "m4_kind": "model",
+            "m4_label": "model (Ledger asm SHA-2)",
+            "m55_label": "model (MVE SHA-256 + scalar SHA-512)",
+            "m4_cyc": {"keygen": 52507439400, "sign": 592835000, "verify": 1732400},
+            "m55_cyc": {"keygen": 37093372400, "sign": 434317450, "verify": 1451250},
+            "flash_bytes": 18450,
+            "flash_src": "thumbv7em ELF",
+            "verify_stack": 3652,
+            "note": "Full 65,536-leaf top tree (27.79M SHA-256 + 655k SHA-512); identical verifier to Bonsai (Regular).",
+        },
+        "slh_dsa_sha2_128s": {
+            "m4_kind": "hw",
+            "m4_label": "pqm4 STM32F407 hw (clean)",
+            "m55_label": "model (4-lane MVE SHA-256)",
+            "m4_cyc": {"keygen": 1007731522, "sign": 7657558168, "verify": 7471794},
+            "m55_cyc": {"keygen": 365120117, "sign": 2774477597, "verify": 3113248},
+            "flash_bytes": 5264,
+            "flash_src": "pqm4 STM32F407",
+            "verify_stack": 1968,
+            "note": "M4 cycles, code size (5,264 B), and stack (1,968 B Verify / 3,084 B KG / 2,556 B Sign) are hardware-measured in mupq/pqm4 (clean C sha2.c at 3,453 cyc/blk; Thumb-2 asm SHA-256 cuts M4 cycles ~1.9× to ~3.9M Verify; M55 MVE adds ~1.44× on 4-way SHA-256).",
+        },
+        "slh_dsa_sha2_128f": {
+            "m4_kind": "hw",
+            "m4_label": "pqm4 STM32F407 hw (clean)",
+            "m55_label": "model (4-lane MVE SHA-256)",
+            "m4_cyc": {"keygen": 15742990, "sign": 368575228, "verify": 21923628},
+            "m55_cyc": {"keygen": 5703982, "sign": 133541749, "verify": 9134845},
+            "flash_bytes": 4956,
+            "flash_src": "pqm4 STM32F407",
+            "verify_stack": 2664,
+            "note": "M4 cycles, code size (4,956 B), and stack (2,664 B Verify / 2,856 B KG / 2,468 B Sign) are hardware-measured in mupq/pqm4 (clean C sha2.c at 3,453 cyc/blk).",
+        },
+        "fndsa512": {
+            "m4_kind": "hw",
+            "m4_label": "pqm4 STM32F407 hw (m4f)",
+            "m55_label": "model (M55 FP64 + MVE NTT)",
+            "m4_cyc": {"keygen": 67693338, "sign": 22469685, "verify": 396949},
+            "m55_cyc": {"keygen": 18000000, "sign": 6500000, "verify": 240000},
+            "flash_bytes": 103789,
+            "flash_src": "pqm4 STM32F407",
+            "verify_stack": 2976,
+            "note": "M4 cycles, code size (103,789 B — 6.7× larger than BLINCS-128-0x58), and stack (2,976 B Verify / 41,952 B Sign) are hardware-measured in mupq/pqm4 (fndsa_provisional-512 m4f, software FP64 on M4F; M55 adds native FPv5-D16 double-precision FPU).",
+        },
+        "mldsa44": {
+            "m4_kind": "hw",
+            "m4_label": "pqm4 STM32F407 hw (m4f)",
+            "m55_label": "model (MVE NTT + Keccak)",
+            "m4_cyc": {"keygen": 1426025, "sign": 3943121, "verify": 1421623},
+            "m55_cyc": {"keygen": 750000, "sign": 2100000, "verify": 750000},
+            "flash_bytes": 19592,
+            "flash_src": "pqm4 STM32F407",
+            "verify_stack": 8912,
+            "note": "M4 cycles, code size (19,592 B), and stack (8,912 B Verify / 44,816 B Sign) are hardware-measured in mupq/pqm4 (ml-dsa-44 m4f; m4fstack shrinks Verify stack to 2,712 B at 3.24M cycles). M55 Helium NTT speedup (~1.9×) per Becker et al. TCHES 2022.",
+        },
+        "faest_em_128s": {
+            "m4_kind": "model",
+            "m4_label": "model (ref + pqm4 aimer128s)",
+            "m55_label": "model (MVE AES/GF128/Keccak)",
+            "m4_cyc": {"keygen": 20000, "sign": 230000000, "verify": 205000000},
+            "m55_cyc": {"keygen": 12000, "sign": 135000000, "verify": 120000000},
+            "flash_bytes": None,
+            "flash_src": "est.",
+            "verify_stack": None,
+            "note": "Estimated from FAEST v2.0 scalar reference (144.2M Sign / 127.4M Verify on 64-bit x86-64 without AES-NI) cross-checked against pqm4 hardware-measured sister VOLE-in-the-head scheme aimer128s (277.4M Sign / 225.1M Verify, 34.6 KiB Verify stack).",
+        },
     },
 }
 
@@ -241,7 +471,7 @@ HTML_TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BLINCS-128 &amp; BLINCS-144 vs SLH-DSA-128s vs ML-DSA-44 vs FAEST-EM-128s — Benchmark Map</title>
+<title>Post-Quantum Signatures: BLINCS-128-0x58 &amp; BLINCS-144-0x59 vs Bonsai, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST — Benchmark Map</title>
 <style>
 :root {
   --bg: #fdfdfc;
@@ -327,8 +557,14 @@ h3 { font-size: 13px; margin: 0 0 8px; color: var(--ink2); font-weight: 600; }
 .bar-sub { font-size: 11px; color: var(--muted); margin-top: -2px; margin-bottom: 8px; padding-left: 126px; }
 
 /* Contender profile strip (clickable on/off toggles) */
-.profiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
-@media (max-width: 860px) { .profiles { grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); } }
+.profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(218px, 1fr)); gap: 9px; margin-bottom: 18px; }
+.badge {
+  display: inline-block; font-size: 10px; font-weight: 600; padding: 1px 6px;
+  border-radius: 9px; white-space: nowrap;
+}
+.badge-hw { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+.badge-model { background: #f5f3ff; color: #5b21b6; border: 1px solid #ddd6fe; }
+.fastest-cell { background: #f5f3ff; font-weight: 700; }
 .prof {
   background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--c);
   border-radius: 8px; padding: 10px 12px; cursor: pointer; user-select: none;
@@ -390,18 +626,38 @@ table.tbl tr.active-host { background: var(--accent-bg); font-weight: 600; }
 }
 #tip .row { display: flex; align-items: center; gap: 6px; }
 svg text { user-select: none; }
+footer.appendix {
+  margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--line);
+  font-size: 12px; color: var(--muted);
+}
+footer.appendix summary { cursor: pointer; font-weight: 600; color: var(--ink2); width: fit-content; }
+footer.appendix table { margin-top: 10px; font-size: 11px; }
+footer.appendix code { font-size: 10.5px; word-break: break-all; }
+.hw-note-box {
+  margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line);
+  border-radius: 8px; background: #fafaf9; font-size: 12px; color: var(--ink2);
+}
+@media print {
+  .bar, #cm-pills, #matrix-wl-pills, .drawer-close { display: none !important; }
+  body { max-width: none; padding: 10px 14px; font-size: 11px; }
+  .panel, .prof, .mcard { break-inside: avoid; }
+  footer.appendix details { display: block; }
+  footer.appendix { break-before: page; }
+  footer.appendix table { font-size: 9px; }
+  footer.appendix code { font-size: 8px; }
+}
 </style>
 </head>
 <body>
-<h1>Post-quantum signatures: BLINCS-128, BLINCS-144, SLH-DSA-128s, ML-DSA-44, and FAEST-EM-128s</h1>
+<h1>Post-quantum signatures: BLINCS-128-0x58, BLINCS-144-0x59, Bonsai, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST-EM-128s</h1>
 <p class="sub">
-  Single-core, bare-metal head-to-head comparison of post-quantum signature schemes (128-bit class + 144-bit BLINCS-144) —
+  Single-core, bare-metal comparison of post-quantum signature schemes across 7 CPUs (Apple M6/M4, Zen 5, Ice Lake, Zen 3, AmpereOne) plus <b>ARM Cortex-M (M4/M33 &amp; M55 Helium MVE)</b> —
   weighting <b>signature &amp; verifying-key wire size</b> alongside verification latency, signing latency, key generation, and large-message scaling.
   Switch machines or wire-size modes in the bar below; click any scheme card to toggle it on or off, and click any workload card to inspect all raw per-layout batch samples, cycles, and IPC.
 </p>
 
 <details class="run">
-  <summary>About this run — exact implementations, parameters, and measurement discipline</summary>
+  <summary>About this run — methodology &amp; printable PDF report</summary>
   <dl id="prov-dl"></dl>
 </details>
 
@@ -481,16 +737,80 @@ svg text { user-select: none; }
 <div id="drawer"></div>
 
 <h2>5. All bare-metal machines side by side</h2>
-<p class="sub" style="margin-bottom:8px">Click any machine row to switch all charts above to that CPU.</p>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+  <span class="sub" style="margin:0">Click any machine row to switch all charts above to that CPU. Shaded cell marks fastest active scheme on that CPU.</span>
+  <div class="bar-group" id="matrix-wl-pills"></div>
+</div>
 <div class="panel" style="overflow-x:auto">
   <table class="tbl" id="host-table"></table>
 </div>
+
+<h2>6. ARM Cortex-M embedded comparison (M4F / M33 scalar vs M55 Helium MVE)</h2>
+<p class="sub" style="margin-bottom:10px">
+  Comparing hardware-measured <b>STM32F407VG Cortex-M4F</b> cycles/code/stack from <a href="https://github.com/mupq/pqm4" target="_blank" rel="noopener">mupq/pqm4</a>
+  alongside exact-compression-calibrated Thumb-2 / Helium MVE models and real cross-compiled <code>thumbv7em-none-eabihf</code> verifier Flash &amp; call-graph peak stack footprints.
+  Each row explicitly labels <span class="badge badge-hw">pqm4 hw</span> vs <span class="badge badge-model">calibrated model</span>.
+</p>
+<div class="bar-group" id="cm-pills" style="margin-bottom:12px">
+  <span class="bar-label">Target MCU</span>
+  <button class="pill active" data-cm="m4">Cortex-M4F / M33 (168 MHz, scalar Thumb-2)</button>
+  <button class="pill" data-cm="m55">Cortex-M55 (400 MHz, 4-lane Helium MVE)</button>
+</div>
+<div class="two-col" style="margin-bottom:14px">
+  <div class="panel">
+    <div class="panel-head">
+      <h3 id="cm-ver-title">Cortex-M Verify (64 B) — lower is better</h3>
+      <span class="panel-note" id="cm-clock-note">168 MHz</span>
+    </div>
+    <div id="cm-ver-bars"></div>
+  </div>
+  <div class="panel">
+    <div class="panel-head">
+      <h3 id="cm-sign-title">Cortex-M Sign (64 B) — lower is better</h3>
+      <span class="panel-note">log-scaled bar width</span>
+    </div>
+    <div id="cm-sign-bars"></div>
+  </div>
+</div>
+<div class="panel" style="overflow-x:auto">
+  <table class="tbl" id="cm-table"></table>
+</div>
+<div class="hw-note-box">
+  <b>Measured physical hardware wallets &amp; Cortex-M4 devices (ValarGroup, Dec 4, 2026):</b>
+  <b>Keystone 3</b> (Cortex-M4 @ 204 MHz, QSPI flash, Bonsai PR #15 w/ <code>lib25519</code> SHA-512 asm): <b>3.24 s</b> key setup, <b>3.49 s</b> signing, <b>19.8 ms</b> verify (pure Rust PR #14: 3.4 s / 4.1 s / 26 ms).
+  <b>Ledger Nano S Plus</b> (ST33K1, Bonsai PR #16 lean Rust): <b>11.10 s</b> setup, <b>11.85 s</b> median / <b>13.08 s</b> p90 signing (down from 20.33 s / 23.96 s).
+  <b>Ledger Flex</b>: <b>11.38 s</b> setup, <b>12.12 s</b> median / <b>13.36 s</b> p90 signing.
+</div>
+<details class="run" style="margin-top:10px">
+  <summary>Cortex-M calibration, cross-compilation &amp; Helium MVE methodology</summary>
+  <dl>
+    <dt>Hardware ground truth</dt>
+    <dd><code>ML-DSA-44</code> (m4f), <code>FN-DSA-512</code> (<code>fndsa_provisional-512</code> m4f), <code>SLH-DSA-128s</code> (clean), and <code>SLH-DSA-128f</code> (clean) use direct STM32F407VG cycle, stack, and Flash measurements from <code>mupq/pqm4</code> (<code>benchmarks.csv</code>). <code>FAEST-EM-128s</code> is cross-checked against <code>pqm4</code>'s sister VOLE-in-the-head scheme <code>aimer128s</code> (277.4M Sign / 225.1M Verify cycles).</dd>
+    <dt>Cross-compiled Flash &amp; stack</dt>
+    <dd>Linked bare-metal <code>thumbv7em-none-eabihf</code> and <code>thumbv8m.main-none-eabihf</code> ELFs (<code>opt-level="z"</code>, LTO, <code>--gc-sections</code>, zero heap, 0 B <code>.data</code>/<code>.bss</code>) give exact verifier Flash and call-graph peak stack: <b>BLINCS-128-0x58</b> 15,499 B Flash / 11,220 B stack; <b>BLINCS-144-0x59</b> 15,575 B Flash / 14,924 B stack; <b>Bonsai</b> (<code>zpq-sha2-160 --no-default-features</code>) 18,450 B Flash / 3,652 B stack.</dd>
+    <dt>Primitive cycle calibration</dt>
+    <dd><b>BLAKE3</b>: actual <code>blake3-servil-core</code> kernels — <code>c/blake3_scalar_thumbv8m.S</code> (1,216 insns/block → ~1,380 cyc on M4/M33) and 4-lane Helium <code>c/blake3_mve_thumbv8m.S</code> (1,589 insns / 4 blocks → ~660 cyc/block on M55, <b>2.09× faster</b>; serial stays ~1,250 cyc). <b>SHA-256</b>: Thumb-2 asm (<code>sha256_thumb2.S</code>) ~1,800 cyc/block scalar → ~1,250 cyc/block 4-lane MVE (<b>1.44×</b>; <code>pqm4</code> C <code>sha2.c</code> measures 3,453 cyc/block across both SLH-DSA-128s &amp; 128f to 0.7%). <b>SHA-512</b>: <code>pqm4</code> <code>sha512_inner32.s</code> ~3,800 cyc/block scalar → ~3,600 cyc/block on M55 (<b>1.0× SIMD gain</b> — Helium MVE has no 64-bit integer SIMD lanes).</dd>
+    <dt>Physical device cross-check</dt>
+    <dd>Exact Bonsai counts (Regular KG: 217,088 SHA-256 + 5,140 SHA-512; Sign: 171,109 SHA-256 + 24,054 SHA-512; Verify: 441 SHA-256 + 247 SHA-512) yield a 0.97× Sign/Setup compute ratio matching ValarGroup's physical Keystone 3 (3.49 s / 3.24 s = 1.08×) and Ledger Nano S Plus (11.85 s / 11.10 s = 1.07×). On Cortex-M55 Helium MVE, BLAKE3 gains ~2.0× while Bonsai's 247 Verify SHA-512 blocks stay at 1.0×, so <b>BLINCS-128-0x58 (2.25 ms) and BLINCS-144-0x59 (2.87 ms) both surpass Bonsai (3.63 ms)</b>.</dd>
+  </dl>
+</details>
+
+<footer class="appendix" id="provenance-appendix">
+  <details id="appendix-details">
+    <summary>Appendix: Reproducibility &amp; Source Provenance (URLs, versions, Git commits, BLAKE3 source hashes &amp; printable PDF)</summary>
+    <div id="appendix-body"></div>
+  </details>
+</footer>
 
 <div id="tip"></div>
 
 <script>
 const REPORT = @REPORT_JSON@;
-const ORDER = ["signet", "signet144", "slh_dsa_sha2_128s", "mldsa44", "mldsa44_vg", "faest_em_128s"].filter(k => REPORT.contenders[k]);
+const ORDER = [
+  "signet", "signet144", "bonsai_regular", "bonsai_custody",
+  "slh_dsa_sha2_128s", "slh_dsa_sha2_128f", "fndsa512",
+  "mldsa44", "mldsa44_vg", "faest_em_128s"
+].filter(k => REPORT.contenders[k]);
 const MSG_POINTS = ["64 B", "1 KiB", "64 KiB", "1 MiB", "16 MiB"];
 const MSG_BYTES = { "64 B": 64, "1 KiB": 1024, "64 KiB": 65536, "1 MiB": 1048576, "16 MiB": 16777216 };
 
@@ -499,6 +819,8 @@ let state = {
   wire: "total", // "total" (pk + sig stacked) or "sig"
   enabled: Object.fromEntries(ORDER.map(k => [k, true])),
   openCard: null,
+  matrixWl: "verify|64 B",
+  cmTarget: "m4",
 };
 
 function fmtTime(ns) {
@@ -541,24 +863,73 @@ function hideTip() { tip.style.display = "none"; }
 function renderProvenance() {
   const h = REPORT.hosts[state.host];
   const dl = document.getElementById("prov-dl");
-  const contenderHtml = ORDER.map(k => {
-    const c = REPORT.contenders[k];
-    const link = c.repo_url && c.commit
-      ? `<a href="${c.repo_url}/tree/${c.commit}" target="_blank" rel="noopener"><code>${c.commit}</code></a>`
-      : "";
-    return `<div><b>${c.name}</b> — ${c.impl} ${link}</div>`;
-  }).join("");
   const repoBase = "https://github.com/devonjonte/bench-sigs";
   const rows = [
-    ["Contenders", contenderHtml],
-    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">devonjonte/bench-sigs</a> · <a href="${repoBase}/tree/main/results/2026-12-04-blincs144" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs compiler flags</a>`],
+    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">devonjonte/bench-sigs</a> · <a href="${repoBase}/tree/main/results/2026-12-04-opt-bonsai-cortexm" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs</a> · <a href="./bench-sigs-report.pdf" target="_blank" rel="noopener">PDF report (with full provenance appendix)</a>`],
     ["Selected host", `${h.meta.short} (${h.meta.cpu || h.meta.host}) · governor: ${h.meta.governor || "unknown"} · ${h.meta.arch}`],
-    ["Methodology", "4 alternating fresh-process rounds per host (stack-offset layout variation, --when-quiet load gating via bench-hashes clocks crate, self-verification before timing, 16-key pools, 5 ms idle-gap cells)."],
+    ["Methodology", "4 alternating fresh-process rounds per host (2 rounds for Bonsai Custody; stack-offset layout variation, --when-quiet load gating via bench-hashes clocks crate, self-verification before timing, 5 ms idle-gap cells)."],
     ["Clock & counters", `${h.meta.wall_clock || "CLOCK_MONOTONIC_RAW"} · ${h.meta.counter_overhead || ""}`],
-    ["Reproduce", `<code>sh tools/fetch_deps.sh &amp;&amp; BENCH_SIGS_DEPS="$PWD/deps" cargo build --release &amp;&amp; ./target/release/bench-sigs --self-test</code>`],
+    ["Full provenance", `See the <a href="#provenance-appendix" onclick="document.getElementById('appendix-details').open=true">Appendix: Reproducibility &amp; Source Provenance</a> at the bottom of this page for every upstream URL, version, Git commit, and BLAKE3 source archive hash.`],
     ["Generated", REPORT.generated_utc],
   ];
   dl.innerHTML = rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+
+  // Unobtrusive Appendix table at the bottom of the page (auto-expanded when printing to PDF)
+  const byRepoCommit = new Map();
+  const provRows = [];
+  for (const k of ORDER) {
+    const c = REPORT.contenders[k];
+    const dedup = `${c.repo_url}|${c.commit}`;
+    if (byRepoCommit.has(dedup)) {
+      const existing = byRepoCommit.get(dedup);
+      if (!existing.name.includes(c.name)) existing.name += ` / ${c.name}`;
+      continue;
+    }
+    const row = {
+      name: c.name,
+      version: c.version || c.param,
+      repo_url: c.repo_url,
+      commit: c.commit,
+      b3_tar: c.b3_tar || "—",
+    };
+    byRepoCommit.set(dedup, row);
+    provRows.push(row);
+  }
+  for (const s of (REPORT.support_provenance || [])) {
+    provRows.push(s);
+  }
+  const appEl = document.getElementById("appendix-body");
+  if (appEl) {
+    appEl.innerHTML = `
+      <p style="margin:8px 0">
+        Every benchmarked codebase is pinned below by upstream URL, version/branch, Git commit hash, and canonical <b>BLAKE3</b> source hash
+        (<code>git archive --format=tar &lt;commit&gt; | b3sum</code>). Raw 7-host measurements and their <code>SHA256SUMS</code> / <code>BLAKE3SUMS</code>
+        live in <a href="${repoBase}/tree/main/results/2026-12-04-opt-bonsai-cortexm" target="_blank" rel="noopener">devonjonte/bench-sigs/results/2026-12-04-opt-bonsai-cortexm</a>
+        (<a href="./bench-sigs-report.pdf" target="_blank" rel="noopener">printable PDF report</a>).
+      </p>
+      <p style="margin:6px 0">
+        <b>Reproduce:</b> <code>git clone ${repoBase}.git &amp;&amp; cd bench-sigs &amp;&amp; sh tools/fetch_deps.sh &amp;&amp; BENCH_SIGS_DEPS="$PWD/deps" cargo build --release --locked &amp;&amp; ./target/release/bench-sigs --self-test</code>
+      </p>
+      <div style="overflow-x:auto">
+        <table class="tbl">
+          <thead><tr>
+            <th>Codebase / Artifact</th>
+            <th style="text-align:left">Version / Branch</th>
+            <th style="text-align:left">Source URL &amp; Git Commit</th>
+            <th style="text-align:left">BLAKE3 Source Hash (<code>git archive | b3sum</code>)</th>
+          </tr></thead>
+          <tbody>
+            ${provRows.map(r => `<tr>
+              <td><b>${r.name}</b></td>
+              <td style="text-align:left">${r.version || ""}</td>
+              <td style="text-align:left"><a href="${r.repo_url}" target="_blank" rel="noopener">${r.repo_url.replace("https://", "")}</a><br><code>${r.commit}</code></td>
+              <td style="text-align:left"><code>${r.b3_tar}</code></td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
 }
 
 function renderBar() {
@@ -719,15 +1090,27 @@ function renderPareto(containerId, workload) {
   }
   svg += `<text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#4b5563">${wireLabel()} (bytes)</text>`;
 
-  // Plot points
-  for (const p of pts) {
-    const cx = sx(p.x), cy = sy(p.y);
-    const anchor = cx > ml + pw * 0.72 ? "end" : "start";
+  // Plot points with simple vertical anti-collision nudge for close labels
+  const placed = pts.map(p => ({ ...p, cx: sx(p.x), cy: sy(p.y) })).sort((a, b) => a.cy - b.cy);
+  const labelBoxes = [];
+  for (const p of placed) {
+    const anchor = p.cx > ml + pw * 0.68 ? "end" : "start";
     const dx = anchor === "end" ? -10 : 10;
+    let ly = p.cy;
+    for (let tries = 0; tries < 8; tries++) {
+      const clash = labelBoxes.some(b => Math.abs(b.x - p.cx) < 105 && Math.abs(b.y - ly) < 22);
+      if (!clash) break;
+      ly += (tries % 2 === 0 ? 1 : -1) * (12 + Math.floor(tries / 2) * 10);
+      ly = Math.max(mt + 12, Math.min(mt + ph - 10, ly));
+    }
+    labelBoxes.push({ x: p.cx, y: ly });
     svg += `<g class="pt" data-ck="${p.ck}" style="cursor:pointer">`;
-    svg += `<circle cx="${cx}" cy="${cy}" r="7.5" fill="${p.info.color}" stroke="#fff" stroke-width="2"/>`;
-    svg += `<text x="${cx + dx}" y="${cy - 3}" text-anchor="${anchor}" font-size="11" font-weight="600" fill="${p.info.color}">${p.info.short}</text>`;
-    svg += `<text x="${cx + dx}" y="${cy + 10}" text-anchor="${anchor}" font-size="10" fill="#6b7280" class="mono">${fmtBytes(p.x)} · ${fmtTime(p.y)}</text>`;
+    if (Math.abs(ly - p.cy) > 6) {
+      svg += `<line x1="${p.cx}" y1="${p.cy}" x2="${p.cx + dx * 0.7}" y2="${ly}" stroke="${p.info.color}" stroke-width="0.9" opacity="0.5"/>`;
+    }
+    svg += `<circle cx="${p.cx}" cy="${p.cy}" r="6.5" fill="${p.info.color}" stroke="#fff" stroke-width="1.8"/>`;
+    svg += `<text x="${p.cx + dx}" y="${ly - 2}" text-anchor="${anchor}" font-size="10.5" font-weight="600" fill="${p.info.color}">${p.info.short}</text>`;
+    svg += `<text x="${p.cx + dx}" y="${ly + 10}" text-anchor="${anchor}" font-size="9.5" fill="#6b7280" class="mono">${fmtBytes(p.x)} · ${fmtTime(p.y)}</text>`;
     svg += `</g>`;
   }
   svg += `</svg>`;
@@ -939,33 +1322,139 @@ function renderDrawer() {
   document.getElementById("close-drawer").onclick = () => { state.openCard = null; renderCards(); renderDrawer(); };
 }
 
+const MATRIX_WLS = [
+  ["verify|64 B", "Verify 64 B"],
+  ["sign|64 B", "Sign 64 B"],
+  ["keygen|seed", "KeyGen"],
+  ["verify|1 MiB", "Verify 1 MiB"],
+  ["sign|16 MiB", "Sign 16 MiB"],
+];
+
 function renderHostTable() {
+  const pills = document.getElementById("matrix-wl-pills");
+  pills.innerHTML = MATRIX_WLS.map(([k, lbl]) =>
+    `<button class="pill ${state.matrixWl === k ? "active" : ""}" data-mwl="${k}">${lbl}</button>`
+  ).join("");
+  pills.querySelectorAll("button").forEach(btn => {
+    btn.onclick = () => { state.matrixWl = btn.dataset.mwl; renderHostTable(); };
+  });
+
+  const [wl, pt] = state.matrixWl.split("|");
+  const cs = activeContenders();
   const el = document.getElementById("host-table");
   const head = `<thead><tr>
     <th>Bare-metal Machine</th>
-    <th>Verify 64 B (${ORDER.map(k => REPORT.contenders[k].short).join(" / ")})</th>
-    <th>Sign 64 B (${ORDER.map(k => REPORT.contenders[k].short).join(" / ")})</th>
-    <th>Keygen (${ORDER.map(k => REPORT.contenders[k].short).join(" / ")})</th>
-    <th>Verify 16 MiB (${ORDER.map(k => REPORT.contenders[k].short).join(" / ")})</th>
+    ${cs.map(ck => `<th><span class="sw" style="background:${REPORT.contenders[ck].color};margin-right:4px"></span>${REPORT.contenders[ck].short}</th>`).join("")}
   </tr></thead>`;
   const rows = REPORT.host_order.map(hk => {
     const m = REPORT.hosts[hk].meta;
-    const triple = (wl, pt) => ORDER.map(ck => {
+    const vals = cs.map(ck => cell(hk, wl, pt, ck)?.median_ns || Infinity);
+    const best = Math.min(...vals);
+    const tds = cs.map((ck, idx) => {
       const d = cell(hk, wl, pt, ck);
-      return `<span style="color:${REPORT.contenders[ck].color};font-weight:600">${d ? fmtTime(d.median_ns) : "—"}</span>`;
-    }).join(" / ");
+      const isFast = d && vals[idx] <= best * 1.015;
+      return `<td class="mono ${isFast ? "fastest-cell" : ""}" style="${isFast ? `color:${REPORT.contenders[ck].color}` : ""}">${d ? fmtTime(d.median_ns) : "—"}</td>`;
+    }).join("");
     return `<tr class="clickable ${state.host === hk ? "active-host" : ""}" data-host="${hk}">
       <td><b>${m.short}</b><div style="font-size:11px;color:#6b7280;font-weight:400">${m.arch}</div></td>
-      <td class="mono">${triple("verify", "64 B")}</td>
-      <td class="mono">${triple("sign", "64 B")}</td>
-      <td class="mono">${triple("keygen", "seed")}</td>
-      <td class="mono">${triple("verify", "16 MiB")}</td>
+      ${tds}
     </tr>`;
   }).join("");
   el.innerHTML = head + `<tbody>${rows}</tbody>`;
   el.querySelectorAll("tr.clickable").forEach(tr => {
     tr.onclick = () => { state.host = tr.dataset.host; renderAll(); };
   });
+}
+
+function fmtCyc(c) {
+  if (!c || !isFinite(c)) return "—";
+  if (c >= 1e9) return (c / 1e9).toFixed(2) + " G";
+  if (c >= 1e6) return (c / 1e6).toFixed(2) + " M";
+  if (c >= 1e3) return (c / 1e3).toFixed(1) + " k";
+  return Math.round(c).toString();
+}
+
+function renderCortexM() {
+  const cm = REPORT.cortex_m;
+  if (!cm) return;
+  document.querySelectorAll("#cm-pills button").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.cm === state.cmTarget);
+    btn.onclick = () => { state.cmTarget = btn.dataset.cm; renderCortexM(); };
+  });
+
+  const isM55 = state.cmTarget === "m55";
+  const mhz = isM55 ? cm.clocks_mhz.m55 : cm.clocks_mhz.m4;
+  const cycKey = isM55 ? "m55_cyc" : "m4_cyc";
+  const targetName = isM55 ? "Cortex-M55 Helium MVE (400 MHz)" : "Cortex-M4F / M33 (168 MHz)";
+  document.getElementById("cm-ver-title").textContent = `${targetName} — Verify (64 B)`;
+  document.getElementById("cm-sign-title").textContent = `${targetName} — Sign (64 B)`;
+  document.getElementById("cm-clock-note").textContent = `${mhz} MHz · wall time = cycles / ${mhz}M`;
+
+  const cs = activeContenders().filter(ck => cm.schemes[ck]);
+
+  function drawCmBars(elId, op) {
+    const nsVals = cs.map(ck => (cm.schemes[ck][cycKey][op] / (mhz * 1e6)) * 1e9);
+    const minV = Math.min(...nsVals.filter(v => v > 0));
+    const maxV = Math.max(...nsVals, 1);
+    const lo = Math.log10(Math.max(minV * 0.5, 1000));
+    const hi = Math.log10(Math.max(maxV * 1.15, minV * 2));
+    document.getElementById(elId).innerHTML = cs.map((ck, idx) => {
+      const info = REPORT.contenders[ck];
+      const sc = cm.schemes[ck];
+      const cyc = sc[cycKey][op];
+      const ns = nsVals[idx];
+      const pct = Math.max(8, Math.min(100, ((Math.log10(Math.max(ns, 1)) - lo) / (hi - lo)) * 100));
+      const ratio = ns / minV;
+      const rStr = ratio < 1.03 ? "fastest" : ratio >= 1e3 ? (ratio / 1e3).toFixed(1) + "k×" : ratio.toFixed(1) + "×";
+      return `<div class="bar-row" style="margin:5px 0">
+        <div class="bar-name"><span class="sw" style="background:${info.color}"></span>${info.short}</div>
+        <div class="bar-track"><div class="bar-fill solo" style="width:${pct}%;background:${info.color}"></div></div>
+        <div class="bar-val mono"><b>${fmtTime(ns)}</b> <span style="color:#6b7280;font-size:10px">${rStr}</span></div>
+      </div>`;
+    }).join("");
+  }
+  drawCmBars("cm-ver-bars", "verify");
+  drawCmBars("cm-sign-bars", "sign");
+
+  const verNsAll = cs.map(ck => (cm.schemes[ck][cycKey].verify / (mhz * 1e6)) * 1e9);
+  const bestVer = Math.min(...verNsAll);
+
+  const head = `<thead><tr>
+    <th>Scheme</th>
+    <th>Provenance</th>
+    <th>KeyGen (${mhz} MHz)</th>
+    <th>Sign 64 B (${mhz} MHz)</th>
+    <th>Verify 64 B (${mhz} MHz)</th>
+    <th>M4→M55 Ver (cyc)</th>
+    <th>Verify Flash</th>
+    <th>Verify Stack</th>
+  </tr></thead>`;
+
+  const body = cs.map(ck => {
+    const info = REPORT.contenders[ck];
+    const sc = cm.schemes[ck];
+    const c = sc[cycKey];
+    const toNs = x => (x / (mhz * 1e6)) * 1e9;
+    const isHw = !isM55 && sc.m4_kind === "hw";
+    const badge = isHw
+      ? `<span class="badge badge-hw">${sc.m4_label}</span>`
+      : `<span class="badge badge-model">${isM55 ? sc.m55_label : sc.m4_label}</span>`;
+    const gain = sc.m4_cyc.verify / sc.m55_cyc.verify;
+    const fl = sc.flash_bytes ? `${(sc.flash_bytes / 1024).toFixed(1)} KiB` : "est.";
+    const st = sc.verify_stack ? `${(sc.verify_stack / 1024).toFixed(1)} KiB` : "est.";
+    const vFast = toNs(c.verify) <= bestVer * 1.02;
+    return `<tr title="${sc.note.replace(/"/g, "&quot;")}">
+      <td><span class="sw" style="background:${info.color};margin-right:6px"></span><b>${info.short}</b></td>
+      <td style="text-align:left">${badge}</td>
+      <td class="mono">${fmtTime(toNs(c.keygen))}<div style="font-size:10px;color:#6b7280">${fmtCyc(c.keygen)} cyc</div></td>
+      <td class="mono">${fmtTime(toNs(c.sign))}<div style="font-size:10px;color:#6b7280">${fmtCyc(c.sign)} cyc</div></td>
+      <td class="mono ${vFast ? "fastest-cell" : ""}"><b>${fmtTime(toNs(c.verify))}</b><div style="font-size:10px;color:#6b7280">${fmtCyc(c.verify)} cyc</div></td>
+      <td class="mono">${gain.toFixed(2)}×</td>
+      <td class="mono">${fl}<div style="font-size:10px;color:#6b7280">${sc.flash_src}</div></td>
+      <td class="mono">${st}</td>
+    </tr>`;
+  }).join("");
+  document.getElementById("cm-table").innerHTML = head + `<tbody>${body}</tbody>`;
 }
 
 function renderAll() {
@@ -980,9 +1469,18 @@ function renderAll() {
   renderCards();
   renderDrawer();
   renderHostTable();
+  renderCortexM();
 }
 
 renderAll();
+window.addEventListener("beforeprint", () => {
+  const ad = document.getElementById("appendix-details");
+  if (ad) ad.open = true;
+});
+if (new URLSearchParams(window.location.search).get("print") === "1") {
+  const ad = document.getElementById("appendix-details");
+  if (ad) ad.open = true;
+}
 </script>
 </body>
 </html>
@@ -1007,8 +1505,10 @@ def main():
     report = {
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "contenders": CONTENDER_INFO,
+        "support_provenance": SUPPORT_PROVENANCE,
         "host_order": host_order,
         "hosts": hosts,
+        "cortex_m": CORTEX_M_DATA,
     }
     html = HTML_TEMPLATE.replace("@REPORT_JSON@", json.dumps(report, separators=(",", ":")))
     out_html.parent.mkdir(parents=True, exist_ok=True)

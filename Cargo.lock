@@ -8,8 +8,8 @@ version = "0.1.0"
 dependencies = [
  "cc",
  "clocks",
- "signet 0.1.0 (git+https://github.com/devonjonte/signet?rev=29d598f3307420e2c099c3d0c11ad03350e7529c)",
- "signet 0.1.0 (git+https://github.com/devonjonte/signet?rev=7b691e8d6f1f4fd50b1e211b2516676ea1fd1d31)",
+ "signet 0.1.0 (git+https://github.com/devonjonte/signet?rev=892618b9369cee3013bb19c0b5e6520e2fc5acfe)",
+ "signet 0.1.0 (git+https://github.com/devonjonte/signet?rev=982d657311fdea47a0cd66d46df1190901cbbe8d)",
  "verified-garbage",
  "zpq-sha2-160",
 ]
@@ -176,7 +176,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 [[package]]
 name = "signet"
 version = "0.1.0"
-source = "git+https://github.com/devonjonte/signet?rev=29d598f3307420e2c099c3d0c11ad03350e7529c#29d598f3307420e2c099c3d0c11ad03350e7529c"
+source = "git+https://github.com/devonjonte/signet?rev=892618b9369cee3013bb19c0b5e6520e2fc5acfe#892618b9369cee3013bb19c0b5e6520e2fc5acfe"
 dependencies = [
  "blake3-servil-core",
  "constant_time_eq",
@@ -186,7 +186,7 @@ dependencies = [
 [[package]]
 name = "signet"
 version = "0.1.0"
-source = "git+https://github.com/devonjonte/signet?rev=7b691e8d6f1f4fd50b1e211b2516676ea1fd1d31#7b691e8d6f1f4fd50b1e211b2516676ea1fd1d31"
+source = "git+https://github.com/devonjonte/signet?rev=982d657311fdea47a0cd66d46df1190901cbbe8d#982d657311fdea47a0cd66d46df1190901cbbe8d"
 dependencies = [
  "blake3-servil-core",
  "constant_time_eq",

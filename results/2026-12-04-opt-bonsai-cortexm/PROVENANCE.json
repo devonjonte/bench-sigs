@@ -1,0 +1,246 @@
+{
+  "dataset": "2026-12-04-opt-bonsai-cortexm",
+  "generated_utc": "2026-12-04",
+  "hash_algorithm": "BLAKE3 (git archive --format=tar <commit> | b3sum) + SHA-256",
+  "contenders": {
+    "signet": {
+      "name": "BLINCS-128-0x58",
+      "short": "BLINCS-128-0x58",
+      "color": "#6d28d9",
+      "param": "BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14 (PID = 0x58, 128-bit HC16)",
+      "impl": "servil-software-factory/signet (blincs-pid58) + blake3-servil-core 0.15.0 + opt/hc16-verify-dispatch-and-1block",
+      "version": "0.1.0 (blincs-pid58)",
+      "repo_url": "https://github.com/devonjonte/signet",
+      "commit": "982d657311fdea47a0cd66d46df1190901cbbe8d",
+      "b3_tar": "4b8c13e9175b3114e8dbd0f1a43a4d87213578567daf88ccce1da95632c44181",
+      "assumption": "Hash-only (BLAKE3, N = 16 B, 128-bit, HC16, q \u2264 2\u2074\u2070)",
+      "pk_bytes": 32,
+      "sk_bytes": 32,
+      "sig_bytes": 6720,
+      "wire_bytes": 6752
+    },
+    "signet144": {
+      "name": "BLINCS-144-0x59",
+      "short": "BLINCS-144-0x59",
+      "color": "#4f46e5",
+      "param": "BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14 (PID = 0x59, 144-bit HC16)",
+      "impl": "servil-software-factory/signet (blincs144-pid59) + blake3-servil-core 0.15.0 + opt/hc16-verify-dispatch-and-1block",
+      "version": "0.1.0 (blincs144-pid59)",
+      "repo_url": "https://github.com/devonjonte/signet",
+      "commit": "892618b9369cee3013bb19c0b5e6520e2fc5acfe",
+      "b3_tar": "2b8da66570f6778f22565d886f15df636380522e5b326459e7f331c4cb0df4de",
+      "assumption": "Hash-only (BLAKE3, N = 20 B, 144-bit, HC16, q \u2264 2\u2074\u2070)",
+      "pk_bytes": 40,
+      "sk_bytes": 32,
+      "sig_bytes": 9712,
+      "wire_bytes": 9752
+    },
+    "bonsai_regular": {
+      "name": "Bonsai (Regular)",
+      "short": "Bonsai (Reg)",
+      "color": "#16a34a",
+      "param": "ZPQ-SHA2-160 Regular (pruned 512 top leaves, q \u2264 2\u00b2\u00b9)",
+      "impl": "valargroup/bonsai PR #14/#15 (direct midstate compress + 1-block WOTS search + ring SHA-2 verifier, 1 core)",
+      "version": "0.1.0 (PR #14/#15, adam/keystone-sha512-asm)",
+      "repo_url": "https://github.com/valargroup/bonsai",
+      "commit": "db950b52933c726dc52ad6c4ae324eba922e8c7d",
+      "b3_tar": "94b4d0075f7757a353bd46c43ce3d9aead3b65dbb76b1b3ab55fc3ba9facc52a",
+      "assumption": "Hash-only (SHA-256 + SHA-512, N = 20 B, q \u2264 2\u00b2\u00b9)",
+      "pk_bytes": 40,
+      "sk_bytes": 60,
+      "sig_bytes": 7812,
+      "wire_bytes": 7852
+    },
+    "bonsai_custody": {
+      "name": "Bonsai (Custody)",
+      "short": "Bonsai (Cust)",
+      "color": "#15803d",
+      "param": "ZPQ-SHA2-160 Custody (full 65,536 top leaves, q \u2264 2\u00b2\u2078)",
+      "impl": "valargroup/bonsai PR #14/#15 (direct midstate compress + 1-block WOTS search + ring SHA-2 verifier, 1 core)",
+      "version": "0.1.0 (PR #14/#15, adam/keystone-sha512-asm)",
+      "repo_url": "https://github.com/valargroup/bonsai",
+      "commit": "db950b52933c726dc52ad6c4ae324eba922e8c7d",
+      "b3_tar": "94b4d0075f7757a353bd46c43ce3d9aead3b65dbb76b1b3ab55fc3ba9facc52a",
+      "assumption": "Hash-only (SHA-256 + SHA-512, N = 20 B, q \u2264 2\u00b2\u2078)",
+      "pk_bytes": 40,
+      "sk_bytes": 60,
+      "sig_bytes": 7812,
+      "wire_bytes": 7852
+    },
+    "slh_dsa_sha2_128s": {
+      "name": "SLH-DSA-SHA2-128s",
+      "short": "SLH-DSA-128s",
+      "color": "#0d9488",
+      "param": "FIPS 205 SHA2-128s (Cat. 1, small)",
+      "impl": "sphincs/sphincsplus (sha2-avx2 on x86-64, ref on ARM64; thash_sha2_simple)",
+      "version": "sphincsplus master (7ec789a)",
+      "repo_url": "https://github.com/sphincs/sphincsplus",
+      "commit": "7ec789ace6874d875f4bb84cb61b81155398167e",
+      "b3_tar": "752d4a6809ac304e53a3a34dc8629c1fe08d178e453c445487d23aafa77c03ec",
+      "assumption": "Hash-only (SHA-256, q \u2264 2\u2076\u2074)",
+      "pk_bytes": 32,
+      "sk_bytes": 64,
+      "sig_bytes": 7856,
+      "wire_bytes": 7888
+    },
+    "slh_dsa_sha2_128f": {
+      "name": "SLH-DSA-SHA2-128f",
+      "short": "SLH-DSA-128f",
+      "color": "#0891b2",
+      "param": "FIPS 205 SHA2-128f (Cat. 1, fast)",
+      "impl": "sphincs/sphincsplus (sha2-avx2 on x86-64, ref on ARM64; thash_sha2_simple)",
+      "version": "sphincsplus master (7ec789a)",
+      "repo_url": "https://github.com/sphincs/sphincsplus",
+      "commit": "7ec789ace6874d875f4bb84cb61b81155398167e",
+      "b3_tar": "752d4a6809ac304e53a3a34dc8629c1fe08d178e453c445487d23aafa77c03ec",
+      "assumption": "Hash-only (SHA-256, q \u2264 2\u2076\u2074)",
+      "pk_bytes": 32,
+      "sk_bytes": 64,
+      "sig_bytes": 17088,
+      "wire_bytes": 17120
+    },
+    "fndsa512": {
+      "name": "FN-DSA-512 (Falcon-512)",
+      "short": "FN-DSA-512",
+      "color": "#ea580c",
+      "param": "Falcon-padded-512 (Cat. 1, fixed 666 B)",
+      "impl": "PQClean/PQClean (falcon-padded-512: avx2 on x86-64, aarch64 NEON on ARM64)",
+      "version": "PQClean master (0586a82)",
+      "repo_url": "https://github.com/PQClean/PQClean",
+      "commit": "0586a824fc0d49df0b6b6e9179d8d15d06d0974f",
+      "b3_tar": "963e93b5b270a26d310a51315b9004498a1c820ed756b00392672f437a6d45ba",
+      "assumption": "NTRU lattices (floating-point FFT sampler)",
+      "pk_bytes": 897,
+      "sk_bytes": 1281,
+      "sig_bytes": 666,
+      "wire_bytes": 1563
+    },
+    "mldsa44": {
+      "name": "ML-DSA-44 (mldsa-native)",
+      "short": "ML-DSA-44",
+      "color": "#0284c7",
+      "param": "FIPS 204 ML-DSA-44 (Cat. 2)",
+      "impl": "pq-code-package/mldsa-native v2.1.0 (native AVX2/AVX-512/NEON C90 + asm)",
+      "version": "v2.1.0",
+      "repo_url": "https://github.com/pq-code-package/mldsa-native",
+      "commit": "c9999d77599a9f0f0281ad745ad59a83f177b22c",
+      "b3_tar": "1ecc48438eab906b00f808196fb90400ff9a4435d251b5a417f14f9f4bd09985",
+      "assumption": "Module-LWE / Module-SIS lattices",
+      "pk_bytes": 1312,
+      "sk_bytes": 2560,
+      "sig_bytes": 2420,
+      "wire_bytes": 3732
+    },
+    "mldsa44_vg": {
+      "name": "ML-DSA-44 (VG)",
+      "short": "ML-DSA-44 (VG)",
+      "color": "#db2777",
+      "param": "FIPS 204 ML-DSA-44 (Cat. 2)",
+      "impl": "pyca/verified-garbage (Lean-verified Rust + AVX2/NEON/SHA3 asm)",
+      "version": "main (4d377d81)",
+      "repo_url": "https://github.com/pyca/verified-garbage",
+      "commit": "4d377d816f6d2920de6ba09db61921c40b7a46cc",
+      "b3_tar": "91077fb389111f59b08a4bd450ac21be901092401b88f927422063abf081827e",
+      "assumption": "Module-LWE / Module-SIS lattices",
+      "pk_bytes": 1312,
+      "sk_bytes": 2560,
+      "sig_bytes": 2420,
+      "wire_bytes": 3732
+    },
+    "faest_em_128s": {
+      "name": "FAEST-EM-128s",
+      "short": "FAEST-EM-128s",
+      "color": "#ca8a04",
+      "param": "FAEST v3.0.0 EM-128s (Cat. 1)",
+      "impl": "faest-sign/faest-arch-opt v3.0.0 (AVX2/VAES/ARMv8-crypto) + XKCP eb5244d6",
+      "version": "v3.0.0 (1d83309)",
+      "repo_url": "https://github.com/faest-sign/faest-arch-opt",
+      "commit": "1d8330979cb467c54edac43ffe695da249fa3417",
+      "b3_tar": "ef2e8417736ffa62c2d6652e82a495d8ffe69c46a206572c59169939e53311e5",
+      "assumption": "AES-128 (Even-Mansour) + VOLE-in-the-head",
+      "pk_bytes": 32,
+      "sk_bytes": 32,
+      "sig_bytes": 3466,
+      "wire_bytes": 3498
+    }
+  },
+  "supporting_artifacts": [
+    {
+      "name": "blake3-servil-core (HC16 verify opt)",
+      "version": "0.15.0 + opt/hc16-verify-dispatch-and-1block",
+      "repo_url": "https://github.com/devonjonte/BLAKE3",
+      "commit": "5fd97bca50d1de53824ae62e1ea7034d5b43d44a",
+      "b3_tar": "8bf3ce3dfe6e017fc522ef7c1fe8a1ed9b4f18df69f0876054f1b8e2ab9451c6",
+      "note": "Pure-Rust 1-block fast path & L1I-friendly small-batch dispatch over released 0.15.0 (17c33b53); patched as 0.15.0 at 0ec8ca17."
+    },
+    {
+      "name": "XKCP (Keccak for FAEST-EM-128s)",
+      "version": "pinned by faest-arch-opt",
+      "repo_url": "https://github.com/XKCP/XKCP",
+      "commit": "eb5244d6b95fb1c434b211bac293093e18aa8fd1",
+      "b3_tar": "430c85df9b5eb1527193a467d6ff5724e36b771e481c699fdb5a672b016689e5",
+      "note": "AVX2 4x Keccak on x86-64, opt64 on ARM64."
+    },
+    {
+      "name": "bench-hashes clocks crate",
+      "version": "next (523e5c96)",
+      "repo_url": "https://github.com/servil-software-factory/bench-hashes",
+      "commit": "523e5c96126cf9cc2767e50095bf9e2abbf27abf",
+      "b3_tar": "42d059ccfc582d5372f642e692cb0d322135703d1012dc3f03f373015f9ceeca",
+      "note": "Shared wall-clock, PMU cycle/instruction/cache-miss, and quiet-load gating library."
+    },
+    {
+      "name": "mupq/pqm4 Cortex-M4 hardware benchmarks",
+      "version": "master benchmarks.csv (fetched 2026-12-04)",
+      "repo_url": "https://github.com/mupq/pqm4",
+      "commit": "benchmarks.csv",
+      "b3_tar": "f8be8dbe43e42b1d6e9e53647db61ac1f69b8645a366ca78ed014f71359186c6",
+      "note": "Direct STM32F407VG Cortex-M4F cycle, stack, and Flash measurements (BLAKE3 of benchmarks.csv)."
+    },
+    {
+      "name": "valargroup/bonsai Ledger lean signer (PR #16)",
+      "version": "PR #16 (adam/ledger-lean-signer)",
+      "repo_url": "https://github.com/valargroup/bonsai",
+      "commit": "7b9046eb15",
+      "b3_tar": "see PR #16 docs/measurements.md",
+      "note": "Physical Ledger Nano S Plus (OS 1.7.0: 11.10 s setup / 11.85 s median / 13.08 s p90 sign) and Ledger Flex (11.38 s / 13.36 s p90)."
+    }
+  ],
+  "raw_files": {
+    "raw/apple-m4.tsv": {
+      "bytes": 281310,
+      "sha256": "fd58f2294772958b0b26b230be38ba7ef0554b1dd3234aa35cd0b118ae04951b",
+      "blake3": "c549cc40dfb8a546016a7d6dce90e3ee6df389b8e2ee2a853e2a1f0f1af089cc"
+    },
+    "raw/apple-m6.tsv": {
+      "bytes": 276027,
+      "sha256": "bea875770681c338b6e37331cfc9a619e09ee7c09d76b5f96b215475c47d3336",
+      "blake3": "07dbb8f057c99fb4000513a53223b76439d423d73e8d077e1ee0b50dbe26328c"
+    },
+    "raw/arm-vm.tsv": {
+      "bytes": 216407,
+      "sha256": "c7bd9e1166c6cb07916306dc0acc834254f19a50ca1b4230cbe50511e32db6d9",
+      "blake3": "dfb313b48a71067a546593b98a9946e98bb3b3c87dac70a650647ecb338f2bf9"
+    },
+    "raw/x86-9700x.tsv": {
+      "bytes": 303954,
+      "sha256": "f8e0d5ddf07d8e49640d58fc4d2e581d92a5f478b0e990d112f777d4f776fa43",
+      "blake3": "9e6a87a5f9d82fce0f6f78337abf1c1e6a1cdb7d0971b185b9a188046ef651f2"
+    },
+    "raw/x86-avx2.tsv": {
+      "bytes": 309331,
+      "sha256": "3934d0f51b4fe5ac11af17d2c51f6d4adcc0716d519526df615eea0f461b931e",
+      "blake3": "29e2e589d726cc0ae61b674da03817eb1a21bd1125819e85c5c30ab558b16d38"
+    },
+    "raw/x86-epyc-9255.tsv": {
+      "bytes": 303545,
+      "sha256": "40fe98011f1b4b8309536dcb483277064c462186012c0098d3fef5aa8b58b00e",
+      "blake3": "023dfe7168e1e83b5346e14f3a9e5a3174becfef3dd57735f9ffb3467e40056b"
+    },
+    "raw/x86-icelake.tsv": {
+      "bytes": 293954,
+      "sha256": "3e1c23ba020d92dde54fbea971ed932b940954add7767c8bbbe6f05a2a3d7bf2",
+      "blake3": "22b2c248467f9da67a46a68ce2fe9f2af0669e9b082bc5356b26172ba4e900d5"
+    }
+  }
+}
