@@ -1,4 +1,4 @@
-//! Head-to-head single-core benchmark: Signet BLINCS-128 (PID = 0x56) & BLINCS-144 (PID = 0x59, HC16) vs SLH-DSA-SHA2-128s vs ML-DSA-44 vs FAEST-EM-128s.
+//! Head-to-head single-core benchmark: Signet BLINCS-128-0x58 & BLINCS-144-0x59 vs SLH-DSA-SHA2-128s vs ML-DSA-44 vs FAEST-EM-128s.
 //! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
 
 use signet::{Context, IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet, SignetId};
@@ -224,7 +224,7 @@ fn self_test_all() {
         eprintln!("SELF-TEST PASS: signet (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)", pk_b + sig_b);
     }
 
-    // 1b. Signet BLINCS-144 (PID = 0x59, HC16)
+    // 1b. Signet BLINCS-144-0x59
     {
         let (pk_b, sk_b, sig_b) = Contender::Signet144.sizes();
         let state144 = dir.join("signet144.salt");
