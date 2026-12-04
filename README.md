@@ -34,16 +34,18 @@ Cell order: `BLINCS-128` / `BLINCS-144` / `SLH-DSA-128s` / `ML-DSA-44` / `ML-DSA
 
 ### BLINCS-144 `N = 20` Kernel Speedup (`blake3-servil-core 0.14.0` → `BLAKE3` PRs #618 & #619 `bc7fa8f8`)
 
+*(Baseline `0.14.0` measured on `devonjonte/signet:blincs144-pid57` @ `e2c494f9865b` via `bench/`; `bc7fa8f8` measured on `blincs144-pid57-n20` @ `500b9a66` via `bench-sigs` on the same 5 Linux hosts.)*
+
 | Machine | KeyGen | Sign 64 B | Verify 64 B |
 |---|---:|---:|---:|
-| **Ryzen 7 9700X (Zen 5 AVX-512)** | `171.2 → 50.78 ms` (**`-70.3%` faster**, `3.37×`) | `10.17 → 2.35 ms` (**`-76.9%` faster**, `4.33×`) | `65.9 → 21.7 µs` (**`-67.1%` faster**, `3.04×`) |
-| **EPYC 9255 (Zen 5 AVX-512)** | `214.0 → 63.23 ms` (**`-70.5%` faster**, `3.38×`) | `12.69 → 2.93 ms` (**`-76.9%` faster**, `4.33×`) | `82.6 → 27.4 µs` (**`-66.8%` faster**, `3.01×`) |
-| **Xeon Gold 6330 (Ice Lake AVX-512)** | `486.2 → 220.49 ms` (**`-54.7%` faster**, `2.21×`) | `26.58 → 10.14 ms` (**`-61.9%` faster**, `2.62×`) | `140.4 → 59.6 µs` (**`-57.5%` faster**, `2.36×`) |
-| **2× EPYC 7443 (Zen 3 AVX2)** | `528.9 → 226.26 ms` (**`-57.2%` faster**, `2.34×`) | `32.57 → 10.05 ms` (**`-69.1%` faster**, `3.24×`) | `136.6 → 48.7 µs` (**`-64.3%` faster**, `2.80×`) |
-| **AmpereOne (VM, ARM64 NEON)** | `1,349 → 606.99 ms` (**`-55.0%` faster**, `2.22×`) | `75.56 → 26.08 ms` (**`-65.5%` faster**, `2.90×`) | `292.1 → 121.0 µs` (**`-58.6%` faster**, `2.41×`) |
+| **Ryzen 7 9700X (Zen 5 AVX-512)** | `145.10 → 50.78 ms` (**`-65.0%` faster**, `2.86×`) | `9.07 → 2.35 ms` (**`-74.1%` faster**, `3.86×`) | `40.9 → 21.7 µs` (**`-46.9%` faster**, `1.88×`) |
+| **EPYC 9255 (Zen 5 AVX-512)** | `181.81 → 63.23 ms` (**`-65.2%` faster**, `2.88×`) | `11.31 → 2.93 ms` (**`-74.1%` faster**, `3.86×`) | `47.8 → 27.4 µs` (**`-42.7%` faster**, `1.74×`) |
+| **Xeon Gold 6330 (Ice Lake AVX-512)** | `528.15 → 220.49 ms` (**`-58.3%` faster**, `2.40×`) | `27.99 → 10.14 ms` (**`-63.8%` faster**, `2.76×`) | `123.2 → 59.6 µs` (**`-51.6%` faster**, `2.07×`) |
+| **2× EPYC 7443 (Zen 3 AVX2)** | `378.40 → 226.26 ms` (**`-40.2%` faster**, `1.67×`) | `19.06 → 10.05 ms` (**`-47.3%` faster**, `1.90×`) | `77.7 → 48.7 µs` (**`-37.3%` faster**, `1.60×`) |
+| **AmpereOne (VM, ARM64 NEON)** | `964.38 → 606.99 ms` (**`-37.1%` faster**, `1.59×`) | `47.43 → 26.08 ms` (**`-45.0%` faster**, `1.82×`) | `176.5 → 121.0 µs` (**`-31.4%` faster**, `1.46×`) |
 
 Key observations across all 7 machines:
-- **BLINCS-144 vs BLINCS-128:** Because BLINCS-144 uses `w = 32` (`31` Winternitz steps vs `63` steps in `w = 64` BLINCS-128), unlocking native `N = 20` SIMD kernels (`hash_many_xof40`, `hash_many_trunc20` on `Packed<56>`, `hash_pairs_20_trunc20`, `hash_chains_36_trunc20`, `hash_chains_varlen_36_trunc20`) makes **BLINCS-144 faster than BLINCS-128 on every operation across all 7 machines** (`-23%` to `-27%` faster KeyGen, `-9%` to `-18%` faster Sign, `-15%` to `-25%` faster Verify) at the cost of `+2,960 B` wire size (`8,752 B` vs `5,792 B`) — while upgrading security from 128-bit to **144-bit**.
+- **BLINCS-144 vs BLINCS-128:** Because BLINCS-144 uses `w = 32` (`31` Winternitz steps vs `63` steps in `w = 64` BLINCS-128, doing `18.10M` vs `25.36M` KeyGen compressions [`0.714×`], `745k` vs `951k` Sign compressions [`0.783×`], and `3,083` vs `4,147` Verify compressions [`0.743×`]), unlocking native `N = 20` SIMD kernels (`hash_many_xof40`, `hash_many_trunc20` on `Packed<56>`, `hash_pairs_20_trunc20`, `hash_chains_36_trunc20`, `hash_chains_varlen_36_trunc20`) makes **BLINCS-144 faster than BLINCS-128 on every operation across all 7 machines** (`-23%` to `-27%` faster KeyGen, `-9%` to `-18%` faster Sign, `-15%` to `-25%` faster Verify) at the cost of `+2,960 B` wire size (`8,752 B` vs `5,792 B`) — while upgrading security from 128-bit to **144-bit**.
 - **Hash-only vs hash-only (BLINCS-144 vs SLH-DSA-128s):** BLINCS-144 verifies **4.3×–6.3× faster** at 64 B (`21.7–59.6 µs` vs `118.5–372.8 µs` on bare metal), signs **13.6×–41.3× faster** at 64 B (`2.35–10.14 ms` vs `77.13–282.50 ms`), and verifies **10.0×–21.4× faster** at 1 MiB.
 - **Large-message throughput:** BLINCS-144 is **#1 fastest to sign at 16 MiB on all 6 bare-metal machines** (including **Apple M6** `12.77 ms` vs `13.43 ms` ML-DSA-44 VG, **Apple M4** `14.97 ms` vs `15.32 ms` ML-DSA-44 VG, and **Ryzen 7 9700X** `5.21 ms` vs `21.64 ms` ML-DSA-44 VG) and **#1 fastest to verify at 1 MiB on all 7 machines** (`81.0 µs` on Ryzen 7 9700X, **16.8× faster than ML-DSA-44 VG**).
 
