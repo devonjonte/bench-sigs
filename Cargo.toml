@@ -7,7 +7,7 @@ publish = false
 [dependencies]
 signet = { git = "https://github.com/devonjonte/signet", rev = "29d598f3307420e2c099c3d0c11ad03350e7529c" }
 signet144 = { package = "signet", git = "https://github.com/devonjonte/signet", rev = "7b691e8d6f1f4fd50b1e211b2516676ea1fd1d31" }
-zpq-sha2-160 = { git = "https://github.com/valargroup/bonsai", rev = "1459046f4667ac9a561af0fd474d423cd8305fe4", default-features = false, features = ["sign", "ring-verifier"] }
+zpq-sha2-160 = { git = "https://github.com/valargroup/bonsai", rev = "db950b52933c726dc52ad6c4ae324eba922e8c7d", default-features = false, features = ["sign", "ring-verifier"] }
 clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev = "523e5c96126cf9cc2767e50095bf9e2abbf27abf" }
 verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "4d377d816f6d2920de6ba09db61921c40b7a46cc" }
 
