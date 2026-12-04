@@ -26,4 +26,11 @@ if [ ! -d "$DEPS/sphincsplus" ]; then
   git -C "$DEPS/sphincsplus" checkout 7ec789a 2>/dev/null || true
 fi
 
+if [ ! -d "$DEPS/pqclean-falcon512" ]; then
+  git clone --depth 1 --filter=blob:none --sparse https://github.com/PQClean/PQClean.git "$DEPS/pqclean-falcon512"
+  git -C "$DEPS/pqclean-falcon512" sparse-checkout set common crypto_sign/falcon-padded-512
+  git -C "$DEPS/pqclean-falcon512" fetch --depth 1 origin 0586a824fc0d49df0b6b6e9179d8d15d06d0974f 2>/dev/null || true
+  git -C "$DEPS/pqclean-falcon512" checkout 0586a824fc0d49df0b6b6e9179d8d15d06d0974f 2>/dev/null || true
+fi
+
 echo "Dependencies ready in $DEPS"

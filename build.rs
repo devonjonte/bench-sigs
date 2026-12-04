@@ -14,10 +14,14 @@ fn main() {
     println!("cargo:rerun-if-changed=csrc/mldsa44_wrap.c");
     println!("cargo:rerun-if-changed=csrc/faest_em_128s_wrap.cpp");
     println!("cargo:rerun-if-changed=csrc/slhdsa_sha2_128s_wrap.c");
+    println!("cargo:rerun-if-changed=csrc/slhdsa_sha2_128f_wrap.c");
+    println!("cargo:rerun-if-changed=csrc/fndsa512_wrap.c");
 
     build_mldsa44(&deps_dir, &arch);
     build_faest_em_128s(&deps_dir, &out_dir, &arch);
     build_slhdsa_sha2_128s(&deps_dir, &arch);
+    build_slhdsa_sha2_128f(&deps_dir, &out_dir, &arch);
+    build_fndsa512(&deps_dir, &arch);
 }
 
 fn build_mldsa44(deps_dir: &Path, arch: &str) {
@@ -208,4 +212,178 @@ fn build_slhdsa_sha2_128s(deps_dir: &Path, arch: &str) {
     }
     b.file("csrc/slhdsa_sha2_128s_wrap.c");
     b.compile("slhdsa_sha2_128s");
+}
+
+fn build_slhdsa_sha2_128f(deps_dir: &Path, out_dir: &Path, arch: &str) {
+    let spx = deps_dir.join("sphincsplus");
+    let src_dir = if arch == "x86_64" {
+        spx.join("sha2-avx2")
+    } else {
+        spx.join("ref")
+    };
+    let inc_root = out_dir.join("spx128f_inc");
+    let params_dir = inc_root.join("params");
+    fs::create_dir_all(&params_dir).unwrap();
+
+    let orig_params = fs::read_to_string(src_dir.join("params/params-sphincs-sha2-128f.h")).unwrap();
+    let patched_params = orig_params
+        .replace("#define SPX_NAMESPACE(s) SPX_##s", "#define SPX_NAMESPACE(s) SPX128F_##s")
+        .replace("#include \"../sha2_offsets.h\"", "#include \"sha2_offsets.h\"");
+
+    let ns_hdr = inc_root.join("spx128f_ns.h");
+    fs::write(
+        &ns_hdr,
+        format!(
+            r#"{patched_params}
+#define crypto_sign spx128f_crypto_sign
+#define crypto_sign_bytes spx128f_crypto_sign_bytes
+#define crypto_sign_keypair spx128f_crypto_sign_keypair
+#define crypto_sign_open spx128f_crypto_sign_open
+#define crypto_sign_publickeybytes spx128f_crypto_sign_publickeybytes
+#define crypto_sign_secretkeybytes spx128f_crypto_sign_secretkeybytes
+#define crypto_sign_seedbytes spx128f_crypto_sign_seedbytes
+#define crypto_sign_seed_keypair spx128f_crypto_sign_seed_keypair
+#define crypto_sign_signature spx128f_crypto_sign_signature
+#define crypto_sign_verify spx128f_crypto_sign_verify
+#define sha256 spx128f_sha256
+#define sha256_final8x spx128f_sha256_final8x
+#define sha256_inc_blocks spx128f_sha256_inc_blocks
+#define sha256_inc_finalize spx128f_sha256_inc_finalize
+#define sha256_inc_init spx128f_sha256_inc_init
+#define sha256_init8x spx128f_sha256_init8x
+#define sha256_transform8x spx128f_sha256_transform8x
+#define sha512 spx128f_sha512
+#define sha512_inc_blocks spx128f_sha512_inc_blocks
+#define sha512_inc_finalize spx128f_sha512_inc_finalize
+#define sha512_inc_init spx128f_sha512_inc_init
+#define transpose spx128f_transpose
+"#
+        ),
+    )
+    .unwrap();
+
+    let mut b = cc::Build::new();
+    b.opt_level(3)
+        .flag("-std=c99")
+        .flag("-fomit-frame-pointer")
+        .flag("-include")
+        .flag(ns_hdr.to_str().unwrap())
+        .define("PARAMS", "sphincs-sha2-128f")
+        .include(&inc_root)
+        .include(&src_dir);
+
+    if arch == "x86_64" {
+        b.flag("-march=native");
+        for f in [
+            "hash_sha2.c",
+            "hash_sha2x8.c",
+            "thash_sha2_simple.c",
+            "thash_sha2_simplex8.c",
+            "sha2.c",
+            "sha256x8.c",
+            "sha512x4.c",
+            "sha256avx.c",
+            "address.c",
+            "merkle.c",
+            "wots.c",
+            "utils.c",
+            "utilsx8.c",
+            "fors.c",
+            "sign.c",
+        ] {
+            b.file(src_dir.join(f));
+        }
+    } else {
+        for f in [
+            "hash_sha2.c",
+            "thash_sha2_simple.c",
+            "sha2.c",
+            "address.c",
+            "merkle.c",
+            "wots.c",
+            "wotsx1.c",
+            "utils.c",
+            "utilsx1.c",
+            "fors.c",
+            "sign.c",
+        ] {
+            b.file(src_dir.join(f));
+        }
+    }
+    b.file("csrc/slhdsa_sha2_128f_wrap.c");
+    b.compile("slhdsa_sha2_128f");
+}
+
+fn build_fndsa512(deps_dir: &Path, arch: &str) {
+    let pqc = deps_dir.join("pqclean-falcon512");
+    let common = pqc.join("common");
+    let impl_dir = if arch == "x86_64" {
+        pqc.join("crypto_sign/falcon-padded-512/avx2")
+    } else if arch == "aarch64" {
+        pqc.join("crypto_sign/falcon-padded-512/aarch64")
+    } else {
+        pqc.join("crypto_sign/falcon-padded-512/clean")
+    };
+
+    let mut b = cc::Build::new();
+    b.opt_level(3)
+        .flag("-std=c99")
+        .flag("-fomit-frame-pointer")
+        .include(&common)
+        .include(&impl_dir)
+        .file(common.join("fips202.c"))
+        .file("csrc/fndsa512_wrap.c");
+
+    if arch == "x86_64" {
+        b.flag("-march=native");
+        for f in [
+            "codec.c",
+            "common.c",
+            "fft.c",
+            "fpr.c",
+            "keygen.c",
+            "pqclean.c",
+            "rng.c",
+            "sign.c",
+            "vrfy.c",
+        ] {
+            b.file(impl_dir.join(f));
+        }
+    } else if arch == "aarch64" {
+        for f in [
+            "codec.c",
+            "common.c",
+            "fft.c",
+            "fft_tree.c",
+            "fpr.c",
+            "keygen.c",
+            "ntt.c",
+            "ntt_consts.c",
+            "poly_float.c",
+            "poly_int.c",
+            "pqclean.c",
+            "rng.c",
+            "sampler.c",
+            "sign.c",
+            "util.c",
+            "vrfy.c",
+        ] {
+            b.file(impl_dir.join(f));
+        }
+    } else {
+        for f in [
+            "codec.c",
+            "common.c",
+            "fft.c",
+            "fpr.c",
+            "keygen.c",
+            "pqclean.c",
+            "rng.c",
+            "sign.c",
+            "vrfy.c",
+        ] {
+            b.file(impl_dir.join(f));
+        }
+    }
+    b.compile("fndsa512_pqclean");
 }

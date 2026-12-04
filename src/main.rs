@@ -1,4 +1,4 @@
-//! Head-to-head single-core benchmark: Signet BLINCS-128-0x58 & BLINCS-144-0x59 vs SLH-DSA-SHA2-128s vs ML-DSA-44 vs FAEST-EM-128s.
+//! Head-to-head single-core benchmark: Signet BLINCS-128-0x58 & BLINCS-144-0x59 vs Bonsai (Regular & Custody) vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
 //! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
 
 use signet::{Context, IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet, SignetId};
@@ -11,6 +11,7 @@ use std::fs;
 use std::hint::black_box;
 use std::process;
 use verified_garbage::mldsa44::{SigningKey44 as VgSk44, VerifyingKey44 as VgVk44};
+use zpq_sha2_160::{KeyMode as BonsaiMode, PUBLIC_KEY_BYTES as BONSAI_PK_BYTES, SIGNATURE_BYTES as BONSAI_SIG_BYTES, SigningKey as BonsaiSk, verify as bonsai_verify};
 
 const BENCH_CTX_BYTES: &[u8] = b"sig-bench v1";
 const BENCH_CTX: Context<'static> = Context::new(BENCH_CTX_BYTES);
@@ -61,16 +62,36 @@ unsafe extern "C" {
     fn bench_slhdsa_keygen(pk: *mut u8, sk: *mut u8, seed48: *const u8) -> i32;
     fn bench_slhdsa_sign(sig: *mut u8, msg: *const u8, msg_len: usize, sk: *const u8) -> i32;
     fn bench_slhdsa_verify(sig: *const u8, msg: *const u8, msg_len: usize, pk: *const u8) -> i32;
+
+    fn bench_slhdsa128f_pk_bytes() -> usize;
+    fn bench_slhdsa128f_sk_bytes() -> usize;
+    fn bench_slhdsa128f_sig_bytes() -> usize;
+    fn bench_slhdsa128f_seed_bytes() -> usize;
+    fn bench_slhdsa128f_keygen(pk: *mut u8, sk: *mut u8, seed48: *const u8) -> i32;
+    fn bench_slhdsa128f_sign(sig: *mut u8, msg: *const u8, msg_len: usize, sk: *const u8) -> i32;
+    fn bench_slhdsa128f_verify(sig: *const u8, msg: *const u8, msg_len: usize, pk: *const u8) -> i32;
+
+    fn bench_fndsa512_seed(seed: u64);
+    fn bench_fndsa512_pk_bytes() -> usize;
+    fn bench_fndsa512_sk_bytes() -> usize;
+    fn bench_fndsa512_sig_bytes() -> usize;
+    fn bench_fndsa512_keygen(pk: *mut u8, sk: *mut u8) -> i32;
+    fn bench_fndsa512_sign(sig: *mut u8, msg: *const u8, msg_len: usize, sk: *const u8) -> i32;
+    fn bench_fndsa512_verify(sig: *const u8, msg: *const u8, msg_len: usize, pk: *const u8) -> i32;
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Contender {
     Signet,
     Signet144,
+    BonsaiRegular,
+    BonsaiCustody,
     Mldsa44,
     Mldsa44Vg,
+    FnDsa512,
     FaestEm128s,
     SlhDsaSha2_128s,
+    SlhDsaSha2_128f,
 }
 
 impl Contender {
@@ -78,10 +99,14 @@ impl Contender {
         match s {
             "signet" => Self::Signet,
             "signet144" => Self::Signet144,
+            "bonsai_regular" => Self::BonsaiRegular,
+            "bonsai_custody" => Self::BonsaiCustody,
             "mldsa44" => Self::Mldsa44,
             "mldsa44_vg" => Self::Mldsa44Vg,
+            "fndsa512" => Self::FnDsa512,
             "faest_em_128s" => Self::FaestEm128s,
             "slh_dsa_sha2_128s" => Self::SlhDsaSha2_128s,
+            "slh_dsa_sha2_128f" => Self::SlhDsaSha2_128f,
             other => panic!("unknown contender: {other}"),
         }
     }
@@ -90,10 +115,14 @@ impl Contender {
         match self {
             Self::Signet => "signet",
             Self::Signet144 => "signet144",
+            Self::BonsaiRegular => "bonsai_regular",
+            Self::BonsaiCustody => "bonsai_custody",
             Self::Mldsa44 => "mldsa44",
             Self::Mldsa44Vg => "mldsa44_vg",
+            Self::FnDsa512 => "fndsa512",
             Self::FaestEm128s => "faest_em_128s",
             Self::SlhDsaSha2_128s => "slh_dsa_sha2_128s",
+            Self::SlhDsaSha2_128f => "slh_dsa_sha2_128f",
         }
     }
 
@@ -101,11 +130,19 @@ impl Contender {
         match self {
             Self::Signet => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
             Self::Signet144 => (SIGNET144_ID_LEN, SEED144_LEN, IMPRINT144_LEN),
+            Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::Mldsa44 | Self::Mldsa44Vg => unsafe {
                 (
                     bench_mldsa44_pk_bytes(),
                     bench_mldsa44_sk_bytes(),
                     bench_mldsa44_sig_bytes(),
+                )
+            },
+            Self::FnDsa512 => unsafe {
+                (
+                    bench_fndsa512_pk_bytes(),
+                    bench_fndsa512_sk_bytes(),
+                    bench_fndsa512_sig_bytes(),
                 )
             },
             Self::FaestEm128s => unsafe {
@@ -122,8 +159,28 @@ impl Contender {
                     bench_slhdsa_sig_bytes(),
                 )
             },
+            Self::SlhDsaSha2_128f => unsafe {
+                (
+                    bench_slhdsa128f_pk_bytes(),
+                    bench_slhdsa128f_sk_bytes(),
+                    bench_slhdsa128f_sig_bytes(),
+                )
+            },
         }
     }
+}
+
+fn make_bonsai_seeds(i: usize) -> ([u8; 20], [u8; 20], [u8; 20]) {
+    let s0 = make_seed(i);
+    let s1 = make_seed(i + 200);
+    let s2 = make_seed(i + 400);
+    let mut a = [0u8; 20];
+    let mut b = [0u8; 20];
+    let mut c = [0u8; 20];
+    a.copy_from_slice(&s0[..20]);
+    b.copy_from_slice(&s1[..20]);
+    c.copy_from_slice(&s2[..20]);
+    (a, b, c)
 }
 
 fn make_seed(i: usize) -> [u8; 32] {
@@ -373,6 +430,67 @@ fn self_test_all() {
         assert!(vk.verify(&msg, BENCH_CTX_BYTES, &sig).is_err(), "vg bad sig rejected");
         eprintln!(
             "SELF-TEST PASS: mldsa44_vg (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B; cross-verified with mldsa-native)",
+            pk_b + sig_b
+        );
+    }
+
+    // 6. Bonsai (ZPQ-SHA2-160 Regular)
+    {
+        let (pk_b, sk_b, sig_b) = Contender::BonsaiRegular.sizes();
+        let (a, b, c) = make_bonsai_seeds(0);
+        let sk = BonsaiSk::from_seeds(BonsaiMode::Regular, a, b, c);
+        let pk = sk.public_key();
+        let mut sig = sk.sign(&msg);
+        assert!(bonsai_verify(&pk, &msg, &sig), "bonsai_regular verify ok");
+        assert!(!bonsai_verify(&pk, &bad_msg, &sig), "bonsai_regular bad msg rejected");
+        sig[0] ^= 1;
+        assert!(!bonsai_verify(&pk, &msg, &sig), "bonsai_regular bad sig rejected");
+        eprintln!(
+            "SELF-TEST PASS: bonsai_regular (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)",
+            pk_b + sig_b
+        );
+    }
+
+    // 7. SLH-DSA-SHA2-128f
+    {
+        let (pk_b, sk_b, sig_b) = Contender::SlhDsaSha2_128f.sizes();
+        let seed_b = unsafe { bench_slhdsa128f_seed_bytes() };
+        let mut seed48 = vec![0u8; seed_b];
+        seed48[..32].copy_from_slice(&seed);
+        let mut pk = vec![0u8; pk_b];
+        let mut sk = vec![0u8; sk_b];
+        let mut sig = vec![0u8; sig_b];
+        unsafe {
+            assert_eq!(bench_slhdsa128f_keygen(pk.as_mut_ptr(), sk.as_mut_ptr(), seed48.as_ptr()), 0);
+            assert_eq!(bench_slhdsa128f_sign(sig.as_mut_ptr(), msg.as_ptr(), msg.len(), sk.as_ptr()), 0);
+            assert_eq!(bench_slhdsa128f_verify(sig.as_ptr(), msg.as_ptr(), msg.len(), pk.as_ptr()), 0);
+            assert_ne!(bench_slhdsa128f_verify(sig.as_ptr(), bad_msg.as_ptr(), bad_msg.len(), pk.as_ptr()), 0);
+            sig[0] ^= 1;
+            assert_ne!(bench_slhdsa128f_verify(sig.as_ptr(), msg.as_ptr(), msg.len(), pk.as_ptr()), 0);
+        }
+        eprintln!(
+            "SELF-TEST PASS: slh_dsa_sha2_128f (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)",
+            pk_b + sig_b
+        );
+    }
+
+    // 8. FN-DSA-512 (Falcon-512 padded)
+    {
+        let (pk_b, sk_b, sig_b) = Contender::FnDsa512.sizes();
+        let mut pk = vec![0u8; pk_b];
+        let mut sk = vec![0u8; sk_b];
+        let mut sig = vec![0u8; sig_b];
+        unsafe {
+            bench_fndsa512_seed(0x4245_4e43_485f_3531);
+            assert_eq!(bench_fndsa512_keygen(pk.as_mut_ptr(), sk.as_mut_ptr()), 0);
+            assert_eq!(bench_fndsa512_sign(sig.as_mut_ptr(), msg.as_ptr(), msg.len(), sk.as_ptr()), 0);
+            assert_eq!(bench_fndsa512_verify(sig.as_ptr(), msg.as_ptr(), msg.len(), pk.as_ptr()), 0);
+            assert_ne!(bench_fndsa512_verify(sig.as_ptr(), bad_msg.as_ptr(), bad_msg.len(), pk.as_ptr()), 0);
+            sig[0] ^= 1;
+            assert_ne!(bench_fndsa512_verify(sig.as_ptr(), msg.as_ptr(), msg.len(), pk.as_ptr()), 0);
+        }
+        eprintln!(
+            "SELF-TEST PASS: fndsa512 (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)",
             pk_b + sig_b
         );
     }
@@ -1185,6 +1303,410 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 }
             }
         }
+        Contender::BonsaiRegular | Contender::BonsaiCustody => {
+            let mode = if c == Contender::BonsaiCustody {
+                BonsaiMode::Custody
+            } else {
+                BonsaiMode::Regular
+            };
+            let kpool = if mode == BonsaiMode::Custody { 2usize } else { 4usize };
+            let bseeds: Vec<([u8; 20], [u8; 20], [u8; 20])> = (0..POOL_SIZE).map(make_bonsai_seeds).collect();
+            let sks: Vec<BonsaiSk> = bseeds[..kpool]
+                .iter()
+                .map(|&(a, b, d)| BonsaiSk::from_seeds(mode, a, b, d))
+                .collect();
+            let pks: Vec<[u8; BONSAI_PK_BYTES]> = sks.iter().map(BonsaiSk::public_key).collect();
+
+            // Warmup
+            {
+                let s = sks[0].sign(b"warmup");
+                assert!(bonsai_verify(&pks[0], b"warmup", &s));
+            }
+
+            let kg_batches = if mode == BonsaiMode::Custody { batches.min(3) } else { batches };
+            let mut ki = 0usize;
+            let b = clocks::measure(kg_batches, batch_ns, || {
+                let (a, b_s, d) = bseeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(BonsaiSk::from_seeds(mode, black_box(a), black_box(b_s), black_box(d)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 60, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let vpool = if mode == BonsaiMode::Regular && len >= 16 * 1_048_576 {
+                    1usize
+                } else if mode == BonsaiMode::Regular && len >= 1_048_576 {
+                    2usize
+                } else {
+                    kpool
+                };
+                let sigs: Vec<[u8; BONSAI_SIG_BYTES]> = sks[..vpool].iter().map(|sk| sk.sign(&msg)).collect();
+                for (pk, sig) in pks[..vpool].iter().zip(sigs.iter()) {
+                    assert!(bonsai_verify(pk, &msg, sig));
+                }
+
+                let sign_batches = if mode == BonsaiMode::Regular && len >= 16 * 1_048_576 {
+                    batches.min(2)
+                } else if mode == BonsaiMode::Custody || (mode == BonsaiMode::Regular && len >= 1_048_576) {
+                    batches.min(4)
+                } else {
+                    batches
+                };
+                let mut si = 0usize;
+                let sb = clocks::measure(sign_batches, batch_ns, || {
+                    let sk = &sks[si % kpool];
+                    si += 1;
+                    black_box(sk.sign(black_box(&msg)));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % vpool;
+                    vi += 1;
+                    assert!(black_box(bonsai_verify(black_box(&pks[idx]), black_box(&msg), black_box(&sigs[idx]))));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && idle_batches > 0 {
+                    let s_idle_n = idle_batches.min(4);
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..s_idle_n)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % kpool;
+                                    isi += 1;
+                                },
+                                |idx| {
+                                    black_box(sks[*idx].sign(black_box(&msg)));
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % vpool;
+                                    ivi += 1;
+                                },
+                                |idx| {
+                                    assert!(black_box(bonsai_verify(
+                                        black_box(&pks[*idx]),
+                                        black_box(&msg),
+                                        black_box(&sigs[*idx]),
+                                    )));
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
+        Contender::SlhDsaSha2_128f => {
+            let seed_b = unsafe { bench_slhdsa128f_seed_bytes() };
+            let seeds48: Vec<Vec<u8>> = (0..POOL_SIZE)
+                .map(|i| {
+                    let s32 = make_seed(i);
+                    let mut v = vec![0u8; seed_b];
+                    v[..32].copy_from_slice(&s32);
+                    v[32..].copy_from_slice(&s32[..seed_b - 32]);
+                    v
+                })
+                .collect();
+            let mut pks = vec![vec![0u8; pk_b]; POOL_SIZE];
+            let mut sks = vec![vec![0u8; sk_b]; POOL_SIZE];
+            for i in 0..POOL_SIZE {
+                unsafe {
+                    assert_eq!(bench_slhdsa128f_keygen(pks[i].as_mut_ptr(), sks[i].as_mut_ptr(), seeds48[i].as_ptr()), 0);
+                }
+            }
+            let mut sig_buf = vec![0u8; sig_b];
+            let mut pk_buf = vec![0u8; pk_b];
+            let mut sk_buf = vec![0u8; sk_b];
+
+            for i in 0..4 {
+                unsafe {
+                    assert_eq!(bench_slhdsa128f_sign(sig_buf.as_mut_ptr(), b"warmup".as_ptr(), 6, sks[i].as_ptr()), 0);
+                    assert_eq!(bench_slhdsa128f_verify(sig_buf.as_ptr(), b"warmup".as_ptr(), 6, pks[i].as_ptr()), 0);
+                }
+            }
+
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds48[ki % POOL_SIZE];
+                ki += 1;
+                unsafe {
+                    assert_eq!(
+                        bench_slhdsa128f_keygen(
+                            black_box(pk_buf.as_mut_ptr()),
+                            black_box(sk_buf.as_mut_ptr()),
+                            black_box(s.as_ptr()),
+                        ),
+                        0
+                    );
+                }
+            });
+            emit_batches(c.key(), "keygen", "seed", seed_b, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let vpool = 8usize;
+                let mut sigs = vec![vec![0u8; sig_b]; vpool];
+                for i in 0..vpool {
+                    unsafe {
+                        assert_eq!(bench_slhdsa128f_sign(sigs[i].as_mut_ptr(), msg.as_ptr(), msg.len(), sks[i].as_ptr()), 0);
+                        assert_eq!(bench_slhdsa128f_verify(sigs[i].as_ptr(), msg.as_ptr(), msg.len(), pks[i].as_ptr()), 0);
+                    }
+                }
+
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    unsafe {
+                        assert_eq!(
+                            bench_slhdsa128f_sign(
+                                black_box(sig_buf.as_mut_ptr()),
+                                black_box(msg.as_ptr()),
+                                msg.len(),
+                                sks[idx].as_ptr(),
+                            ),
+                            0
+                        );
+                    }
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % vpool;
+                    vi += 1;
+                    unsafe {
+                        assert_eq!(
+                            bench_slhdsa128f_verify(
+                                black_box(sigs[idx].as_ptr()),
+                                black_box(msg.as_ptr()),
+                                msg.len(),
+                                pks[idx].as_ptr(),
+                            ),
+                            0
+                        );
+                    }
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % POOL_SIZE;
+                                    isi += 1;
+                                },
+                                |idx| unsafe {
+                                    assert_eq!(
+                                        bench_slhdsa128f_sign(
+                                            black_box(sig_buf.as_mut_ptr()),
+                                            black_box(msg.as_ptr()),
+                                            msg.len(),
+                                            sks[*idx].as_ptr(),
+                                        ),
+                                        0
+                                    );
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % vpool;
+                                    ivi += 1;
+                                },
+                                |idx| unsafe {
+                                    assert_eq!(
+                                        bench_slhdsa128f_verify(
+                                            black_box(sigs[*idx].as_ptr()),
+                                            black_box(msg.as_ptr()),
+                                            msg.len(),
+                                            pks[*idx].as_ptr(),
+                                        ),
+                                        0
+                                    );
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
+        Contender::FnDsa512 => {
+            let mut pks = vec![vec![0u8; pk_b]; POOL_SIZE];
+            let mut sks = vec![vec![0u8; sk_b]; POOL_SIZE];
+            unsafe {
+                bench_fndsa512_seed(0x464e_4453_4135_3132);
+            }
+            for i in 0..POOL_SIZE {
+                unsafe {
+                    assert_eq!(bench_fndsa512_keygen(pks[i].as_mut_ptr(), sks[i].as_mut_ptr()), 0);
+                }
+            }
+            let mut sig_buf = vec![0u8; sig_b];
+            let mut pk_buf = vec![0u8; pk_b];
+            let mut sk_buf = vec![0u8; sk_b];
+
+            for i in 0..8 {
+                unsafe {
+                    assert_eq!(bench_fndsa512_sign(sig_buf.as_mut_ptr(), b"warmup".as_ptr(), 6, sks[i].as_ptr()), 0);
+                    assert_eq!(bench_fndsa512_verify(sig_buf.as_ptr(), b"warmup".as_ptr(), 6, pks[i].as_ptr()), 0);
+                }
+            }
+
+            let b = clocks::measure(batches, batch_ns, || unsafe {
+                assert_eq!(
+                    bench_fndsa512_keygen(black_box(pk_buf.as_mut_ptr()), black_box(sk_buf.as_mut_ptr())),
+                    0
+                );
+            });
+            emit_batches(c.key(), "keygen", "seed", 48, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let mut sigs = vec![vec![0u8; sig_b]; POOL_SIZE];
+                for i in 0..POOL_SIZE {
+                    unsafe {
+                        assert_eq!(bench_fndsa512_sign(sigs[i].as_mut_ptr(), msg.as_ptr(), msg.len(), sks[i].as_ptr()), 0);
+                        assert_eq!(bench_fndsa512_verify(sigs[i].as_ptr(), msg.as_ptr(), msg.len(), pks[i].as_ptr()), 0);
+                    }
+                }
+
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    unsafe {
+                        assert_eq!(
+                            bench_fndsa512_sign(
+                                black_box(sig_buf.as_mut_ptr()),
+                                black_box(msg.as_ptr()),
+                                msg.len(),
+                                sks[idx].as_ptr(),
+                            ),
+                            0
+                        );
+                    }
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    unsafe {
+                        assert_eq!(
+                            bench_fndsa512_verify(
+                                black_box(sigs[idx].as_ptr()),
+                                black_box(msg.as_ptr()),
+                                msg.len(),
+                                pks[idx].as_ptr(),
+                            ),
+                            0
+                        );
+                    }
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % POOL_SIZE;
+                                    isi += 1;
+                                },
+                                |idx| unsafe {
+                                    assert_eq!(
+                                        bench_fndsa512_sign(
+                                            black_box(sig_buf.as_mut_ptr()),
+                                            black_box(msg.as_ptr()),
+                                            msg.len(),
+                                            sks[*idx].as_ptr(),
+                                        ),
+                                        0
+                                    );
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % POOL_SIZE;
+                                    ivi += 1;
+                                },
+                                |idx| unsafe {
+                                    assert_eq!(
+                                        bench_fndsa512_verify(
+                                            black_box(sigs[*idx].as_ptr()),
+                                            black_box(msg.as_ptr()),
+                                            msg.len(),
+                                            pks[*idx].as_ptr(),
+                                        ),
+                                        0
+                                    );
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
     }
 }
 
@@ -1233,7 +1755,9 @@ fn main() {
         return;
     }
 
-    let c = contender.expect("pass --contender signet|signet144|mldsa44|mldsa44_vg|faest_em_128s|slh_dsa_sha2_128s or --self-test");
+    let c = contender.expect(
+        "pass --contender signet|signet144|bonsai_regular|bonsai_custody|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
+    );
     if when_quiet {
         clocks::load::wait_until_quiet().expect("machine did not become quiet");
     }
