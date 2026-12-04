@@ -17,7 +17,7 @@ dependencies = [
 [[package]]
 name = "blake3-servil-core"
 version = "0.15.0"
-source = "git+https://github.com/devonjonte/BLAKE3?rev=2941428498375aef076ec7ea9388f005322d8a25#2941428498375aef076ec7ea9388f005322d8a25"
+source = "git+https://github.com/devonjonte/BLAKE3?rev=6e9ef137704357b1144daf3cfb13514a74890878#6e9ef137704357b1144daf3cfb13514a74890878"
 dependencies = [
  "blake3-servil-version",
 ]
@@ -25,7 +25,7 @@ dependencies = [
 [[package]]
 name = "blake3-servil-version"
 version = "0.15.0"
-source = "git+https://github.com/devonjonte/BLAKE3?rev=2941428498375aef076ec7ea9388f005322d8a25#2941428498375aef076ec7ea9388f005322d8a25"
+source = "git+https://github.com/devonjonte/BLAKE3?rev=6e9ef137704357b1144daf3cfb13514a74890878#6e9ef137704357b1144daf3cfb13514a74890878"
 
 [[package]]
 name = "block-buffer"

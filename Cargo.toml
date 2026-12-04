@@ -12,8 +12,8 @@ clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev 
 verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "4d377d816f6d2920de6ba09db61921c40b7a46cc" }
 
 [patch.crates-io]
-# Pure-Rust opt/hc16-verify-dispatch-and-1block (0b90533e7ee5) with 0.15.0 semver marker.
-blake3-servil-core = { git = "https://github.com/devonjonte/BLAKE3", rev = "2941428498375aef076ec7ea9388f005322d8a25" }
+# Pure-Rust opt/hc16-verify-dispatch-and-1block (beb7931eeed2) with 0.15.0 semver marker.
+blake3-servil-core = { git = "https://github.com/devonjonte/BLAKE3", rev = "6e9ef137704357b1144daf3cfb13514a74890878" }
 
 [build-dependencies]
 cc = "1"
