@@ -8,23 +8,25 @@ version = "0.1.0"
 dependencies = [
  "cc",
  "clocks",
- "signet 0.1.0 (git+https://github.com/devonjonte/signet?rev=500b9a669ee92b106d01f473c8db25f98ca25667)",
- "signet 0.1.0 (git+https://github.com/devonjonte/signet?rev=916ac81001abb13d9b3664abb6dafe19625f83c6)",
+ "signet 0.1.0 (git+https://github.com/devonjonte/signet?rev=26514a9fcd0d878b9277cb4d377e31018e5278e9)",
+ "signet 0.1.0 (git+https://github.com/devonjonte/signet?rev=b3ccf55526c0657269e4e829a9a90a63d5619ac0)",
  "verified-garbage",
 ]
 
 [[package]]
 name = "blake3-servil-core"
-version = "0.14.0+dev"
-source = "git+https://github.com/servil-software-factory/BLAKE3?rev=bc7fa8f8e7a9d8476821a68ad45804d1e05c76d1#bc7fa8f8e7a9d8476821a68ad45804d1e05c76d1"
+version = "0.15.0+17c33b53947bc29db51a058ec5f9ff304021626b"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "46ac429b54347804390d8fbc219117e598d1465d6fd1584545e454a2c480354b"
 dependencies = [
  "blake3-servil-version",
 ]
 
 [[package]]
 name = "blake3-servil-version"
-version = "0.14.0+dev"
-source = "git+https://github.com/servil-software-factory/BLAKE3?rev=bc7fa8f8e7a9d8476821a68ad45804d1e05c76d1#bc7fa8f8e7a9d8476821a68ad45804d1e05c76d1"
+version = "0.15.0+17c33b53947bc29db51a058ec5f9ff304021626b"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4c5e98c4739a59606964ef6f8bfad56cfaa1308f47bae64fb202e0c9a50dd2db"
 
 [[package]]
 name = "cc"
@@ -91,7 +93,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 [[package]]
 name = "signet"
 version = "0.1.0"
-source = "git+https://github.com/devonjonte/signet?rev=500b9a669ee92b106d01f473c8db25f98ca25667#500b9a669ee92b106d01f473c8db25f98ca25667"
+source = "git+https://github.com/devonjonte/signet?rev=26514a9fcd0d878b9277cb4d377e31018e5278e9#26514a9fcd0d878b9277cb4d377e31018e5278e9"
 dependencies = [
  "blake3-servil-core",
  "constant_time_eq",
@@ -101,7 +103,7 @@ dependencies = [
 [[package]]
 name = "signet"
 version = "0.1.0"
-source = "git+https://github.com/devonjonte/signet?rev=916ac81001abb13d9b3664abb6dafe19625f83c6#916ac81001abb13d9b3664abb6dafe19625f83c6"
+source = "git+https://github.com/devonjonte/signet?rev=b3ccf55526c0657269e4e829a9a90a63d5619ac0#b3ccf55526c0657269e4e829a9a90a63d5619ac0"
 dependencies = [
  "blake3-servil-core",
  "constant_time_eq",
