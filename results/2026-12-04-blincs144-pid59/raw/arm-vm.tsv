@@ -1,0 +1,2944 @@
+=== BEGIN_RUN round=0 contender=signet ===
+#meta	contender	signet
+#meta	pk_bytes	32
+#meta	sk_bytes	32
+#meta	sig_bytes	5760
+#meta	wire_total_bytes	5792
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+signet	keygen	seed	32	1	826628780	0	0	0	0	0
+signet	keygen	seed	32	1	826304080	0	0	0	0	0
+signet	keygen	seed	32	1	826673400	0	0	0	0	0
+signet	keygen	seed	32	1	826218160	0	0	0	0	0
+signet	keygen	seed	32	1	826053440	0	0	0	0	0
+signet	keygen	seed	32	1	826375580	0	0	0	0	0
+signet	keygen	seed	32	1	827196120	0	0	0	0	0
+signet	keygen	seed	32	1	826310300	0	0	0	0	0
+signet	sign	64 B	64	4	128109660	0	0	0	0	0
+signet	sign	64 B	64	4	127955660	0	0	0	0	0
+signet	sign	64 B	64	4	127812780	0	0	0	0	0
+signet	sign	64 B	64	4	127777360	0	0	0	0	0
+signet	sign	64 B	64	4	127423480	0	0	0	0	0
+signet	sign	64 B	64	4	127531280	0	0	0	0	0
+signet	sign	64 B	64	4	127595700	0	0	0	0	0
+signet	sign	64 B	64	4	127617940	0	0	0	0	0
+signet	verify	64 B	64	812	118144540	0	0	0	0	0
+signet	verify	64 B	64	812	118322800	0	0	0	0	0
+signet	verify	64 B	64	812	118096440	0	0	0	0	0
+signet	verify	64 B	64	812	118124360	0	0	0	0	0
+signet	verify	64 B	64	812	118177760	0	0	0	0	0
+signet	verify	64 B	64	812	118238520	0	0	0	0	0
+signet	verify	64 B	64	812	118131160	0	0	0	0	0
+signet	verify	64 B	64	812	118009980	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31979940	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31906320	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31831840	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31963040	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32026140	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31946240	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32135880	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31935040	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31993300	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32122240	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31960340	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31927480	0	0	0	0	0
+signet	verify_idle	64 B	64	1	144500	0	0	0	0	0
+signet	verify_idle	64 B	64	1	142340	0	0	0	0	0
+signet	verify_idle	64 B	64	1	161060	0	0	0	0	0
+signet	verify_idle	64 B	64	1	156660	0	0	0	0	0
+signet	verify_idle	64 B	64	1	191420	0	0	0	0	0
+signet	verify_idle	64 B	64	1	142800	0	0	0	0	0
+signet	verify_idle	64 B	64	1	179760	0	0	0	0	0
+signet	verify_idle	64 B	64	1	153780	0	0	0	0	0
+signet	verify_idle	64 B	64	1	142880	0	0	0	0	0
+signet	verify_idle	64 B	64	1	141860	0	0	0	0	0
+signet	verify_idle	64 B	64	1	158740	0	0	0	0	0
+signet	verify_idle	64 B	64	1	153100	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127990780	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127450020	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127957880	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127870120	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127718840	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127737820	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127513840	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127644140	0	0	0	0	0
+signet	verify	1 KiB	1024	807	119531660	0	0	0	0	0
+signet	verify	1 KiB	1024	807	119737420	0	0	0	0	0
+signet	verify	1 KiB	1024	807	119378480	0	0	0	0	0
+signet	verify	1 KiB	1024	807	119797700	0	0	0	0	0
+signet	verify	1 KiB	1024	807	119624180	0	0	0	0	0
+signet	verify	1 KiB	1024	807	119576940	0	0	0	0	0
+signet	verify	1 KiB	1024	807	119532440	0	0	0	0	0
+signet	verify	1 KiB	1024	807	119490800	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129201220	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129006140	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128634500	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129007000	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128742980	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129004400	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128930080	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128905480	0	0	0	0	0
+signet	verify	64 KiB	65536	649	119756800	0	0	0	0	0
+signet	verify	64 KiB	65536	649	119560540	0	0	0	0	0
+signet	verify	64 KiB	65536	649	119505200	0	0	0	0	0
+signet	verify	64 KiB	65536	649	119575320	0	0	0	0	0
+signet	verify	64 KiB	65536	649	119784480	0	0	0	0	0
+signet	verify	64 KiB	65536	649	119328900	0	0	0	0	0
+signet	verify	64 KiB	65536	649	119325840	0	0	0	0	0
+signet	verify	64 KiB	65536	649	119159180	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138022160	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	137877400	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	137890280	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	137881440	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138051320	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	137915880	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138031840	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138002160	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	120189740	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	122677140	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	120586180	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	121196240	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	119992100	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	119511080	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	119840300	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	119465240	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	137682440	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138041860	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	137485040	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138143800	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138779060	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	139058700	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138775700	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	139391700	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	125508900	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	124234680	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	123588040	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	127876780	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	127574060	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	125827880	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	123677080	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	123727540	0	0	0	0	0
+=== END_RUN round=0 contender=signet ===
+=== BEGIN_RUN round=0 contender=signet144 ===
+#meta	contender	signet144
+#meta	pk_bytes	40
+#meta	sk_bytes	32
+#meta	sig_bytes	9712
+#meta	wire_total_bytes	9752
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+signet144	keygen	seed	32	1	404040100	0	0	0	0	0
+signet144	keygen	seed	32	1	404593020	0	0	0	0	0
+signet144	keygen	seed	32	1	404030520	0	0	0	0	0
+signet144	keygen	seed	32	1	404704420	0	0	0	0	0
+signet144	keygen	seed	32	1	403659520	0	0	0	0	0
+signet144	keygen	seed	32	1	403505140	0	0	0	0	0
+signet144	keygen	seed	32	1	403614120	0	0	0	0	0
+signet144	keygen	seed	32	1	403393140	0	0	0	0	0
+signet144	sign	64 B	64	7	136097080	0	0	0	0	0
+signet144	sign	64 B	64	7	135868580	0	0	0	0	0
+signet144	sign	64 B	64	7	135848720	0	0	0	0	0
+signet144	sign	64 B	64	7	136300400	0	0	0	0	0
+signet144	sign	64 B	64	7	136065300	0	0	0	0	0
+signet144	sign	64 B	64	7	135456660	0	0	0	0	0
+signet144	sign	64 B	64	7	135760220	0	0	0	0	0
+signet144	sign	64 B	64	7	135707440	0	0	0	0	0
+signet144	verify	64 B	64	1670	119369800	0	0	0	0	0
+signet144	verify	64 B	64	1670	118964300	0	0	0	0	0
+signet144	verify	64 B	64	1670	118856180	0	0	0	0	0
+signet144	verify	64 B	64	1670	120744900	0	0	0	0	0
+signet144	verify	64 B	64	1670	119830660	0	0	0	0	0
+signet144	verify	64 B	64	1670	120282780	0	0	0	0	0
+signet144	verify	64 B	64	1670	118750680	0	0	0	0	0
+signet144	verify	64 B	64	1670	118291660	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19445780	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19437800	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19411160	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19418220	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19379180	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19531020	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19434000	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19413600	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19449080	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19384620	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19375140	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19527720	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	83880	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	90720	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	83000	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	82700	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	83360	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	84900	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	82740	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	81940	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	81020	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	81820	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	78740	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	81340	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	136031960	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135759500	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	136203680	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135620640	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135559700	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135720860	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135948280	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135714340	0	0	0	0	0
+signet144	verify	1 KiB	1024	1641	119756140	0	0	0	0	0
+signet144	verify	1 KiB	1024	1641	118945800	0	0	0	0	0
+signet144	verify	1 KiB	1024	1641	118899400	0	0	0	0	0
+signet144	verify	1 KiB	1024	1641	119416260	0	0	0	0	0
+signet144	verify	1 KiB	1024	1641	121111860	0	0	0	0	0
+signet144	verify	1 KiB	1024	1641	120202840	0	0	0	0	0
+signet144	verify	1 KiB	1024	1641	119909560	0	0	0	0	0
+signet144	verify	1 KiB	1024	1641	119660220	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136983340	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	137705100	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	137269760	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136837360	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136891120	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	137004680	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	137091140	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	137405840	0	0	0	0	0
+signet144	verify	64 KiB	65536	1059	119663680	0	0	0	0	0
+signet144	verify	64 KiB	65536	1059	120321740	0	0	0	0	0
+signet144	verify	64 KiB	65536	1059	119079980	0	0	0	0	0
+signet144	verify	64 KiB	65536	1059	119079760	0	0	0	0	0
+signet144	verify	64 KiB	65536	1059	119064460	0	0	0	0	0
+signet144	verify	64 KiB	65536	1059	118860600	0	0	0	0	0
+signet144	verify	64 KiB	65536	1059	120631000	0	0	0	0	0
+signet144	verify	64 KiB	65536	1059	118904580	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	130075080	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129829780	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129391300	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129256960	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129538820	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129491000	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129729000	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129367580	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	120646740	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	120558840	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	120363140	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	120154320	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	120458980	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	120730040	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	121995300	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	122976040	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	168823980	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	170069240	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	172934060	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	171363760	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	170362640	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	171213620	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	171137480	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	171688300	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	126412940	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	125020840	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	124550860	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	120619760	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	118581680	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	121222620	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	121479520	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	121233820	0	0	0	0	0
+=== END_RUN round=0 contender=signet144 ===
+=== BEGIN_RUN round=1 contender=signet ===
+#meta	contender	signet
+#meta	pk_bytes	32
+#meta	sk_bytes	32
+#meta	sig_bytes	5760
+#meta	wire_total_bytes	5792
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+signet	keygen	seed	32	1	826742320	0	0	0	0	0
+signet	keygen	seed	32	1	826817280	0	0	0	0	0
+signet	keygen	seed	32	1	827031120	0	0	0	0	0
+signet	keygen	seed	32	1	826270900	0	0	0	0	0
+signet	keygen	seed	32	1	826755880	0	0	0	0	0
+signet	keygen	seed	32	1	825909200	0	0	0	0	0
+signet	keygen	seed	32	1	826189840	0	0	0	0	0
+signet	keygen	seed	32	1	826173240	0	0	0	0	0
+signet	sign	64 B	64	4	128440640	0	0	0	0	0
+signet	sign	64 B	64	4	128565580	0	0	0	0	0
+signet	sign	64 B	64	4	128145640	0	0	0	0	0
+signet	sign	64 B	64	4	128504420	0	0	0	0	0
+signet	sign	64 B	64	4	128162040	0	0	0	0	0
+signet	sign	64 B	64	4	128393140	0	0	0	0	0
+signet	sign	64 B	64	4	128415620	0	0	0	0	0
+signet	sign	64 B	64	4	128402580	0	0	0	0	0
+signet	verify	64 B	64	842	119602100	0	0	0	0	0
+signet	verify	64 B	64	842	119590160	0	0	0	0	0
+signet	verify	64 B	64	842	119593960	0	0	0	0	0
+signet	verify	64 B	64	842	119651240	0	0	0	0	0
+signet	verify	64 B	64	842	119609120	0	0	0	0	0
+signet	verify	64 B	64	842	119605680	0	0	0	0	0
+signet	verify	64 B	64	842	119824760	0	0	0	0	0
+signet	verify	64 B	64	842	119620740	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32289180	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32296620	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32098660	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32075780	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32050700	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32374480	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32140040	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32070220	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32462420	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32109700	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32280660	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32153800	0	0	0	0	0
+signet	verify_idle	64 B	64	1	151160	0	0	0	0	0
+signet	verify_idle	64 B	64	1	154620	0	0	0	0	0
+signet	verify_idle	64 B	64	1	144920	0	0	0	0	0
+signet	verify_idle	64 B	64	1	156000	0	0	0	0	0
+signet	verify_idle	64 B	64	1	142700	0	0	0	0	0
+signet	verify_idle	64 B	64	1	151880	0	0	0	0	0
+signet	verify_idle	64 B	64	1	148040	0	0	0	0	0
+signet	verify_idle	64 B	64	1	168900	0	0	0	0	0
+signet	verify_idle	64 B	64	1	144380	0	0	0	0	0
+signet	verify_idle	64 B	64	1	171740	0	0	0	0	0
+signet	verify_idle	64 B	64	1	141660	0	0	0	0	0
+signet	verify_idle	64 B	64	1	154160	0	0	0	0	0
+signet	sign	1 KiB	1024	4	129016280	0	0	0	0	0
+signet	sign	1 KiB	1024	4	128739520	0	0	0	0	0
+signet	sign	1 KiB	1024	4	128389220	0	0	0	0	0
+signet	sign	1 KiB	1024	4	128699580	0	0	0	0	0
+signet	sign	1 KiB	1024	4	128477020	0	0	0	0	0
+signet	sign	1 KiB	1024	4	128471980	0	0	0	0	0
+signet	sign	1 KiB	1024	4	128801880	0	0	0	0	0
+signet	sign	1 KiB	1024	4	128158000	0	0	0	0	0
+signet	verify	1 KiB	1024	826	119653340	0	0	0	0	0
+signet	verify	1 KiB	1024	826	119373220	0	0	0	0	0
+signet	verify	1 KiB	1024	826	119395760	0	0	0	0	0
+signet	verify	1 KiB	1024	826	119283900	0	0	0	0	0
+signet	verify	1 KiB	1024	826	119415500	0	0	0	0	0
+signet	verify	1 KiB	1024	826	119416800	0	0	0	0	0
+signet	verify	1 KiB	1024	826	119591400	0	0	0	0	0
+signet	verify	1 KiB	1024	826	119563480	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129104820	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129252380	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129057160	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129324540	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129293420	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129295080	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129395800	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129217620	0	0	0	0	0
+signet	verify	64 KiB	65536	643	119868480	0	0	0	0	0
+signet	verify	64 KiB	65536	643	119588440	0	0	0	0	0
+signet	verify	64 KiB	65536	643	119646940	0	0	0	0	0
+signet	verify	64 KiB	65536	643	119476020	0	0	0	0	0
+signet	verify	64 KiB	65536	643	119512540	0	0	0	0	0
+signet	verify	64 KiB	65536	643	119709740	0	0	0	0	0
+signet	verify	64 KiB	65536	643	119406020	0	0	0	0	0
+signet	verify	64 KiB	65536	643	119636220	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138364440	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138242720	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138086100	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138476940	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138405960	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138195500	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138543660	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138549460	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	120234980	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	119327680	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	119525980	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	118813700	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	119248940	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	118915160	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	119007040	0	0	0	0	0
+signet	verify	1 MiB	1048576	145	119059160	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138550240	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	140011160	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	140267760	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138205780	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138402900	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	139088580	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	139500180	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	139024020	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	124542540	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	125139820	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	124719880	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	123774920	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	123948980	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	121564740	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	121300660	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	122176300	0	0	0	0	0
+=== END_RUN round=1 contender=signet ===
+=== BEGIN_RUN round=1 contender=signet144 ===
+#meta	contender	signet144
+#meta	pk_bytes	40
+#meta	sk_bytes	32
+#meta	sig_bytes	9712
+#meta	wire_total_bytes	9752
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+signet144	keygen	seed	32	1	404043000	0	0	0	0	0
+signet144	keygen	seed	32	1	403413640	0	0	0	0	0
+signet144	keygen	seed	32	1	403901640	0	0	0	0	0
+signet144	keygen	seed	32	1	424852340	0	0	0	0	0
+signet144	keygen	seed	32	1	403568480	0	0	0	0	0
+signet144	keygen	seed	32	1	403852040	0	0	0	0	0
+signet144	keygen	seed	32	1	403872620	0	0	0	0	0
+signet144	keygen	seed	32	1	404112100	0	0	0	0	0
+signet144	sign	64 B	64	7	135996380	0	0	0	0	0
+signet144	sign	64 B	64	7	135904640	0	0	0	0	0
+signet144	sign	64 B	64	7	135758480	0	0	0	0	0
+signet144	sign	64 B	64	7	135941880	0	0	0	0	0
+signet144	sign	64 B	64	7	135809560	0	0	0	0	0
+signet144	sign	64 B	64	7	135578260	0	0	0	0	0
+signet144	sign	64 B	64	7	135854460	0	0	0	0	0
+signet144	sign	64 B	64	7	135827080	0	0	0	0	0
+signet144	verify	64 B	64	1670	119495140	0	0	0	0	0
+signet144	verify	64 B	64	1670	119126800	0	0	0	0	0
+signet144	verify	64 B	64	1670	119029000	0	0	0	0	0
+signet144	verify	64 B	64	1670	118961120	0	0	0	0	0
+signet144	verify	64 B	64	1670	119084220	0	0	0	0	0
+signet144	verify	64 B	64	1670	118863840	0	0	0	0	0
+signet144	verify	64 B	64	1670	118827540	0	0	0	0	0
+signet144	verify	64 B	64	1670	118638400	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19460580	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19414740	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19501120	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19413940	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19429040	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19376020	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19392580	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19470940	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19394060	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19411720	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19416740	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19456200	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	82640	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	84380	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	107780	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	82580	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	83240	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	103960	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	85220	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	82620	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	82120	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	81840	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	80680	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	83480	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	145520960	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	137803580	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135902300	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135897760	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135866680	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135723800	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135987860	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135806140	0	0	0	0	0
+signet144	verify	1 KiB	1024	1637	119807060	0	0	0	0	0
+signet144	verify	1 KiB	1024	1637	119130300	0	0	0	0	0
+signet144	verify	1 KiB	1024	1637	119013260	0	0	0	0	0
+signet144	verify	1 KiB	1024	1637	118850620	0	0	0	0	0
+signet144	verify	1 KiB	1024	1637	118601400	0	0	0	0	0
+signet144	verify	1 KiB	1024	1637	118863920	0	0	0	0	0
+signet144	verify	1 KiB	1024	1637	118564180	0	0	0	0	0
+signet144	verify	1 KiB	1024	1637	122161400	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	138287240	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136828160	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136852980	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136821020	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136623040	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136796480	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	137074080	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136843160	0	0	0	0	0
+signet144	verify	64 KiB	65536	1054	119150300	0	0	0	0	0
+signet144	verify	64 KiB	65536	1054	119271320	0	0	0	0	0
+signet144	verify	64 KiB	65536	1054	119448380	0	0	0	0	0
+signet144	verify	64 KiB	65536	1054	118970800	0	0	0	0	0
+signet144	verify	64 KiB	65536	1054	119303800	0	0	0	0	0
+signet144	verify	64 KiB	65536	1054	118546740	0	0	0	0	0
+signet144	verify	64 KiB	65536	1054	120296700	0	0	0	0	0
+signet144	verify	64 KiB	65536	1054	118660020	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	130339620	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	131156380	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	130546920	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	130503500	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	130337860	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129929380	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	130141740	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	130061040	0	0	0	0	0
+signet144	verify	1 MiB	1048576	159	120210380	0	0	0	0	0
+signet144	verify	1 MiB	1048576	159	120269060	0	0	0	0	0
+signet144	verify	1 MiB	1048576	159	119761000	0	0	0	0	0
+signet144	verify	1 MiB	1048576	159	120237940	0	0	0	0	0
+signet144	verify	1 MiB	1048576	159	119456020	0	0	0	0	0
+signet144	verify	1 MiB	1048576	159	119894940	0	0	0	0	0
+signet144	verify	1 MiB	1048576	159	120283660	0	0	0	0	0
+signet144	verify	1 MiB	1048576	159	120318680	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	171143840	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	171186060	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	171647840	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	174132880	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	172478900	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	171371580	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	170530320	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	170016900	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	122340920	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	120759500	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	121553280	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	124757720	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	123420360	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	126933860	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	128387800	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	125115260	0	0	0	0	0
+=== END_RUN round=1 contender=signet144 ===
+=== BEGIN_RUN round=2 contender=signet ===
+#meta	contender	signet
+#meta	pk_bytes	32
+#meta	sk_bytes	32
+#meta	sig_bytes	5760
+#meta	wire_total_bytes	5792
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+signet	keygen	seed	32	1	825923600	0	0	0	0	0
+signet	keygen	seed	32	1	825593120	0	0	0	0	0
+signet	keygen	seed	32	1	826329340	0	0	0	0	0
+signet	keygen	seed	32	1	826497920	0	0	0	0	0
+signet	keygen	seed	32	1	825952160	0	0	0	0	0
+signet	keygen	seed	32	1	826867080	0	0	0	0	0
+signet	keygen	seed	32	1	826421400	0	0	0	0	0
+signet	keygen	seed	32	1	826029600	0	0	0	0	0
+signet	sign	64 B	64	4	128077560	0	0	0	0	0
+signet	sign	64 B	64	4	127781520	0	0	0	0	0
+signet	sign	64 B	64	4	127332080	0	0	0	0	0
+signet	sign	64 B	64	4	127626740	0	0	0	0	0
+signet	sign	64 B	64	4	127552640	0	0	0	0	0
+signet	sign	64 B	64	4	127807460	0	0	0	0	0
+signet	sign	64 B	64	4	127513700	0	0	0	0	0
+signet	sign	64 B	64	4	127175680	0	0	0	0	0
+signet	verify	64 B	64	810	119290920	0	0	0	0	0
+signet	verify	64 B	64	810	119483220	0	0	0	0	0
+signet	verify	64 B	64	810	119365280	0	0	0	0	0
+signet	verify	64 B	64	810	119322460	0	0	0	0	0
+signet	verify	64 B	64	810	119355980	0	0	0	0	0
+signet	verify	64 B	64	810	119263680	0	0	0	0	0
+signet	verify	64 B	64	810	119307540	0	0	0	0	0
+signet	verify	64 B	64	810	119489340	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31897200	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31925360	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31886540	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31943500	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31917900	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32071120	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32016880	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31901740	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32171800	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31896460	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31860300	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31955120	0	0	0	0	0
+signet	verify_idle	64 B	64	1	156920	0	0	0	0	0
+signet	verify_idle	64 B	64	1	153300	0	0	0	0	0
+signet	verify_idle	64 B	64	1	148280	0	0	0	0	0
+signet	verify_idle	64 B	64	1	154760	0	0	0	0	0
+signet	verify_idle	64 B	64	1	152260	0	0	0	0	0
+signet	verify_idle	64 B	64	1	155880	0	0	0	0	0
+signet	verify_idle	64 B	64	1	156000	0	0	0	0	0
+signet	verify_idle	64 B	64	1	156560	0	0	0	0	0
+signet	verify_idle	64 B	64	1	173340	0	0	0	0	0
+signet	verify_idle	64 B	64	1	153440	0	0	0	0	0
+signet	verify_idle	64 B	64	1	166240	0	0	0	0	0
+signet	verify_idle	64 B	64	1	154600	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127741720	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127559300	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127341540	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127646400	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127508700	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127884800	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127575660	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127358300	0	0	0	0	0
+signet	verify	1 KiB	1024	824	119658940	0	0	0	0	0
+signet	verify	1 KiB	1024	824	120041660	0	0	0	0	0
+signet	verify	1 KiB	1024	824	119923240	0	0	0	0	0
+signet	verify	1 KiB	1024	824	119582640	0	0	0	0	0
+signet	verify	1 KiB	1024	824	119805600	0	0	0	0	0
+signet	verify	1 KiB	1024	824	119498280	0	0	0	0	0
+signet	verify	1 KiB	1024	824	119659580	0	0	0	0	0
+signet	verify	1 KiB	1024	824	119486400	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128291180	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128211160	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128082620	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128039460	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128085060	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128142680	0	0	0	0	0
+signet	sign	64 KiB	65536	4	127974000	0	0	0	0	0
+signet	sign	64 KiB	65536	4	127868720	0	0	0	0	0
+signet	verify	64 KiB	65536	650	120003080	0	0	0	0	0
+signet	verify	64 KiB	65536	650	119856220	0	0	0	0	0
+signet	verify	64 KiB	65536	650	119853720	0	0	0	0	0
+signet	verify	64 KiB	65536	650	119762980	0	0	0	0	0
+signet	verify	64 KiB	65536	650	119947080	0	0	0	0	0
+signet	verify	64 KiB	65536	650	119759560	0	0	0	0	0
+signet	verify	64 KiB	65536	650	119795380	0	0	0	0	0
+signet	verify	64 KiB	65536	650	119879580	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138030160	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	137039480	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	136587820	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138194960	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	137745220	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	137733440	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	137583840	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	137130560	0	0	0	0	0
+signet	verify	1 MiB	1048576	143	118818900	0	0	0	0	0
+signet	verify	1 MiB	1048576	143	117366280	0	0	0	0	0
+signet	verify	1 MiB	1048576	143	117361640	0	0	0	0	0
+signet	verify	1 MiB	1048576	143	116898400	0	0	0	0	0
+signet	verify	1 MiB	1048576	143	117216440	0	0	0	0	0
+signet	verify	1 MiB	1048576	143	116908480	0	0	0	0	0
+signet	verify	1 MiB	1048576	143	117485480	0	0	0	0	0
+signet	verify	1 MiB	1048576	143	117053440	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138289120	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	137932700	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138588280	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	139580580	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	139350000	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138839400	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138739320	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	137996340	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	123319600	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	123484640	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	122729080	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	124466640	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	123306880	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	121717940	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	121082820	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	122902180	0	0	0	0	0
+=== END_RUN round=2 contender=signet ===
+=== BEGIN_RUN round=2 contender=signet144 ===
+#meta	contender	signet144
+#meta	pk_bytes	40
+#meta	sk_bytes	32
+#meta	sig_bytes	9712
+#meta	wire_total_bytes	9752
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+signet144	keygen	seed	32	1	402932620	0	0	0	0	0
+signet144	keygen	seed	32	1	402588380	0	0	0	0	0
+signet144	keygen	seed	32	1	402756700	0	0	0	0	0
+signet144	keygen	seed	32	1	402485500	0	0	0	0	0
+signet144	keygen	seed	32	1	402808400	0	0	0	0	0
+signet144	keygen	seed	32	1	402631160	0	0	0	0	0
+signet144	keygen	seed	32	1	402979360	0	0	0	0	0
+signet144	keygen	seed	32	1	402358700	0	0	0	0	0
+signet144	sign	64 B	64	7	135737580	0	0	0	0	0
+signet144	sign	64 B	64	7	135653720	0	0	0	0	0
+signet144	sign	64 B	64	7	135460080	0	0	0	0	0
+signet144	sign	64 B	64	7	135666440	0	0	0	0	0
+signet144	sign	64 B	64	7	135588900	0	0	0	0	0
+signet144	sign	64 B	64	7	135632060	0	0	0	0	0
+signet144	sign	64 B	64	7	135323740	0	0	0	0	0
+signet144	sign	64 B	64	7	136966080	0	0	0	0	0
+signet144	verify	64 B	64	1664	119391780	0	0	0	0	0
+signet144	verify	64 B	64	1664	118804740	0	0	0	0	0
+signet144	verify	64 B	64	1664	118589160	0	0	0	0	0
+signet144	verify	64 B	64	1664	118372700	0	0	0	0	0
+signet144	verify	64 B	64	1664	118685220	0	0	0	0	0
+signet144	verify	64 B	64	1664	118194460	0	0	0	0	0
+signet144	verify	64 B	64	1664	118178880	0	0	0	0	0
+signet144	verify	64 B	64	1664	118372540	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19406880	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19480580	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19339040	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19372900	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19322140	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19325660	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19325540	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19400120	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19337820	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19336180	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19354560	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19524060	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	89320	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	81820	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	83520	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	82500	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	84400	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	82540	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	83980	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	81280	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	80960	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	80400	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	80860	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	81000	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	136142660	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	136677740	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135195480	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135421440	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135283360	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135371340	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135489140	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135512660	0	0	0	0	0
+signet144	verify	1 KiB	1024	1645	119533560	0	0	0	0	0
+signet144	verify	1 KiB	1024	1645	119180480	0	0	0	0	0
+signet144	verify	1 KiB	1024	1645	119191220	0	0	0	0	0
+signet144	verify	1 KiB	1024	1645	119045820	0	0	0	0	0
+signet144	verify	1 KiB	1024	1645	118980820	0	0	0	0	0
+signet144	verify	1 KiB	1024	1645	119183140	0	0	0	0	0
+signet144	verify	1 KiB	1024	1645	118531240	0	0	0	0	0
+signet144	verify	1 KiB	1024	1645	118788960	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	137227820	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136834200	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136796700	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136249380	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136466580	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	137944820	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136944260	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136611320	0	0	0	0	0
+signet144	verify	64 KiB	65536	1056	119221380	0	0	0	0	0
+signet144	verify	64 KiB	65536	1056	120289020	0	0	0	0	0
+signet144	verify	64 KiB	65536	1056	119380800	0	0	0	0	0
+signet144	verify	64 KiB	65536	1056	119528080	0	0	0	0	0
+signet144	verify	64 KiB	65536	1056	120014440	0	0	0	0	0
+signet144	verify	64 KiB	65536	1056	119016340	0	0	0	0	0
+signet144	verify	64 KiB	65536	1056	119460580	0	0	0	0	0
+signet144	verify	64 KiB	65536	1056	119029140	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	128947040	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	130536520	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129054040	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	128805060	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129789880	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	128845700	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129219280	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129140620	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	120111480	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	119372240	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	120023640	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	119663500	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	119897940	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	120121840	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	119656100	0	0	0	0	0
+signet144	verify	1 MiB	1048576	164	120985080	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	172078920	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	171215020	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	170129860	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	170060100	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	169639620	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	170043840	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	170660140	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	168901420	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	120148820	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	121377460	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	122007500	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	118977940	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	119204520	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	126583000	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	126026420	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	119274980	0	0	0	0	0
+=== END_RUN round=2 contender=signet144 ===
+=== BEGIN_RUN round=3 contender=signet ===
+#meta	contender	signet
+#meta	pk_bytes	32
+#meta	sk_bytes	32
+#meta	sig_bytes	5760
+#meta	wire_total_bytes	5792
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+signet	keygen	seed	32	1	824832880	0	0	0	0	0
+signet	keygen	seed	32	1	824608760	0	0	0	0	0
+signet	keygen	seed	32	1	825268340	0	0	0	0	0
+signet	keygen	seed	32	1	825250820	0	0	0	0	0
+signet	keygen	seed	32	1	825338220	0	0	0	0	0
+signet	keygen	seed	32	1	824844540	0	0	0	0	0
+signet	keygen	seed	32	1	825052220	0	0	0	0	0
+signet	keygen	seed	32	1	824896760	0	0	0	0	0
+signet	sign	64 B	64	4	127262440	0	0	0	0	0
+signet	sign	64 B	64	4	127508420	0	0	0	0	0
+signet	sign	64 B	64	4	127403020	0	0	0	0	0
+signet	sign	64 B	64	4	127223040	0	0	0	0	0
+signet	sign	64 B	64	4	127369580	0	0	0	0	0
+signet	sign	64 B	64	4	127117920	0	0	0	0	0
+signet	sign	64 B	64	4	127300100	0	0	0	0	0
+signet	sign	64 B	64	4	127313520	0	0	0	0	0
+signet	verify	64 B	64	812	120044160	0	0	0	0	0
+signet	verify	64 B	64	812	119824860	0	0	0	0	0
+signet	verify	64 B	64	812	119897500	0	0	0	0	0
+signet	verify	64 B	64	812	119866080	0	0	0	0	0
+signet	verify	64 B	64	812	119769620	0	0	0	0	0
+signet	verify	64 B	64	812	119876960	0	0	0	0	0
+signet	verify	64 B	64	812	119898560	0	0	0	0	0
+signet	verify	64 B	64	812	119924680	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31849600	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32007960	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31864260	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31855080	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31992740	0	0	0	0	0
+signet	sign_idle	64 B	64	1	32084260	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31840800	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31813780	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31822860	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31796740	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31786620	0	0	0	0	0
+signet	sign_idle	64 B	64	1	31779480	0	0	0	0	0
+signet	verify_idle	64 B	64	1	142020	0	0	0	0	0
+signet	verify_idle	64 B	64	1	149640	0	0	0	0	0
+signet	verify_idle	64 B	64	1	146700	0	0	0	0	0
+signet	verify_idle	64 B	64	1	154840	0	0	0	0	0
+signet	verify_idle	64 B	64	1	166000	0	0	0	0	0
+signet	verify_idle	64 B	64	1	151160	0	0	0	0	0
+signet	verify_idle	64 B	64	1	154340	0	0	0	0	0
+signet	verify_idle	64 B	64	1	146620	0	0	0	0	0
+signet	verify_idle	64 B	64	1	139440	0	0	0	0	0
+signet	verify_idle	64 B	64	1	146840	0	0	0	0	0
+signet	verify_idle	64 B	64	1	142100	0	0	0	0	0
+signet	verify_idle	64 B	64	1	172300	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127237380	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127370300	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127333520	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127282200	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127265280	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127312460	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127305340	0	0	0	0	0
+signet	sign	1 KiB	1024	4	127405020	0	0	0	0	0
+signet	verify	1 KiB	1024	810	120059680	0	0	0	0	0
+signet	verify	1 KiB	1024	810	119767000	0	0	0	0	0
+signet	verify	1 KiB	1024	810	119983220	0	0	0	0	0
+signet	verify	1 KiB	1024	810	119900040	0	0	0	0	0
+signet	verify	1 KiB	1024	810	119863620	0	0	0	0	0
+signet	verify	1 KiB	1024	810	120925620	0	0	0	0	0
+signet	verify	1 KiB	1024	810	119885720	0	0	0	0	0
+signet	verify	1 KiB	1024	810	119970540	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128766720	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128422560	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128852060	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128585420	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129081060	0	0	0	0	0
+signet	sign	64 KiB	65536	4	129071300	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128797640	0	0	0	0	0
+signet	sign	64 KiB	65536	4	128983820	0	0	0	0	0
+signet	verify	64 KiB	65536	651	119659680	0	0	0	0	0
+signet	verify	64 KiB	65536	651	119686400	0	0	0	0	0
+signet	verify	64 KiB	65536	651	119587440	0	0	0	0	0
+signet	verify	64 KiB	65536	651	119598160	0	0	0	0	0
+signet	verify	64 KiB	65536	651	119589480	0	0	0	0	0
+signet	verify	64 KiB	65536	651	119579260	0	0	0	0	0
+signet	verify	64 KiB	65536	651	119575500	0	0	0	0	0
+signet	verify	64 KiB	65536	651	119687200	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138525240	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138656080	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138258040	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138035940	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138245020	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	137977500	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138109940	0	0	0	0	0
+signet	sign	1 MiB	1048576	4	138407080	0	0	0	0	0
+signet	verify	1 MiB	1048576	147	119332720	0	0	0	0	0
+signet	verify	1 MiB	1048576	147	118973480	0	0	0	0	0
+signet	verify	1 MiB	1048576	147	118614400	0	0	0	0	0
+signet	verify	1 MiB	1048576	147	118775580	0	0	0	0	0
+signet	verify	1 MiB	1048576	147	118667780	0	0	0	0	0
+signet	verify	1 MiB	1048576	147	118565840	0	0	0	0	0
+signet	verify	1 MiB	1048576	147	118598800	0	0	0	0	0
+signet	verify	1 MiB	1048576	147	119110260	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138804820	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	139679860	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	139291600	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	139283220	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	139610840	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	139581180	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138158620	0	0	0	0	0
+signet	sign	16 MiB	16777216	2	138714140	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	126339840	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	129427160	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	128006860	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	127171320	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	127684420	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	125904080	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	127199420	0	0	0	0	0
+signet	verify	16 MiB	16777216	10	126844200	0	0	0	0	0
+=== END_RUN round=3 contender=signet ===
+=== BEGIN_RUN round=3 contender=signet144 ===
+#meta	contender	signet144
+#meta	pk_bytes	40
+#meta	sk_bytes	32
+#meta	sig_bytes	9712
+#meta	wire_total_bytes	9752
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+signet144	keygen	seed	32	1	403957640	0	0	0	0	0
+signet144	keygen	seed	32	1	404155760	0	0	0	0	0
+signet144	keygen	seed	32	1	403958940	0	0	0	0	0
+signet144	keygen	seed	32	1	404209840	0	0	0	0	0
+signet144	keygen	seed	32	1	403940980	0	0	0	0	0
+signet144	keygen	seed	32	1	403273200	0	0	0	0	0
+signet144	keygen	seed	32	1	403624460	0	0	0	0	0
+signet144	keygen	seed	32	1	403767040	0	0	0	0	0
+signet144	sign	64 B	64	7	135899820	0	0	0	0	0
+signet144	sign	64 B	64	7	135598300	0	0	0	0	0
+signet144	sign	64 B	64	7	135784560	0	0	0	0	0
+signet144	sign	64 B	64	7	135607520	0	0	0	0	0
+signet144	sign	64 B	64	7	135580700	0	0	0	0	0
+signet144	sign	64 B	64	7	135702120	0	0	0	0	0
+signet144	sign	64 B	64	7	135788260	0	0	0	0	0
+signet144	sign	64 B	64	7	135585600	0	0	0	0	0
+signet144	verify	64 B	64	1672	119650720	0	0	0	0	0
+signet144	verify	64 B	64	1672	119054540	0	0	0	0	0
+signet144	verify	64 B	64	1672	118882820	0	0	0	0	0
+signet144	verify	64 B	64	1672	118720440	0	0	0	0	0
+signet144	verify	64 B	64	1672	118717120	0	0	0	0	0
+signet144	verify	64 B	64	1672	118623040	0	0	0	0	0
+signet144	verify	64 B	64	1672	118835200	0	0	0	0	0
+signet144	verify	64 B	64	1672	118458760	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19469380	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19404800	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19359940	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19444540	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19548200	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19382020	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19366020	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19378680	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19525140	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19397900	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19379700	0	0	0	0	0
+signet144	sign_idle	64 B	64	1	19375460	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	90900	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	87220	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	83280	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	106500	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	83640	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	85040	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	100640	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	83160	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	80080	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	98520	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	82040	0	0	0	0	0
+signet144	verify_idle	64 B	64	1	84140	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	136214920	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135587420	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135902840	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135940780	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135646540	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135899780	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135895900	0	0	0	0	0
+signet144	sign	1 KiB	1024	7	135581220	0	0	0	0	0
+signet144	verify	1 KiB	1024	1644	119094580	0	0	0	0	0
+signet144	verify	1 KiB	1024	1644	119056500	0	0	0	0	0
+signet144	verify	1 KiB	1024	1644	118896660	0	0	0	0	0
+signet144	verify	1 KiB	1024	1644	118842480	0	0	0	0	0
+signet144	verify	1 KiB	1024	1644	118729920	0	0	0	0	0
+signet144	verify	1 KiB	1024	1644	118615160	0	0	0	0	0
+signet144	verify	1 KiB	1024	1644	118802120	0	0	0	0	0
+signet144	verify	1 KiB	1024	1644	118592720	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136861340	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136849420	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136619600	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136501140	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136601420	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136477800	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136389380	0	0	0	0	0
+signet144	sign	64 KiB	65536	7	136618720	0	0	0	0	0
+signet144	verify	64 KiB	65536	1063	119883460	0	0	0	0	0
+signet144	verify	64 KiB	65536	1063	119623200	0	0	0	0	0
+signet144	verify	64 KiB	65536	1063	119560880	0	0	0	0	0
+signet144	verify	64 KiB	65536	1063	119415800	0	0	0	0	0
+signet144	verify	64 KiB	65536	1063	119262260	0	0	0	0	0
+signet144	verify	64 KiB	65536	1063	119323900	0	0	0	0	0
+signet144	verify	64 KiB	65536	1063	119219020	0	0	0	0	0
+signet144	verify	64 KiB	65536	1063	119633500	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	130003000	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129711620	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	132214560	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129976520	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129663980	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	129983840	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	130694140	0	0	0	0	0
+signet144	sign	1 MiB	1048576	6	131025920	0	0	0	0	0
+signet144	verify	1 MiB	1048576	158	119483420	0	0	0	0	0
+signet144	verify	1 MiB	1048576	158	118243440	0	0	0	0	0
+signet144	verify	1 MiB	1048576	158	120122120	0	0	0	0	0
+signet144	verify	1 MiB	1048576	158	119026360	0	0	0	0	0
+signet144	verify	1 MiB	1048576	158	118187840	0	0	0	0	0
+signet144	verify	1 MiB	1048576	158	117158620	0	0	0	0	0
+signet144	verify	1 MiB	1048576	158	117644180	0	0	0	0	0
+signet144	verify	1 MiB	1048576	158	117233760	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	171759520	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	172429000	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	172911500	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	168618660	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	171258000	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	172228120	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	170796100	0	0	0	0	0
+signet144	sign	16 MiB	16777216	3	171879940	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	124546220	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	125908000	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	126272720	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	123066320	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	124941060	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	124982360	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	125226380	0	0	0	0	0
+signet144	verify	16 MiB	16777216	10	123717680	0	0	0	0	0
+=== END_RUN round=3 contender=signet144 ===
+=== BEGIN_RUN round=0 contender=slh_dsa_sha2_128s ===
+#meta	contender	slh_dsa_sha2_128s
+#meta	pk_bytes	32
+#meta	sk_bytes	64
+#meta	sig_bytes	7856
+#meta	wire_total_bytes	7888
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+slh_dsa_sha2_128s	keygen	seed	48	2	155290360	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155271880	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155760300	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	156142580	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155531000	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	157052200	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155161700	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155410860	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	590473140	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589971000	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	591158720	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	590655060	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	591201980	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	590138320	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	590670080	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	590308300	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120097100	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120197820	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120168080	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120173280	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120124100	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120198920	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120171920	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120102940	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	590764460	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	590809260	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	590063020	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	591098620	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	563060	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	607720	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	563080	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	590860	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	608800	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	602480	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	579960	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	608460	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	563560	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	606600	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	579160	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	590760	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590830300	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590533880	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590404660	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590981280	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590613880	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590096360	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590220200	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590078640	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120626440	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120583200	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120526180	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120568880	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120660320	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120572720	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120482960	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120641840	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590430420	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590403760	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590636000	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590525980	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590789500	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590694080	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590475880	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590842240	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120079020	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120441020	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120043460	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120232700	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120071880	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120208340	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120750660	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120201100	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596693940	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597267820	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597864080	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597716600	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596787780	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596657720	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597047920	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596813900	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123583260	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123216220	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123551300	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123407080	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123224600	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123313620	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123213140	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123301260	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	696737580	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	697759640	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	697681980	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	697227360	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	697660820	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	698394300	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	699281840	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	700612680	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161444200	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161738640	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161471120	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	160903720	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161425020	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161149600	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161309040	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	162414820	0	0	0	0	0
+=== END_RUN round=0 contender=slh_dsa_sha2_128s ===
+=== BEGIN_RUN round=0 contender=mldsa44 ===
+#meta	contender	mldsa44
+#meta	pk_bytes	1312
+#meta	sk_bytes	2560
+#meta	sig_bytes	2420
+#meta	wire_total_bytes	3732
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+mldsa44	keygen	seed	32	2913	120107220	0	0	0	0	0
+mldsa44	keygen	seed	32	2913	119901120	0	0	0	0	0
+mldsa44	keygen	seed	32	2913	119779740	0	0	0	0	0
+mldsa44	keygen	seed	32	2913	120510600	0	0	0	0	0
+mldsa44	keygen	seed	32	2913	120112240	0	0	0	0	0
+mldsa44	keygen	seed	32	2913	119912940	0	0	0	0	0
+mldsa44	keygen	seed	32	2913	119733420	0	0	0	0	0
+mldsa44	keygen	seed	32	2913	120051200	0	0	0	0	0
+mldsa44	sign	64 B	64	949	119832260	0	0	0	0	0
+mldsa44	sign	64 B	64	949	120151580	0	0	0	0	0
+mldsa44	sign	64 B	64	949	119798240	0	0	0	0	0
+mldsa44	sign	64 B	64	949	119965440	0	0	0	0	0
+mldsa44	sign	64 B	64	949	120009140	0	0	0	0	0
+mldsa44	sign	64 B	64	949	119858220	0	0	0	0	0
+mldsa44	sign	64 B	64	949	119953380	0	0	0	0	0
+mldsa44	sign	64 B	64	949	119930520	0	0	0	0	0
+mldsa44	verify	64 B	64	2857	119921540	0	0	0	0	0
+mldsa44	verify	64 B	64	2857	120309880	0	0	0	0	0
+mldsa44	verify	64 B	64	2857	119161940	0	0	0	0	0
+mldsa44	verify	64 B	64	2857	120256860	0	0	0	0	0
+mldsa44	verify	64 B	64	2857	119956760	0	0	0	0	0
+mldsa44	verify	64 B	64	2857	118993240	0	0	0	0	0
+mldsa44	verify	64 B	64	2857	119611280	0	0	0	0	0
+mldsa44	verify	64 B	64	2857	119226680	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	108140	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	72000	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	152920	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	140320	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	86440	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	285780	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	186820	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	59300	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	107680	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	88260	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	152520	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	140840	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45180	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45020	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45300	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44820	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	46020	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44880	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44780	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	46240	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	60020	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44200	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43660	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43800	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	962	119580000	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	962	119767820	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	962	119451740	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	962	119389680	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	962	119584640	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	962	119391800	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	962	119260100	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	962	119301200	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2684	119808880	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2684	119611560	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2684	119715540	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2684	119774820	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2684	119621180	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2684	119685340	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2684	119584420	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2684	119797200	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119674380	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	120065640	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119889540	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	120189320	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119796780	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	120041740	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119817980	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119725420	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120069040	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120145340	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120039960	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120004900	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120064660	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	119957320	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120162640	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	119979100	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122050880	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122481420	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122187840	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122061460	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122204860	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	123613060	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122959300	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122207480	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120175520	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120255120	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120301000	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120172540	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120198700	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120415420	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120471160	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120189260	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158418540	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158006720	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	157937280	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158390560	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158113960	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	157749840	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	173421160	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	165720400	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157888960	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157775740	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157890300	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157638200	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	158073620	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	158397620	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	160394480	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	158553200	0	0	0	0	0
+=== END_RUN round=0 contender=mldsa44 ===
+=== BEGIN_RUN round=0 contender=mldsa44_vg ===
+#meta	contender	mldsa44_vg
+#meta	pk_bytes	1312
+#meta	sk_bytes	2560
+#meta	sig_bytes	2420
+#meta	wire_total_bytes	3732
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+mldsa44_vg	keygen	seed	32	3921	119863120	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3921	119757720	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3921	119725340	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3921	119601520	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3921	119599900	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3921	119883080	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3921	119486560	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3921	119623540	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1285	120053100	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1285	119624900	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1285	119759820	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1285	119831760	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1285	119592620	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1285	119544200	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1285	119565300	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1285	119750840	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4228	120598160	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4228	120086940	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4228	120479380	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4228	119903560	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4228	119780620	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4228	119857640	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4228	119868300	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4228	119740380	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	59440	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	193840	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	46760	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	100140	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	113380	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	47140	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	76500	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	71140	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	58220	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	174020	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	46860	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	99080	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31640	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31860	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	32840	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31360	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	32220	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31900	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31820	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31340	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	30780	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	30900	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31840	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	30840	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	119909880	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	119862680	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	119911020	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	119768260	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	120028660	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	119705860	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	120212780	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	121169560	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3965	119974700	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3965	119860840	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3965	120164100	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3965	119805200	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3965	119912960	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3965	119834800	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3965	119900900	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3965	119951920	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	120018820	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	120081940	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	120026180	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	119880560	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	119949760	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	120117060	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	119931000	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	120094920	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	763	118515300	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	763	118454400	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	763	118354860	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	763	118508520	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	763	118379940	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	763	118676660	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	763	119422920	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	763	119320620	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121778100	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	122056320	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121981860	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121959560	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	123073260	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	122150480	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	122348420	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	122193980	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	58	119701980	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	58	119542920	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	58	119670520	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	58	120526900	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	58	120773760	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	58	120149360	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	58	119574740	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	58	119661620	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131411940	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	142313380	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131945520	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	132215880	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131508640	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131479080	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131513180	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131820820	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	132575100	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131031040	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	130703580	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131618680	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	130739240	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131676680	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131442520	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131565260	0	0	0	0	0
+=== END_RUN round=0 contender=mldsa44_vg ===
+=== BEGIN_RUN round=0 contender=faest_em_128s ===
+#meta	contender	faest_em_128s
+#meta	pk_bytes	32
+#meta	sk_bytes	32
+#meta	sig_bytes	3466
+#meta	wire_total_bytes	3498
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+faest_em_128s	keygen	seed	32	961361	96381260	0	0	0	0	0
+faest_em_128s	keygen	seed	32	961361	96161560	0	0	0	0	0
+faest_em_128s	keygen	seed	32	961361	96301120	0	0	0	0	0
+faest_em_128s	keygen	seed	32	961361	95999220	0	0	0	0	0
+faest_em_128s	keygen	seed	32	961361	96138260	0	0	0	0	0
+faest_em_128s	keygen	seed	32	961361	96033960	0	0	0	0	0
+faest_em_128s	keygen	seed	32	961361	96175600	0	0	0	0	0
+faest_em_128s	keygen	seed	32	961361	95957300	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	122250860	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	123374620	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	121920100	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	122623300	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	123367860	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	121910260	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	123737200	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	121698740	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	122919360	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	122698820	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	122445180	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	122507820	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	122977100	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	122813760	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	122296020	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	123079840	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7413920	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6541160	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7972680	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	8506540	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7215800	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6660540	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	11356260	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6024440	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7317120	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6514760	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7930900	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	8487780	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5631940	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5621800	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5684180	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5781820	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5740160	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5769060	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5762280	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5759140	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5743660	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5748660	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5735760	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5735560	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	121933620	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	121738640	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	122521180	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	121707640	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	122162080	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	122617960	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	122962200	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	122706880	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123419540	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123805740	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	122868760	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123010740	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	122506060	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123851480	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123352360	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	122997920	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	129082540	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	116906980	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	137813060	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	130069460	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	126595220	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	133565400	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	117967820	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	129956560	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122622240	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122437700	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	121262500	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	121896940	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122142980	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122731960	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	121894060	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122050400	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	119425360	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	119619080	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	121690000	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	121085000	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	119879580	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	119894220	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	120741080	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	122693960	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	127676720	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	127637240	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	127427320	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	130233100	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	127463640	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	127384000	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	129726240	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	129562320	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	127945660	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	128924260	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	126947160	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	128035720	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	133794960	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	130050840	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	140438220	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	132481180	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123084860	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123079700	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	122864040	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123290720	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	124020280	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123301400	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123876460	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	122790800	0	0	0	0	0
+=== END_RUN round=0 contender=faest_em_128s ===
+=== BEGIN_RUN round=1 contender=faest_em_128s ===
+#meta	contender	faest_em_128s
+#meta	pk_bytes	32
+#meta	sk_bytes	32
+#meta	sig_bytes	3466
+#meta	wire_total_bytes	3498
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+faest_em_128s	keygen	seed	32	962449	96580040	0	0	0	0	0
+faest_em_128s	keygen	seed	32	962449	96189380	0	0	0	0	0
+faest_em_128s	keygen	seed	32	962449	96240040	0	0	0	0	0
+faest_em_128s	keygen	seed	32	962449	96146340	0	0	0	0	0
+faest_em_128s	keygen	seed	32	962449	96271960	0	0	0	0	0
+faest_em_128s	keygen	seed	32	962449	96203080	0	0	0	0	0
+faest_em_128s	keygen	seed	32	962449	96276560	0	0	0	0	0
+faest_em_128s	keygen	seed	32	962449	96126600	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	124512340	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	123517100	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	123204980	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	121695100	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	124716620	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	122874100	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	125403180	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	123935580	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	124724120	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	123880380	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	124218520	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	124124760	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	124604540	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	124440720	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	123993760	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	124146040	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7385220	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6548240	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7954160	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	8543180	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7211440	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6474700	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	11369560	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6064900	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7358440	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6542340	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7977880	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	8468100	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5645380	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5691380	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5651740	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5685500	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5655960	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5653000	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5645340	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5649780	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5657600	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5669440	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5662460	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5736420	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	15	119247060	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	15	115521560	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	15	117097300	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	15	113716540	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	15	114633520	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	15	115218240	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	15	116219080	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	15	116872040	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	124365360	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123562280	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	124339900	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	124224960	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123358880	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123971600	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123484420	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	124404560	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	129373020	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	117216980	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	137096120	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	130135060	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	126283860	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	134052300	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	118571480	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	130948660	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122799040	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122786700	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122951800	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122887720	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122833300	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122750080	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122256300	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122574260	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	120429380	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	120204480	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	123740780	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	122365400	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	120198280	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	120136500	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	121415740	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	124655820	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	13	119398600	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	13	119641920	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	13	118589400	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	13	119693200	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	13	119554280	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	13	119641320	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	13	119378580	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	13	118645020	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	127935700	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	129745740	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	126557940	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	127096340	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	133620280	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	129877700	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	140658660	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	131159660	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	122927680	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	122779400	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	122883820	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123310180	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123016760	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123184660	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123117700	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123138960	0	0	0	0	0
+=== END_RUN round=1 contender=faest_em_128s ===
+=== BEGIN_RUN round=1 contender=mldsa44_vg ===
+#meta	contender	mldsa44_vg
+#meta	pk_bytes	1312
+#meta	sk_bytes	2560
+#meta	sig_bytes	2420
+#meta	wire_total_bytes	3732
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+mldsa44_vg	keygen	seed	32	3924	119642380	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3924	119823140	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3924	119622780	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3924	119811720	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3924	119722680	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3924	119558640	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3924	119686240	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3924	119549200	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	119960760	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	119941260	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	120040440	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	119760720	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	120077720	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	119759420	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	120467300	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	119722540	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	120970440	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	120869200	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	121781400	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	121506060	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	121384940	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	120093460	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	119769800	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	120975320	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	59800	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	190180	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	47680	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	103540	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	114200	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	47120	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	75700	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	71000	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	58840	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	174140	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	46560	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	99820	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31580	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31200	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31820	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31660	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	32260	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31520	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	49080	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31980	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	30740	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31700	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31140	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31180	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	120508660	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	120139340	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	119846560	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	120098500	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	121550880	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	119877780	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	120140860	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1485	120674800	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3963	119672040	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3963	119782420	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3963	119638140	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3963	119886220	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3963	119803840	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3963	119585640	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3963	119727440	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3963	119635640	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	538	119877200	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	538	119740060	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	538	119650260	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	538	119702220	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	538	119787620	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	538	119482540	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	538	119813800	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	538	120790180	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	771	120832760	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	771	119612680	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	771	119728980	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	771	119761640	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	771	119730560	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	771	120980580	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	771	121119200	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	771	119999560	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	56	120432860	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	56	119782460	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	56	119097380	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	56	119453440	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	56	119102320	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	56	119365900	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	56	119810380	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	56	119301100	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121339020	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121915600	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121733300	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121424300	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121542820	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121447100	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121687560	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121501100	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131806380	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	137012340	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131280320	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131713380	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131512260	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131732020	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131038740	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131660380	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131262800	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	130886300	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131074020	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131071640	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131310560	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131044900	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	130859420	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131762500	0	0	0	0	0
+=== END_RUN round=1 contender=mldsa44_vg ===
+=== BEGIN_RUN round=1 contender=mldsa44 ===
+#meta	contender	mldsa44
+#meta	pk_bytes	1312
+#meta	sk_bytes	2560
+#meta	sig_bytes	2420
+#meta	wire_total_bytes	3732
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+mldsa44	keygen	seed	32	2909	121356180	0	0	0	0	0
+mldsa44	keygen	seed	32	2909	119928000	0	0	0	0	0
+mldsa44	keygen	seed	32	2909	120022820	0	0	0	0	0
+mldsa44	keygen	seed	32	2909	121621740	0	0	0	0	0
+mldsa44	keygen	seed	32	2909	120039620	0	0	0	0	0
+mldsa44	keygen	seed	32	2909	119836100	0	0	0	0	0
+mldsa44	keygen	seed	32	2909	119908900	0	0	0	0	0
+mldsa44	keygen	seed	32	2909	119744180	0	0	0	0	0
+mldsa44	sign	64 B	64	949	119940280	0	0	0	0	0
+mldsa44	sign	64 B	64	949	120035080	0	0	0	0	0
+mldsa44	sign	64 B	64	949	119968380	0	0	0	0	0
+mldsa44	sign	64 B	64	949	119779280	0	0	0	0	0
+mldsa44	sign	64 B	64	949	120175660	0	0	0	0	0
+mldsa44	sign	64 B	64	949	119803480	0	0	0	0	0
+mldsa44	sign	64 B	64	949	120007220	0	0	0	0	0
+mldsa44	sign	64 B	64	949	120045840	0	0	0	0	0
+mldsa44	verify	64 B	64	2876	119926780	0	0	0	0	0
+mldsa44	verify	64 B	64	2876	119766780	0	0	0	0	0
+mldsa44	verify	64 B	64	2876	119889320	0	0	0	0	0
+mldsa44	verify	64 B	64	2876	119956580	0	0	0	0	0
+mldsa44	verify	64 B	64	2876	119935240	0	0	0	0	0
+mldsa44	verify	64 B	64	2876	119923380	0	0	0	0	0
+mldsa44	verify	64 B	64	2876	119741660	0	0	0	0	0
+mldsa44	verify	64 B	64	2876	119858280	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	108520	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	72140	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	168660	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	141220	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	85720	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	285940	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	186500	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	58880	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	107960	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	88280	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	152800	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	140760	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44500	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43880	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	46420	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	46840	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43880	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45200	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43800	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44500	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43500	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43380	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43080	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43520	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	119951040	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	120118660	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	119943540	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	120153620	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	119992440	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	120084120	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	120118860	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	119887760	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2686	119737620	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2686	119893940	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2686	120105320	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2686	119883680	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2686	120044320	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2686	119671780	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2686	119895080	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2686	120075080	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119743280	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119888460	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119992520	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119604580	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119978840	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119907540	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119762000	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	395	119729180	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120310280	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120044440	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120115940	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120042680	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120040680	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120092180	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	119967840	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	498	120645120	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122107700	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122299260	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122478320	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	121951820	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122316060	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122601840	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	124340180	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	124121620	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120162740	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	119985040	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120201340	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120110960	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	119942000	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120337840	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120042000	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120136380	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	157465600	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	157948460	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158428600	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158509560	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	157558380	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	157836280	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158584140	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	159072320	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157778020	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157878880	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157287580	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157436420	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157493980	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157608440	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	159591960	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	158584400	0	0	0	0	0
+=== END_RUN round=1 contender=mldsa44 ===
+=== BEGIN_RUN round=1 contender=slh_dsa_sha2_128s ===
+#meta	contender	slh_dsa_sha2_128s
+#meta	pk_bytes	32
+#meta	sk_bytes	64
+#meta	sig_bytes	7856
+#meta	wire_total_bytes	7888
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+slh_dsa_sha2_128s	keygen	seed	48	2	155362480	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155150680	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155135680	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155069160	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155133520	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155110820	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155149080	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155041600	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589855880	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	594036620	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	593046620	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589632260	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589686900	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589599940	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589439600	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589463140	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120043560	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120118880	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120083200	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120010220	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120154140	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120056740	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120120800	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	119978700	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	589723140	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	589803400	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	589985260	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	590074180	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	563540	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	591340	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	578460	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	597320	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	563160	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	606160	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	563260	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	590940	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	576720	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	604820	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	563120	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	605700	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589912860	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589702960	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590097200	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590446440	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590008860	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589614840	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590174540	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589680200	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120624980	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120589180	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120395160	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120662960	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120402980	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	121199100	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	121018580	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	121450580	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590124980	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590105580	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	593009040	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590315520	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	591564960	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	593750380	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	593506500	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590329660	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120191260	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120937560	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120365940	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120167400	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120114360	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120080860	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120171740	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120060220	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597391920	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596669600	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597008480	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597060760	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597977900	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596620280	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597088940	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597744960	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123613540	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123568780	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123362140	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123401640	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123309860	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123455000	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123273000	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123309660	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	698138720	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	698306820	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	698352620	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	697801900	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	698235540	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	697814400	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	698139580	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	697890640	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161401540	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161736040	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161592080	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161331780	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161385680	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161940800	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161876680	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161517680	0	0	0	0	0
+=== END_RUN round=1 contender=slh_dsa_sha2_128s ===
+=== BEGIN_RUN round=2 contender=slh_dsa_sha2_128s ===
+#meta	contender	slh_dsa_sha2_128s
+#meta	pk_bytes	32
+#meta	sk_bytes	64
+#meta	sig_bytes	7856
+#meta	wire_total_bytes	7888
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+slh_dsa_sha2_128s	keygen	seed	48	2	155202660	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155040840	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155147340	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155171480	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155375240	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155190360	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155138060	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155321480	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	590041220	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589872100	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589985380	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589856400	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	590246660	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	594094560	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	595184900	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	590969660	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	121491320	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120775380	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120176720	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120192900	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120019260	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120270860	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120216540	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	121166700	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	590006060	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	592817120	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	590223880	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	589890840	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	563580	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	605860	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	577380	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	597860	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	578260	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	605400	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	563380	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	605820	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	578300	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	590700	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	599680	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	606020	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590048740	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589872100	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589922920	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589970580	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589877520	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589846680	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	590609720	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589961180	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	203	120002980	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	203	119911340	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	203	119997320	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	203	119859540	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	203	119964840	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	203	119882260	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	203	119940140	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	203	119961360	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590812260	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	591410980	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590952280	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590648160	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590183860	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590485280	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590450060	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590120380	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120309700	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120205660	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120211080	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120199980	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120563780	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120248720	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120059280	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120500560	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596860580	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596901180	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596729580	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	598058340	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	609494400	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596146340	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596174700	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597378880	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123728680	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123497860	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123709160	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123555700	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123402120	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123285120	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123487400	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123345900	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	704141640	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	703333320	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	698524940	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	699741940	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	702984600	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	696736340	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	696440740	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	702612640	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161200280	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161525080	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161569540	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161868280	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161339800	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161339440	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161105360	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	160943840	0	0	0	0	0
+=== END_RUN round=2 contender=slh_dsa_sha2_128s ===
+=== BEGIN_RUN round=2 contender=mldsa44 ===
+#meta	contender	mldsa44
+#meta	pk_bytes	1312
+#meta	sk_bytes	2560
+#meta	sig_bytes	2420
+#meta	wire_total_bytes	3732
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+mldsa44	keygen	seed	32	2887	119114340	0	0	0	0	0
+mldsa44	keygen	seed	32	2887	118720020	0	0	0	0	0
+mldsa44	keygen	seed	32	2887	119562380	0	0	0	0	0
+mldsa44	keygen	seed	32	2887	118866500	0	0	0	0	0
+mldsa44	keygen	seed	32	2887	118708880	0	0	0	0	0
+mldsa44	keygen	seed	32	2887	118806420	0	0	0	0	0
+mldsa44	keygen	seed	32	2887	118619240	0	0	0	0	0
+mldsa44	keygen	seed	32	2887	118777740	0	0	0	0	0
+mldsa44	sign	64 B	64	950	120320180	0	0	0	0	0
+mldsa44	sign	64 B	64	950	120066760	0	0	0	0	0
+mldsa44	sign	64 B	64	950	120013160	0	0	0	0	0
+mldsa44	sign	64 B	64	950	120244280	0	0	0	0	0
+mldsa44	sign	64 B	64	950	119835840	0	0	0	0	0
+mldsa44	sign	64 B	64	950	119952560	0	0	0	0	0
+mldsa44	sign	64 B	64	950	120031700	0	0	0	0	0
+mldsa44	sign	64 B	64	950	120578040	0	0	0	0	0
+mldsa44	verify	64 B	64	2875	120566960	0	0	0	0	0
+mldsa44	verify	64 B	64	2875	120551600	0	0	0	0	0
+mldsa44	verify	64 B	64	2875	119940900	0	0	0	0	0
+mldsa44	verify	64 B	64	2875	120572080	0	0	0	0	0
+mldsa44	verify	64 B	64	2875	121223500	0	0	0	0	0
+mldsa44	verify	64 B	64	2875	120081660	0	0	0	0	0
+mldsa44	verify	64 B	64	2875	120716180	0	0	0	0	0
+mldsa44	verify	64 B	64	2875	121268960	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	107720	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	72400	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	171240	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	144280	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	87000	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	286020	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	187020	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	58900	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	108200	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	72160	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	153680	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	140460	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	46360	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	46120	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45400	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45360	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	46620	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	46580	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45780	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44260	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44060	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43720	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43600	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43060	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	120097040	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	119870080	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	120016960	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	119896480	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	119995840	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	119971320	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	119990820	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	968	120054980	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2690	119977640	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2690	119753660	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2690	119943760	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2690	120616440	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2690	119869160	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2690	119941320	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2690	120011820	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2690	120661700	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	120007420	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	119974380	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	121328640	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	120329880	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	119890700	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	121356400	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	120373440	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	120116880	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118553140	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118590320	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118919660	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118617320	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118660800	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118509320	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118684680	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118487740	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	121912320	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122174840	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	121934920	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122177160	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122130320	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	123185020	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122027300	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122085360	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	119794400	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	119968120	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	119797940	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120405200	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120652120	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120111880	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120152400	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	37	120000100	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158681320	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	157759580	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158346700	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158970900	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158171160	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158263880	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158515040	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	159299820	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	158284780	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	158195560	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	158456700	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	158589340	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	159102260	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	158733240	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	158598400	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	158031520	0	0	0	0	0
+=== END_RUN round=2 contender=mldsa44 ===
+=== BEGIN_RUN round=2 contender=mldsa44_vg ===
+#meta	contender	mldsa44_vg
+#meta	pk_bytes	1312
+#meta	sk_bytes	2560
+#meta	sig_bytes	2420
+#meta	wire_total_bytes	3732
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+mldsa44_vg	keygen	seed	32	3927	120072080	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3927	119657880	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3927	120202640	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3927	119648920	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3927	120716280	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3927	119787160	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3927	119802500	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3927	120815120	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	120096400	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	119652720	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	119940020	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	119736580	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	119927120	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	119852440	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	119811140	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1288	121026720	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4189	120061640	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4189	119313220	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4189	118725880	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4189	118641000	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4189	118483960	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4189	118630240	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4189	118455780	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4189	118638100	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	64880	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	173360	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	46380	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	99140	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	122720	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	46860	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	74620	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	70600	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	58160	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	187480	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	46420	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	106120	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31200	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	30900	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31280	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31320	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	51180	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31240	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31280	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	30520	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31220	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31080	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31360	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31000	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	119752280	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	119881520	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	119818140	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	119808260	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	119880980	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	119758880	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	119972640	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	119897680	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3972	119970320	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3972	119790480	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3972	119897700	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3972	119784280	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3972	119856660	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3972	119735740	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3972	119888920	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3972	119834880	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	119873420	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	119809060	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	120168420	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	119735260	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	119894160	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	119932700	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	119887700	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	119977700	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	765	119894120	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	765	119150160	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	765	118735200	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	765	118871380	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	765	118525040	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	765	118622440	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	765	118622780	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	765	119807660	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121186420	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121223140	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121345360	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121924520	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121256220	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	120889540	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121714100	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121008660	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121474680	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121307700	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121312880	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121128560	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121264780	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121471600	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121160500	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121300180	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131606160	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131333720	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131444660	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131859920	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131945640	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131838780	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131600800	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131604720	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131310580	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131454960	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131435360	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131637400	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	130801640	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131512780	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131232240	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	130977460	0	0	0	0	0
+=== END_RUN round=2 contender=mldsa44_vg ===
+=== BEGIN_RUN round=2 contender=faest_em_128s ===
+#meta	contender	faest_em_128s
+#meta	pk_bytes	32
+#meta	sk_bytes	32
+#meta	sig_bytes	3466
+#meta	wire_total_bytes	3498
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+faest_em_128s	keygen	seed	32	963546	96573480	0	0	0	0	0
+faest_em_128s	keygen	seed	32	963546	96306620	0	0	0	0	0
+faest_em_128s	keygen	seed	32	963546	96479620	0	0	0	0	0
+faest_em_128s	keygen	seed	32	963546	96382960	0	0	0	0	0
+faest_em_128s	keygen	seed	32	963546	96645180	0	0	0	0	0
+faest_em_128s	keygen	seed	32	963546	96517460	0	0	0	0	0
+faest_em_128s	keygen	seed	32	963546	96826860	0	0	0	0	0
+faest_em_128s	keygen	seed	32	963546	96617420	0	0	0	0	0
+faest_em_128s	sign	64 B	64	18	127418220	0	0	0	0	0
+faest_em_128s	sign	64 B	64	18	128759980	0	0	0	0	0
+faest_em_128s	sign	64 B	64	18	128416100	0	0	0	0	0
+faest_em_128s	sign	64 B	64	18	129064860	0	0	0	0	0
+faest_em_128s	sign	64 B	64	18	126914980	0	0	0	0	0
+faest_em_128s	sign	64 B	64	18	132044100	0	0	0	0	0
+faest_em_128s	sign	64 B	64	18	126632860	0	0	0	0	0
+faest_em_128s	sign	64 B	64	18	125812800	0	0	0	0	0
+faest_em_128s	verify	64 B	64	23	125464000	0	0	0	0	0
+faest_em_128s	verify	64 B	64	23	125859640	0	0	0	0	0
+faest_em_128s	verify	64 B	64	23	125280620	0	0	0	0	0
+faest_em_128s	verify	64 B	64	23	125107420	0	0	0	0	0
+faest_em_128s	verify	64 B	64	23	125061000	0	0	0	0	0
+faest_em_128s	verify	64 B	64	23	125732220	0	0	0	0	0
+faest_em_128s	verify	64 B	64	23	126737040	0	0	0	0	0
+faest_em_128s	verify	64 B	64	23	128151660	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7360840	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6488480	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	8029340	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	8427060	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7142260	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6382860	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	11221540	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	5908640	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7199960	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6441240	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7758280	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	8315080	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5631360	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5524840	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5510200	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5520920	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5553900	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5512360	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5523720	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5468740	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5463700	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5470920	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5646000	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5539320	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	17	126833400	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	17	129293180	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	17	127134480	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	17	129985280	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	17	126881200	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	17	126003500	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	17	126258380	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	17	126327680	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	120127820	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	119926360	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	119538820	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	119796500	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	119843040	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	120810360	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	120224120	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	119683740	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	127462260	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	115712460	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	135551220	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	128264560	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	124386160	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	132347420	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	116221000	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	128185300	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	22	124875080	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	22	124879940	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	22	124977340	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	22	125345340	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	22	124689780	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	22	125319640	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	22	124771880	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	22	127250640	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	118934780	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	120451460	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	122854520	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	120978500	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	119009540	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	120776700	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	120187140	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	122197820	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	126914300	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	127435020	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	126624220	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	126845060	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	126840840	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	127845500	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	127688920	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	127088740	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	127658240	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	128169280	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	126361820	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	126483500	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	132335200	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	129861200	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	139735320	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	130697520	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123723700	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123553560	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123035580	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	122743400	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	122544980	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	122741760	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	122212520	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	122260360	0	0	0	0	0
+=== END_RUN round=2 contender=faest_em_128s ===
+=== BEGIN_RUN round=3 contender=faest_em_128s ===
+#meta	contender	faest_em_128s
+#meta	pk_bytes	32
+#meta	sk_bytes	32
+#meta	sig_bytes	3466
+#meta	wire_total_bytes	3498
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+faest_em_128s	keygen	seed	32	959323	96562180	0	0	0	0	0
+faest_em_128s	keygen	seed	32	959323	96094820	0	0	0	0	0
+faest_em_128s	keygen	seed	32	959323	96828920	0	0	0	0	0
+faest_em_128s	keygen	seed	32	959323	96961020	0	0	0	0	0
+faest_em_128s	keygen	seed	32	959323	96342180	0	0	0	0	0
+faest_em_128s	keygen	seed	32	959323	96716820	0	0	0	0	0
+faest_em_128s	keygen	seed	32	959323	95955920	0	0	0	0	0
+faest_em_128s	keygen	seed	32	959323	95959100	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	123781380	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	122922460	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	123293860	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	123730180	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	124898960	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	123098460	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	125381120	0	0	0	0	0
+faest_em_128s	sign	64 B	64	17	123004660	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	123658440	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	123540440	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	123479920	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	123336380	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	123526780	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	123644020	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	123287920	0	0	0	0	0
+faest_em_128s	verify	64 B	64	22	125212980	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7431580	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6592120	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	8162960	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	8542660	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7316620	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6521100	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	11384180	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6162340	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	7451700	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	6569000	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	8123100	0	0	0	0	0
+faest_em_128s	sign_idle	64 B	64	1	8749740	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5724480	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5867320	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5687780	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5682980	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5782840	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5794860	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5667880	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5654820	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5789640	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5674040	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5697240	0	0	0	0	0
+faest_em_128s	verify_idle	64 B	64	1	5830860	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	122909680	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	122267460	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	122491660	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	122483660	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	122566760	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	122742660	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	123643340	0	0	0	0	0
+faest_em_128s	sign	1 KiB	1024	16	122761160	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	124019240	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	125308080	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123892440	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123681380	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	125176400	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123797300	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	124144500	0	0	0	0	0
+faest_em_128s	verify	1 KiB	1024	22	123944240	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	129287320	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	116998000	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	137441240	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	130737080	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	127237740	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	134534700	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	118357500	0	0	0	0	0
+faest_em_128s	sign	64 KiB	65536	13	130578920	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	123907740	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	123276600	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122883160	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	123257020	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	123180160	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122683640	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	123072540	0	0	0	0	0
+faest_em_128s	verify	64 KiB	65536	21	122595180	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	120235060	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	120355840	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	121678220	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	121486060	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	119582200	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	119787820	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	120891900	0	0	0	0	0
+faest_em_128s	sign	1 MiB	1048576	11	123428620	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	128207160	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	128160640	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	128075500	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	127699720	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	128035140	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	127905240	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	127963260	0	0	0	0	0
+faest_em_128s	verify	1 MiB	1048576	14	128498460	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	128687080	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	128801800	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	126943580	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	127302820	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	134061560	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	131287060	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	141431880	0	0	0	0	0
+faest_em_128s	sign	16 MiB	16777216	2	131144560	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	122829340	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123134520	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123360040	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123513440	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	124208720	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123298400	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123331000	0	0	0	0	0
+faest_em_128s	verify	16 MiB	16777216	2	123382040	0	0	0	0	0
+=== END_RUN round=3 contender=faest_em_128s ===
+=== BEGIN_RUN round=3 contender=mldsa44_vg ===
+#meta	contender	mldsa44_vg
+#meta	pk_bytes	1312
+#meta	sk_bytes	2560
+#meta	sig_bytes	2420
+#meta	wire_total_bytes	3732
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+mldsa44_vg	keygen	seed	32	3931	120070560	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3931	120094400	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3931	120182720	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3931	119939920	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3931	119747500	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3931	119909600	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3931	119772040	0	0	0	0	0
+mldsa44_vg	keygen	seed	32	3931	119980980	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1289	120003100	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1289	120192520	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1289	119852200	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1289	120231140	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1289	119865560	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1289	120116780	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1289	119898240	0	0	0	0	0
+mldsa44_vg	sign	64 B	64	1289	119946500	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	119747260	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	119898300	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	119755320	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	120030840	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	119894100	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	119704200	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	119880620	0	0	0	0	0
+mldsa44_vg	verify	64 B	64	4227	119713280	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	59300	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	174080	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	47020	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	100040	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	131780	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	46760	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	75880	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	71300	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	59160	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	174420	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	46660	0	0	0	0	0
+mldsa44_vg	sign_idle	64 B	64	1	100100	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31340	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31980	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	33220	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31280	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31720	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31740	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31860	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	31060	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	30860	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	30480	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	30640	0	0	0	0	0
+mldsa44_vg	verify_idle	64 B	64	1	30840	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	120209140	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	119869160	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	120078000	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	120434160	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	120005340	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	120100780	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	120033160	0	0	0	0	0
+mldsa44_vg	sign	1 KiB	1024	1486	121236040	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3909	118790620	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3909	118061080	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3909	118109240	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3909	118152360	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3909	117959360	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3909	118392100	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3909	118020020	0	0	0	0	0
+mldsa44_vg	verify	1 KiB	1024	3909	118242380	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	119947200	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	120285060	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	119927820	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	120449120	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	120100240	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	120022860	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	120229000	0	0	0	0	0
+mldsa44_vg	sign	64 KiB	65536	539	120591880	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	770	119724680	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	770	119589500	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	770	119765580	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	770	120103040	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	770	120332320	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	770	119501120	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	770	119815880	0	0	0	0	0
+mldsa44_vg	verify	64 KiB	65536	770	119681580	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121301440	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121351260	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121409340	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121447140	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121334680	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121465380	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121259400	0	0	0	0	0
+mldsa44_vg	sign	1 MiB	1048576	57	121370980	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121800640	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	122026560	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121623800	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121720820	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121713400	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121897420	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121650340	0	0	0	0	0
+mldsa44_vg	verify	1 MiB	1048576	59	121398860	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131448820	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131718060	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131544900	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131536860	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131503760	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131448860	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131156320	0	0	0	0	0
+mldsa44_vg	sign	16 MiB	16777216	4	131633380	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131186240	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131429860	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131169760	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131423020	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131439100	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	130918260	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131425640	0	0	0	0	0
+mldsa44_vg	verify	16 MiB	16777216	4	131694920	0	0	0	0	0
+=== END_RUN round=3 contender=mldsa44_vg ===
+=== BEGIN_RUN round=3 contender=mldsa44 ===
+#meta	contender	mldsa44
+#meta	pk_bytes	1312
+#meta	sk_bytes	2560
+#meta	sig_bytes	2420
+#meta	wire_total_bytes	3732
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+mldsa44	keygen	seed	32	2901	120578380	0	0	0	0	0
+mldsa44	keygen	seed	32	2901	121700940	0	0	0	0	0
+mldsa44	keygen	seed	32	2901	119360960	0	0	0	0	0
+mldsa44	keygen	seed	32	2901	120875520	0	0	0	0	0
+mldsa44	keygen	seed	32	2901	120213840	0	0	0	0	0
+mldsa44	keygen	seed	32	2901	120327160	0	0	0	0	0
+mldsa44	keygen	seed	32	2901	119406060	0	0	0	0	0
+mldsa44	keygen	seed	32	2901	120349800	0	0	0	0	0
+mldsa44	sign	64 B	64	940	119630540	0	0	0	0	0
+mldsa44	sign	64 B	64	940	119310860	0	0	0	0	0
+mldsa44	sign	64 B	64	940	118752200	0	0	0	0	0
+mldsa44	sign	64 B	64	940	119233880	0	0	0	0	0
+mldsa44	sign	64 B	64	940	118776500	0	0	0	0	0
+mldsa44	sign	64 B	64	940	119029720	0	0	0	0	0
+mldsa44	sign	64 B	64	940	119493880	0	0	0	0	0
+mldsa44	sign	64 B	64	940	119411580	0	0	0	0	0
+mldsa44	verify	64 B	64	2870	119911200	0	0	0	0	0
+mldsa44	verify	64 B	64	2870	120973740	0	0	0	0	0
+mldsa44	verify	64 B	64	2870	121146740	0	0	0	0	0
+mldsa44	verify	64 B	64	2870	121481960	0	0	0	0	0
+mldsa44	verify	64 B	64	2870	120834440	0	0	0	0	0
+mldsa44	verify	64 B	64	2870	120450440	0	0	0	0	0
+mldsa44	verify	64 B	64	2870	120894380	0	0	0	0	0
+mldsa44	verify	64 B	64	2870	119881140	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	108640	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	72140	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	153460	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	144460	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	86640	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	303420	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	205000	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	58100	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	107420	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	71740	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	153020	0	0	0	0	0
+mldsa44	sign_idle	64 B	64	1	139880	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45480	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45560	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45060	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44640	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45020	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45060	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44260	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	45520	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44040	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44360	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	43560	0	0	0	0	0
+mldsa44	verify_idle	64 B	64	1	44100	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	961	120910340	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	961	120958640	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	961	119255420	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	961	119143980	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	961	119445740	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	961	119217500	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	961	119270620	0	0	0	0	0
+mldsa44	sign	1 KiB	1024	961	119701380	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2619	119231660	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2619	117779500	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2619	116842260	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2619	116875780	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2619	116714940	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2619	116845560	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2619	116741480	0	0	0	0	0
+mldsa44	verify	1 KiB	1024	2619	116820260	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	119979840	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	119993720	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	121622700	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	121020340	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	119972600	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	119955400	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	120494540	0	0	0	0	0
+mldsa44	sign	64 KiB	65536	396	121667520	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118649780	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118665960	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118609020	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118682260	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118717560	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118751380	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118723960	0	0	0	0	0
+mldsa44	verify	64 KiB	65536	492	118614720	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	121757360	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122972800	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	121727860	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	121848520	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	121711140	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	122309640	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	121710740	0	0	0	0	0
+mldsa44	sign	1 MiB	1048576	37	121825200	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	38	122977540	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	38	123155880	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	38	122781800	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	38	122989240	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	38	122948340	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	38	122929420	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	38	123088920	0	0	0	0	0
+mldsa44	verify	1 MiB	1048576	38	122759100	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158081040	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158467600	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158188660	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158466300	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	158526400	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	157299120	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	156744560	0	0	0	0	0
+mldsa44	sign	16 MiB	16777216	3	157449860	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157667960	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157865140	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157182000	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	157765780	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	158271540	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	159030140	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	159583940	0	0	0	0	0
+mldsa44	verify	16 MiB	16777216	3	160123360	0	0	0	0	0
+=== END_RUN round=3 contender=mldsa44 ===
+=== BEGIN_RUN round=3 contender=slh_dsa_sha2_128s ===
+#meta	contender	slh_dsa_sha2_128s
+#meta	pk_bytes	32
+#meta	sk_bytes	64
+#meta	sig_bytes	7856
+#meta	wire_total_bytes	7888
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+slh_dsa_sha2_128s	keygen	seed	48	2	155136140	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	154996020	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155120320	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155087880	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155110820	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155173060	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155137260	0	0	0	0	0
+slh_dsa_sha2_128s	keygen	seed	48	2	155137420	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	590317080	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	590574320	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589621040	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	590367480	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589911940	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589620440	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589609940	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 B	64	1	589555240	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120116260	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120007960	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120132100	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120091380	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120016940	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120275780	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120562420	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 B	64	205	120115180	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	589813840	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	591421940	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	589561820	0	0	0	0	0
+slh_dsa_sha2_128s	sign_idle	64 B	64	1	589670320	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	578820	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	606500	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	563360	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	606520	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	578960	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	590880	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	577680	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	605360	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	572460	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	604860	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	577520	0	0	0	0	0
+slh_dsa_sha2_128s	verify_idle	64 B	64	1	591380	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589675440	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589606300	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589673940	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589752760	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589839100	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589750140	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589617420	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 KiB	1024	1	589436700	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120611300	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120583840	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120584640	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120414600	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120560040	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120437020	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120587220	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 KiB	1024	204	120529560	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590735740	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590541280	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	591608020	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590475360	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590416320	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590473280	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590371600	0	0	0	0	0
+slh_dsa_sha2_128s	sign	64 KiB	65536	1	590271440	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120275680	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120110200	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120137760	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120116440	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120206600	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120286020	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120191600	0	0	0	0	0
+slh_dsa_sha2_128s	verify	64 KiB	65536	153	120230900	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597819240	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	599735100	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	597570400	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596607260	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596733980	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596261300	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596229400	0	0	0	0	0
+slh_dsa_sha2_128s	sign	1 MiB	1048576	1	596655520	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123554120	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123534520	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123366080	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	124007860	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123801040	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123486440	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123751720	0	0	0	0	0
+slh_dsa_sha2_128s	verify	1 MiB	1048576	32	123688580	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	697185420	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	697007640	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	700048340	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	702888440	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	696314780	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	700342580	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	697765900	0	0	0	0	0
+slh_dsa_sha2_128s	sign	16 MiB	16777216	1	697239500	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161118420	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161457160	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	160626280	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	160841740	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	161170460	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	160886900	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	162754480	0	0	0	0	0
+slh_dsa_sha2_128s	verify	16 MiB	16777216	3	163711340	0	0	0	0	0
+=== END_RUN round=3 contender=slh_dsa_sha2_128s ===
