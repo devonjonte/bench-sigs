@@ -49,18 +49,32 @@ HOST_META = {
 
 CONTENDER_INFO = {
     "signet": {
-        "name": "BLINCS",
-        "short": "BLINCS",
+        "name": "BLINCS-128",
+        "short": "BLINCS-128",
         "color": "#6d28d9",
-        "param": "BLINCS-BLAKE3-q40-7-7-7-7-14 (PID = 0x56)",
-        "impl": "servil-software-factory/signet (131f0cf) + blake3-servil-core (PR #612, 8ab5996d)",
+        "param": "BLINCS-BLAKE3-q40-7-7-7-7-14 (PID = 0x56, Cat. 1)",
+        "impl": "servil-software-factory/signet (f49f09c) + blake3-servil-core (bc7fa8f8, PRs #612–#619)",
         "repo_url": "https://github.com/devonjonte/signet",
-        "commit": "131f0cfb3b54312c281e29b7e17e43b3edb272f1",
-        "assumption": "Hash-only (BLAKE3, q ≤ 2⁴⁰)",
+        "commit": "916ac81001abb13d9b3664abb6dafe19625f83c6",
+        "assumption": "Hash-only (BLAKE3, N = 16 B, q ≤ 2⁴⁰)",
         "pk_bytes": 32,
         "sk_bytes": 32,
         "sig_bytes": 5760,
         "wire_bytes": 5792,
+    },
+    "signet144": {
+        "name": "BLINCS-144",
+        "short": "BLINCS-144",
+        "color": "#4f46e5",
+        "param": "BLINCS-BLAKE3-q40-160-w32-7-7-7-7-14 (PID = 0x57, 144-bit)",
+        "impl": "servil-software-factory/signet (blincs144-pid57-n20, 500b9a66) + blake3-servil-core (bc7fa8f8, N=20 PRs #618–#619)",
+        "repo_url": "https://github.com/devonjonte/signet",
+        "commit": "500b9a669ee92b106d01f473c8db25f98ca25667",
+        "assumption": "Hash-only (BLAKE3, N = 20 B, 144-bit, q ≤ 2⁴⁰)",
+        "pk_bytes": 40,
+        "sk_bytes": 32,
+        "sig_bytes": 8712,
+        "wire_bytes": 8752,
     },
     "mldsa44": {
         "name": "ML-DSA-44 (mldsa-native)",
@@ -227,7 +241,7 @@ HTML_TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BLINCS vs SLH-DSA-128s vs ML-DSA-44 vs FAEST-EM-128s — Benchmark Map</title>
+<title>BLINCS-128 &amp; BLINCS-144 vs SLH-DSA-128s vs ML-DSA-44 vs FAEST-EM-128s — Benchmark Map</title>
 <style>
 :root {
   --bg: #fdfdfc;
@@ -313,7 +327,8 @@ h3 { font-size: 13px; margin: 0 0 8px; color: var(--ink2); font-weight: 600; }
 .bar-sub { font-size: 11px; color: var(--muted); margin-top: -2px; margin-bottom: 8px; padding-left: 126px; }
 
 /* Contender profile strip (clickable on/off toggles) */
-.profiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.profiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 18px; }
+@media (max-width: 860px) { .profiles { grid-template-columns: repeat(auto-fit, minmax(215px, 1fr)); } }
 .prof {
   background: var(--card); border: 1px solid var(--line); border-top: 3px solid var(--c);
   border-radius: 8px; padding: 10px 12px; cursor: pointer; user-select: none;
@@ -378,9 +393,9 @@ svg text { user-select: none; }
 </style>
 </head>
 <body>
-<h1>Post-quantum signatures: BLINCS, SLH-DSA-128s, ML-DSA-44, and FAEST-EM-128s</h1>
+<h1>Post-quantum signatures: BLINCS-128, BLINCS-144, SLH-DSA-128s, ML-DSA-44, and FAEST-EM-128s</h1>
 <p class="sub">
-  Single-core, bare-metal head-to-head comparison of 128-bit-class post-quantum signature schemes —
+  Single-core, bare-metal head-to-head comparison of post-quantum signature schemes (128-bit class + 144-bit BLINCS-144) —
   weighting <b>signature &amp; verifying-key wire size</b> alongside verification latency, signing latency, key generation, and large-message scaling.
   Switch machines or wire-size modes in the bar below; click any scheme card to toggle it on or off, and click any workload card to inspect all raw per-layout batch samples, cycles, and IPC.
 </p>
@@ -475,7 +490,7 @@ svg text { user-select: none; }
 
 <script>
 const REPORT = @REPORT_JSON@;
-const ORDER = ["signet", "slh_dsa_sha2_128s", "mldsa44", "mldsa44_vg", "faest_em_128s"].filter(k => REPORT.contenders[k]);
+const ORDER = ["signet", "signet144", "slh_dsa_sha2_128s", "mldsa44", "mldsa44_vg", "faest_em_128s"].filter(k => REPORT.contenders[k]);
 const MSG_POINTS = ["64 B", "1 KiB", "64 KiB", "1 MiB", "16 MiB"];
 const MSG_BYTES = { "64 B": 64, "1 KiB": 1024, "64 KiB": 65536, "1 MiB": 1048576, "16 MiB": 16777216 };
 
@@ -536,7 +551,7 @@ function renderProvenance() {
   const repoBase = "https://github.com/devonjonte/bench-sigs";
   const rows = [
     ["Contenders", contenderHtml],
-    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">devonjonte/bench-sigs</a> · <a href="${repoBase}/tree/main/results/2026-12-03-opt" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs compiler flags</a>`],
+    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">devonjonte/bench-sigs</a> · <a href="${repoBase}/tree/main/results/2026-12-04-blincs144" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs compiler flags</a>`],
     ["Selected host", `${h.meta.short} (${h.meta.cpu || h.meta.host}) · governor: ${h.meta.governor || "unknown"} · ${h.meta.arch}`],
     ["Methodology", "4 alternating fresh-process rounds per host (stack-offset layout variation, --when-quiet load gating via bench-hashes clocks crate, self-verification before timing, 16-key pools, 5 ms idle-gap cells)."],
     ["Clock & counters", `${h.meta.wall_clock || "CLOCK_MONOTONIC_RAW"} · ${h.meta.counter_overhead || ""}`],

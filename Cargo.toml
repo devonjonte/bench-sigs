@@ -5,7 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
-signet = { git = "https://github.com/devonjonte/signet", rev = "2c5d999e84254dc60527aa4c615b0a14e216643a" }
+signet = { git = "https://github.com/devonjonte/signet", rev = "916ac81001abb13d9b3664abb6dafe19625f83c6" }
+signet144 = { package = "signet", git = "https://github.com/devonjonte/signet", rev = "500b9a669ee92b106d01f473c8db25f98ca25667" }
 clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev = "523e5c96126cf9cc2767e50095bf9e2abbf27abf" }
 verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "4d377d816f6d2920de6ba09db61921c40b7a46cc" }
 
