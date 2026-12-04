@@ -8,11 +8,11 @@
       "short": "BLINCS-128-0x58",
       "color": "#6d28d9",
       "param": "BLINCS-BLAKE3-q40-128-hc16-7-7-7-7-14 (PID = 0x58, 128-bit HC16)",
-      "impl": "servil-software-factory/signet (blincs-pid58) + blake3-servil-core 0.15.0 + opt/hc16-verify-dispatch-and-1block",
-      "version": "0.1.0 (blincs-pid58)",
+      "impl": "servil-software-factory/signet (PR #8, blincs-pid58) + blake3-servil-core 0.15.0 + PR #621 / PR #620",
+      "version": "0.1.0 (PR #8, blincs-pid58)",
       "repo_url": "https://github.com/devonjonte/signet",
-      "commit": "982d657311fdea47a0cd66d46df1190901cbbe8d",
-      "b3_tar": "4b8c13e9175b3114e8dbd0f1a43a4d87213578567daf88ccce1da95632c44181",
+      "commit": "4ed5043ecbbe55af8f8a9c20c5567b9b37633e09",
+      "b3_tar": "77353f9e1e7ff6593c1e1913e7685903d0fbbdd116039aa8108b56e503ed1269",
       "assumption": "Hash-only (BLAKE3, N = 16 B, 128-bit, HC16, q \u2264 2\u2074\u2070)",
       "pk_bytes": 32,
       "sk_bytes": 32,
@@ -24,11 +24,11 @@
       "short": "BLINCS-144-0x59",
       "color": "#4f46e5",
       "param": "BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14 (PID = 0x59, 144-bit HC16)",
-      "impl": "servil-software-factory/signet (blincs144-pid59) + blake3-servil-core 0.15.0 + opt/hc16-verify-dispatch-and-1block",
-      "version": "0.1.0 (blincs144-pid59)",
+      "impl": "servil-software-factory/signet (PR #9, blincs144-pid59) + blake3-servil-core 0.15.0 + PR #621 / PR #620",
+      "version": "0.1.0 (PR #9, blincs144-pid59)",
       "repo_url": "https://github.com/devonjonte/signet",
-      "commit": "892618b9369cee3013bb19c0b5e6520e2fc5acfe",
-      "b3_tar": "2b8da66570f6778f22565d886f15df636380522e5b326459e7f331c4cb0df4de",
+      "commit": "fe259fc6d93a1236823ca8f0ba255d34d342e957",
+      "b3_tar": "76712cf820fe37a4e7d4ca64eca60579ccd9c0fd0c76ce7b4ada6a7cb928ee85",
       "assumption": "Hash-only (BLAKE3, N = 20 B, 144-bit, HC16, q \u2264 2\u2074\u2070)",
       "pk_bytes": 40,
       "sk_bytes": 32,
@@ -250,5 +250,55 @@
       "sha256": "3e1c23ba020d92dde54fbea971ed932b940954add7767c8bbbe6f05a2a3d7bf2",
       "blake3": "22b2c248467f9da67a46a68ce2fe9f2af0669e9b082bc5356b26172ba4e900d5"
     }
-  }
+  },
+  "support_provenance": [
+    {
+      "name": "blake3-servil-core (HC16 verify opt)",
+      "version": "0.15.0 + opt/hc16-verify-dispatch-and-1block",
+      "repo_url": "https://github.com/devonjonte/BLAKE3",
+      "commit": "5fd97bca50d1de53824ae62e1ea7034d5b43d44a",
+      "b3_tar": "8bf3ce3dfe6e017fc522ef7c1fe8a1ed9b4f18df69f0876054f1b8e2ab9451c6",
+      "note": "Pure-Rust 1-block fast path & L1I-friendly small-batch dispatch over released 0.15.0 (17c33b53); patched as 0.15.0 at 0ec8ca17."
+    },
+    {
+      "name": "blake3-servil-core (Cortex-M barrel-shifter + chain opt)",
+      "version": "PR #620 (opt/thumbv8m-ldr-and-w36)",
+      "repo_url": "https://github.com/devonjonte/BLAKE3",
+      "commit": "b53f6d86408742574de5a9b20179c43c2caac32e",
+      "b3_tar": "7d541f0259be253a6923763e500fe43ad86df4df52c42ceec99600178796dbd4",
+      "note": "Z3-proved & QEMU Cortex-M33/M55 verified Thumb-2: compress16a (874 insns), compress8_w36a (732 insns), unpack16 (129 insns), chain32_trunc16 (684 insns/step, 0 ror.w), chain36_trunc20 (702 insns/step)."
+    },
+    {
+      "name": "XKCP (Keccak for FAEST-EM-128s)",
+      "version": "pinned by faest-arch-opt",
+      "repo_url": "https://github.com/XKCP/XKCP",
+      "commit": "eb5244d6b95fb1c434b211bac293093e18aa8fd1",
+      "b3_tar": "430c85df9b5eb1527193a467d6ff5724e36b771e481c699fdb5a672b016689e5",
+      "note": "AVX2 4x Keccak on x86-64, opt64 on ARM64."
+    },
+    {
+      "name": "bench-hashes clocks crate",
+      "version": "next (523e5c96)",
+      "repo_url": "https://github.com/servil-software-factory/bench-hashes",
+      "commit": "523e5c96126cf9cc2767e50095bf9e2abbf27abf",
+      "b3_tar": "42d059ccfc582d5372f642e692cb0d322135703d1012dc3f03f373015f9ceeca",
+      "note": "Shared wall-clock, PMU cycle/instruction/cache-miss, and quiet-load gating library."
+    },
+    {
+      "name": "mupq/pqm4 Cortex-M4 hardware benchmarks",
+      "version": "master benchmarks.csv (fetched 2026-12-04)",
+      "repo_url": "https://github.com/mupq/pqm4",
+      "commit": "benchmarks.csv",
+      "b3_tar": "f8be8dbe43e42b1d6e9e53647db61ac1f69b8645a366ca78ed014f71359186c6",
+      "note": "Direct STM32F407VG Cortex-M4F cycle, stack, and Flash measurements (BLAKE3 of benchmarks.csv)."
+    },
+    {
+      "name": "valargroup/bonsai Ledger lean signer (PR #16)",
+      "version": "PR #16 (adam/ledger-lean-signer)",
+      "repo_url": "https://github.com/valargroup/bonsai",
+      "commit": "7b9046eb15",
+      "b3_tar": "see PR #16 docs/measurements.md",
+      "note": "Physical Ledger Nano S Plus (OS 1.7.0: 11.10 s setup / 11.85 s median / 13.08 s p90 sign) and Ledger Flex (11.38 s / 13.36 s p90)."
+    }
+  ]
 }
