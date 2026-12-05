@@ -1,10 +1,14 @@
-//! Head-to-head single-core benchmark: Signet BLINCS-128-0x5B & BLINCS-144-0x59 vs Bonsai (Regular & Custody) vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
+//! Head-to-head single-core benchmark: Signet BLINCS-128-0x5B, BLINCS-144-0x5C & BLINCS-160-0x5D vs Bonsai (Regular & Custody) vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
 //! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
 
 use signet::{Context, IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet, SignetId};
 use signet144::{
     Context as Context144, IMPRINT_LEN as IMPRINT144_LEN, Imprint as Imprint144, Randomness as Randomness144, SEED_LEN as SEED144_LEN,
     SIGNET_ID_LEN as SIGNET144_ID_LEN, Signet as Signet144, SignetId as SignetId144,
+};
+use signet160::{
+    Context as Context160, IMPRINT_LEN as IMPRINT160_LEN, Imprint as Imprint160, Randomness as Randomness160, SEED_LEN as SEED160_LEN,
+    SIGNET_ID_LEN as SIGNET160_ID_LEN, Signet as Signet160, SignetId as SignetId160,
 };
 use std::env;
 use std::fs;
@@ -16,6 +20,7 @@ use zpq_sha2_160::{KeyMode as BonsaiMode, PUBLIC_KEY_BYTES as BONSAI_PK_BYTES, S
 const BENCH_CTX_BYTES: &[u8] = b"sig-bench v1";
 const BENCH_CTX: Context<'static> = Context::new(BENCH_CTX_BYTES);
 const BENCH_CTX144: Context144<'static> = Context144::new(BENCH_CTX_BYTES);
+const BENCH_CTX160: Context160<'static> = Context160::new(BENCH_CTX_BYTES);
 const POOL_SIZE: usize = 16;
 
 unsafe extern "C" {
@@ -84,6 +89,7 @@ unsafe extern "C" {
 enum Contender {
     Signet,
     Signet144,
+    Signet160,
     BonsaiRegular,
     BonsaiCustody,
     Mldsa44,
@@ -99,6 +105,7 @@ impl Contender {
         match s {
             "signet" => Self::Signet,
             "signet144" => Self::Signet144,
+            "signet160" => Self::Signet160,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "mldsa44" => Self::Mldsa44,
@@ -115,6 +122,7 @@ impl Contender {
         match self {
             Self::Signet => "signet",
             Self::Signet144 => "signet144",
+            Self::Signet160 => "signet160",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::Mldsa44 => "mldsa44",
@@ -131,15 +139,21 @@ impl Contender {
         match self {
             Self::Signet => (
                 "https://github.com/devonjonte/signet",
-                "0.1.0 (PR #11, blincs-pid5b)",
-                "9c8de5645ba59dd4f6dd89cd6c02b8fa616be6d2",
-                "93d3f359b72d3dee8c2ab158216f848407b659333628689cd25012b371746d20",
+                "0.1.0 (BLINCS-128-0x5B, wip/0x5b-016)",
+                "a7cdd9dd4db1719c72cf22aff0f5e0c45a7670e5",
+                "c2a844c21ab2e15869cb071fdde7f8f37fb32aa2fd769848470473841f8084fa",
             ),
             Self::Signet144 => (
                 "https://github.com/devonjonte/signet",
-                "0.1.0 (PR #9, blincs144-pid59)",
-                "5796aaa595a57f35e51aa9bab0b2148cd5fd2183",
-                "8379cb5994bd76490293196bfcd382f9d751737d9df90ebf1ed0196aeaf0c7ca",
+                "0.1.0 (BLINCS-144-0x5C, blincs144-pid5c)",
+                "cbc1462cf0272dc8d4d07576eabdae0f6e48b5d5",
+                "f1b442bfb61c2ab85c5896ad11fd5a7e36af573d564bbc683093b9234e4511ee",
+            ),
+            Self::Signet160 => (
+                "https://github.com/devonjonte/signet",
+                "0.1.0 (BLINCS-160-0x5D, blincs160-pid5d)",
+                "4df3b1ae3065959576f34e35bc0441e52a5cb50e",
+                "5ed0aee05a2446a2c817a49d97682b11a52da6c98292d673d48523ef6445fbff",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
                 "https://github.com/valargroup/bonsai",
@@ -184,6 +198,7 @@ impl Contender {
         match self {
             Self::Signet => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
             Self::Signet144 => (SIGNET144_ID_LEN, SEED144_LEN, IMPRINT144_LEN),
+            Self::Signet160 => (SIGNET160_ID_LEN, SEED160_LEN, IMPRINT160_LEN),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::Mldsa44 | Self::Mldsa44Vg => unsafe {
                 (
@@ -335,7 +350,7 @@ fn self_test_all() {
         eprintln!("SELF-TEST PASS: signet (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)", pk_b + sig_b);
     }
 
-    // 1b. Signet BLINCS-144-0x59
+    // 1b. Signet BLINCS-144-0x5C
     {
         let (pk_b, sk_b, sig_b) = Contender::Signet144.sizes();
         let state144 = dir.join("signet144.salt");
@@ -351,6 +366,24 @@ fn self_test_all() {
         let bad_sig = Imprint144::try_from(bad_bytes.as_slice()).unwrap();
         assert!(vk.verify(BENCH_CTX144, &msg, &bad_sig).is_err(), "signet144 bad sig rejected");
         eprintln!("SELF-TEST PASS: signet144 (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)", pk_b + sig_b);
+    }
+
+    // 1c. Signet BLINCS-160-0x5D
+    {
+        let (pk_b, sk_b, sig_b) = Contender::Signet160.sizes();
+        let state160 = dir.join("signet160.salt");
+        Randomness160::create(&state160).unwrap();
+        let rng160 = Randomness160::initialize(&state160).unwrap();
+        let sk = Signet160::from_seed(&seed);
+        let vk = SignetId160::from_bytes(sk.id().as_bytes());
+        let sig = sk.imprint(&rng160, BENCH_CTX160, &msg);
+        vk.verify(BENCH_CTX160, &msg, &sig).expect("signet160 verify ok");
+        assert!(vk.verify(BENCH_CTX160, &bad_msg, &sig).is_err(), "signet160 bad msg rejected");
+        let mut bad_bytes = *sig.as_bytes();
+        bad_bytes[0] ^= 1;
+        let bad_sig = Imprint160::try_from(bad_bytes.as_slice()).unwrap();
+        assert!(vk.verify(BENCH_CTX160, &msg, &bad_sig).is_err(), "signet160 bad sig rejected");
+        eprintln!("SELF-TEST PASS: signet160 (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)", pk_b + sig_b);
     }
 
     // 2. ML-DSA-44
@@ -765,6 +798,99 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                                 },
                                 |idx| {
                                     assert!(black_box(vks[*idx].verify(BENCH_CTX144, black_box(&msg), black_box(&sigs[*idx]))).is_ok());
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+            let _ = fs::remove_dir_all(&dir);
+        }
+        Contender::Signet160 => {
+            let dir = env::temp_dir().join(format!("bench-sigs-signet160-{}", process::id()));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).unwrap();
+            let state = dir.join("signet160.salt");
+            Randomness160::create(&state).unwrap();
+            let rng = Randomness160::initialize(&state).unwrap();
+
+            let sks: Vec<Signet160> = seeds.iter().map(Signet160::from_seed).collect();
+            let vks: Vec<SignetId160> = sks.iter().map(|s| SignetId160::from_bytes(s.id().as_bytes())).collect();
+
+            // Warmup
+            for i in 0..4 {
+                let s = sks[i].imprint(&rng, BENCH_CTX160, b"warmup");
+                vks[i].verify(BENCH_CTX160, b"warmup", &s).unwrap();
+            }
+
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(Signet160::from_seed(black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<Imprint160> = sks.iter().map(|sk| sk.imprint(&rng, BENCH_CTX160, &msg)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    vk.verify(BENCH_CTX160, &msg, sig).unwrap();
+                }
+
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let sk = &sks[si % POOL_SIZE];
+                    si += 1;
+                    black_box(sk.imprint(&rng, BENCH_CTX160, black_box(&msg)));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(vks[idx].verify(BENCH_CTX160, black_box(&msg), black_box(&sigs[idx]))).is_ok());
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % POOL_SIZE;
+                                    isi += 1;
+                                },
+                                |idx| {
+                                    black_box(sks[*idx].imprint(&rng, BENCH_CTX160, black_box(&msg)));
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % POOL_SIZE;
+                                    ivi += 1;
+                                },
+                                |idx| {
+                                    assert!(black_box(vks[*idx].verify(BENCH_CTX160, black_box(&msg), black_box(&sigs[*idx]))).is_ok());
                                 },
                             )
                         })
@@ -1815,7 +1941,7 @@ fn main() {
     }
 
     let c = contender.expect(
-        "pass --contender signet|signet144|bonsai_regular|bonsai_custody|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
+        "pass --contender signet|signet144|signet160|bonsai_regular|bonsai_custody|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
     );
     if when_quiet {
         clocks::load::wait_until_quiet().expect("machine did not become quiet");
