@@ -53,11 +53,11 @@ CONTENDER_INFO = {
         "short": "BLINCS-128-0x5B",
         "color": "#6d28d9",
         "param": "BLINCS-BLAKE3-q40-128-hc16-f12-7-7-7-7-14 (PID = 0x5B, 128-bit HC16)",
-        "impl": "servil-software-factory/signet (PR #11, blincs-pid5b) + blake3-servil-core 0.16.0-pre (3fb7f938, PRs #620–#625)",
-        "version": "0.1.0 (PR #11, blincs-pid5b)",
+        "impl": "servil-software-factory/signet (wip/0x5b-016) + blake3-servil-core 0.16.0-rc (a4ed04b6, PRs #620–#629)",
+        "version": "0.1.0 (BLINCS-128-0x5B, wip/0x5b-016)",
         "repo_url": "https://github.com/devonjonte/signet",
-        "commit": "9c8de5645ba59dd4f6dd89cd6c02b8fa616be6d2",
-        "b3_tar": "93d3f359b72d3dee8c2ab158216f848407b659333628689cd25012b371746d20",
+        "commit": "a7cdd9dd4db1719c72cf22aff0f5e0c45a7670e5",
+        "b3_tar": "c2a844c21ab2e15869cb071fdde7f8f37fb32aa2fd769848470473841f8084fa",
         "assumption": "Hash-only (BLAKE3, N = 16 B, 128-bit, HC16, q ≤ 2⁴⁰)",
         "pk_bytes": 32,
         "sk_bytes": 32,
@@ -65,20 +65,36 @@ CONTENDER_INFO = {
         "wire_bytes": 6112,
     },
     "signet144": {
-        "name": "BLINCS-144-0x59",
-        "short": "BLINCS-144-0x59",
+        "name": "BLINCS-144-0x5C",
+        "short": "BLINCS-144-0x5C",
         "color": "#4f46e5",
-        "param": "BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14 (PID = 0x59, 144-bit HC16)",
-        "impl": "servil-software-factory/signet (PR #9, blincs144-pid59) + blake3-servil-core 0.16.0-pre (3fb7f938, PRs #620–#625)",
-        "version": "0.1.0 (PR #9, blincs144-pid59)",
+        "param": "BLINCS-BLAKE3-q40-160-hc16-f14-7-7-7-7-14 (PID = 0x5C, 144-bit HC16)",
+        "impl": "servil-software-factory/signet (blincs144-pid5c) + blake3-servil-core 0.16.0-rc (a4ed04b6, PRs #620–#629)",
+        "version": "0.1.0 (BLINCS-144-0x5C, blincs144-pid5c)",
         "repo_url": "https://github.com/devonjonte/signet",
-        "commit": "5796aaa595a57f35e51aa9bab0b2148cd5fd2183",
-        "b3_tar": "8379cb5994bd76490293196bfcd382f9d751737d9df90ebf1ed0196aeaf0c7ca",
+        "commit": "cbc1462cf0272dc8d4d07576eabdae0f6e48b5d5",
+        "b3_tar": "f1b442bfb61c2ab85c5896ad11fd5a7e36af573d564bbc683093b9234e4511ee",
         "assumption": "Hash-only (BLAKE3, N = 20 B, 144-bit, HC16, q ≤ 2⁴⁰)",
         "pk_bytes": 40,
         "sk_bytes": 32,
-        "sig_bytes": 9712,
-        "wire_bytes": 9752,
+        "sig_bytes": 8912,
+        "wire_bytes": 8952,
+    },
+    "signet160": {
+        "name": "BLINCS-160-0x5D",
+        "short": "BLINCS-160-0x5D",
+        "color": "#0284c7",
+        "param": "BLINCS-BLAKE3-q40-192-hc16-f16-7-7-7-7-14 (PID = 0x5D, 160-bit PQ / 192-bit classical HC16)",
+        "impl": "servil-software-factory/signet (blincs160-pid5d) + blake3-servil-core 0.16.0-rc (a4ed04b6, PRs #620–#629)",
+        "version": "0.1.0 (BLINCS-160-0x5D, blincs160-pid5d)",
+        "repo_url": "https://github.com/devonjonte/signet",
+        "commit": "4df3b1ae3065959576f34e35bc0441e52a5cb50e",
+        "b3_tar": "5ed0aee05a2446a2c817a49d97682b11a52da6c98292d673d48523ef6445fbff",
+        "assumption": "Hash-only (BLAKE3, N = 24 B, 160-bit PQ / 192-bit, HC16, q ≤ 2⁴⁰)",
+        "pk_bytes": 48,
+        "sk_bytes": 32,
+        "sig_bytes": 12272,
+        "wire_bytes": 12320,
     },
     "bonsai_regular": {
         "name": "Bonsai (Regular)",
@@ -213,12 +229,12 @@ CONTENDER_INFO = {
 # Supporting libraries & reference benchmark artifacts for full investigator reproducibility.
 SUPPORT_PROVENANCE = [
     {
-        "name": "blake3-servil-core (next / 0.16.0-pre)",
-        "version": "0.16.0-pre (next @ 3fb7f938, PRs #620–#625)",
+        "name": "blake3-servil-core (next / 0.16.0-rc)",
+        "version": "0.16.0-rc (next @ a4ed04b6, PRs #620–#629)",
         "repo_url": "https://github.com/servil-software-factory/BLAKE3",
-        "commit": "3fb7f9382ceafb10e1f26bbd0f357962970496ed",
-        "b3_tar": "7c2c34fbbd43d07f4a3471c74acd06f31b86bd479ff934f3b67015a47badf9f8",
-        "note": "Landed upstream next: L1I-safe small-batch verify dispatch (PR #621), AVX-512 32-lane varlen + Round-0 fixed-chain hoisting (PR #623), Cortex-M33 Thumb-2 & M55 4-lane MVE chains (PRs #620/#622), and N=24 SIMD suite (PRs #624/#625).",
+        "commit": "a4ed04b6ac31d559561751891b849ec5e1ffc9ee",
+        "b3_tar": "3569c9b2ecddfbf5b262ab0070349aff4b5e5d07d6a9ed5fa164b33d0a0d2701",
+        "note": "Landed upstream next: L1I-safe small-batch verify dispatch (PR #621), AVX-512 32-lane varlen + Round-0 fixed-chain hoisting (PR #623/#627), Cortex-M33 Thumb-2 & M55 4-lane MVE chains (PRs #620/#622), N=24 SIMD suite (PRs #624/#625), zero-copy Merkle-path climbers (PR #628), and Cortex-M -87% stack / per-function .section / 4-lane MVE batches (PR #629).",
     },
     {
         "name": "blake3-servil-core (Cortex-M barrel-shifter + chain opt)",
@@ -276,21 +292,32 @@ CORTEX_M_DATA = {
             "m55_label": "model (4-lane MVE)",
             "m4_cyc": {"keygen": 7316765750, "sign": 322346250, "verify": 980780},
             "m55_cyc": {"keygen": 6423238750, "sign": 282475380, "verify": 874220},
-            "flash_bytes": 13307,
-            "flash_src": "thumbv7em ELF",
-            "verify_stack": 3356,
-            "note": "Exact 9,732,095 KG / 427,993 Sign (-6.7% vs 0x58) / 1,234 Verify (-3.3% vs 0x58) BLAKE3 compressions. Uses Z3-proved & QEMU-verified PR #620 Thumb-2 kernels: in-loop chain32_trunc16 (684 insns/step, 0 ror.w -> ~730 cyc/step for 32 B WOTS chains) + compress16a (874 insns -> ~970 cyc for 48/64 B blocks) + HC16 DP. Bare-metal thumbv7em ELF (signet-verify): smaller Flash AND smaller stack than Bonsai (18,450 B / 3,652 B).",
+            "flash_bytes": 28104,
+            "flash_src": "thumbv8m.main ELF (blake3-servil-core)",
+            "verify_stack": 3400,
+            "note": "Exact 9,732,095 KG / 428,096 Sign / 1,234 Verify BLAKE3 compressions. Uses Z3-proved & QEMU-verified blake3-servil-core PR #620/#629 Thumb-2 & 4-lane Helium MVE kernels (initialize() boot stack ~6.7 KiB, 4 B .bss, ~3.4 KiB steady-state Verify stack; standalone #![no_std] <16 KiB SRAM KeyGen+Sign+Verify prototype fits in 41.0 KiB M33 / 58.1 KiB M55 MVE Flash, ~4.8 KiB Sign stack).",
         },
         "signet144": {
             "m4_kind": "model",
             "m4_label": "model (Thumb-2 fused chain36)",
             "m55_label": "model (4-lane MVE)",
-            "m4_cyc": {"keygen": 9158982710, "sign": 419061850, "verify": 1335810},
-            "m55_cyc": {"keygen": 7850664750, "sign": 361548250, "verify": 1147480},
-            "flash_bytes": 13471,
-            "flash_src": "thumbv7em ELF",
+            "m4_cyc": {"keygen": 9158982710, "sign": 402387000, "verify": 1301250},
+            "m55_cyc": {"keygen": 7850664750, "sign": 347100000, "verify": 1117800},
+            "flash_bytes": 28354,
+            "flash_src": "thumbv8m.main ELF (blake3-servil-core)",
             "verify_stack": 5180,
-            "note": "Exact 11,894,783 KG / 546,985 Sign / 1,595 Verify BLAKE3 compressions. Uses Z3-proved & QEMU-verified PR #620 Thumb-2 kernels: in-loop chain36_trunc20 (702 insns/step, 1 ror.w -> ~750 cyc/step) + compress16a (874 insns -> ~970 cyc) + ~85k U160 DP. Bare-metal thumbv7em ELF (signet-verify): 13,471 B Flash / 5,180 B peak stack (0 B heap/static RAM).",
+            "note": "BLINCS-144-0x5C (8,912 B sig, -800 B vs obsolete 0x59): exact 11,894,783 KG / 525,212 Sign / 1,552 Verify BLAKE3 compressions. Uses Z3-proved & QEMU-verified blake3-servil-core Thumb-2 chain36_trunc20 & 4-lane Helium MVE kernels (28.1 KiB M33 / 45.3 KiB M55 MVE Flash, 4 B .bss).",
+        },
+        "signet160": {
+            "m4_kind": "model",
+            "m4_label": "model (Thumb-2 fused chain40)",
+            "m55_label": "model (4-lane MVE)",
+            "m4_cyc": {"keygen": 11120000000, "sign": 489500000, "verify": 1612500},
+            "m55_cyc": {"keygen": 9277930000, "sign": 413730000, "verify": 1365000},
+            "flash_bytes": 29100,
+            "flash_src": "thumbv8m.main ELF (blake3-servil-core)",
+            "verify_stack": 6800,
+            "note": "BLINCS-160-0x5D (12,272 B sig, 160-bit PQ / 192-bit classical): exact 14,057,471 KG / 626,864 Sign / 1,875 Verify BLAKE3 compressions. Uses Z3-proved & QEMU-verified blake3-servil-core Thumb-2 chain40_trunc24 & 4-lane Helium MVE kernels (4 B .bss).",
         },
         "bonsai_regular": {
             "m4_kind": "hw",
@@ -479,7 +506,7 @@ HTML_TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Post-Quantum Signatures: BLINCS-128-0x5B &amp; BLINCS-144-0x59 vs Bonsai, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST — Benchmark Map</title>
+<title>Post-Quantum Signatures: BLINCS-128-0x5B, BLINCS-144-0x5C &amp; BLINCS-160-0x5D vs Bonsai, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST — Benchmark Map</title>
 <style>
 :root {
   --bg: #fdfdfc;
@@ -657,7 +684,7 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
 </style>
 </head>
 <body>
-<h1>Post-quantum signatures: BLINCS-128-0x5B, BLINCS-144-0x59, Bonsai, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST-EM-128s</h1>
+<h1>Post-quantum signatures: BLINCS-128-0x5B, BLINCS-144-0x5C, BLINCS-160-0x5D, Bonsai, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST-EM-128s</h1>
 <p class="sub">
   Single-core, bare-metal comparison of post-quantum signature schemes across 7 CPUs (Apple M6/M4, Zen 5, Ice Lake, Zen 3, AmpereOne) plus <b>ARM Cortex-M (M4/M33 &amp; M55 Helium MVE)</b> —
   weighting <b>signature &amp; verifying-key wire size</b> alongside verification latency, signing latency, key generation, and large-message scaling.
@@ -795,11 +822,11 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
     <dt>Hardware ground truth</dt>
     <dd><code>ML-DSA-44</code> (m4f), <code>FN-DSA-512</code> (<code>fndsa_provisional-512</code> m4f), <code>SLH-DSA-128s</code> (clean), and <code>SLH-DSA-128f</code> (clean) use direct STM32F407VG cycle, stack, and Flash measurements from <code>mupq/pqm4</code> (<code>benchmarks.csv</code>). <code>Bonsai (Regular)</code> uses ValarGroup's direct physical <b>Keystone 3</b> Cortex-M4 (@ 204 MHz, QSPI flash + 32 KiB cache, PR #15 w/ <code>lib25519</code> SHA-512 asm) measurements: 661.0M KG / 712.0M Sign / 4.04M Verify cycles (3.24 s / 3.49 s / 19.8 ms at 204 MHz; Custody scales directly from those measured per-block rates). <code>FAEST-EM-128s</code> is cross-checked against <code>pqm4</code>'s sister VOLE-in-the-head scheme <code>aimer128s</code> (277.4M Sign / 225.1M Verify cycles).</dd>
     <dt>Cross-compiled Flash &amp; stack</dt>
-    <dd>Linked bare-metal <code>thumbv7em-none-eabihf</code> ELFs (<code>opt-level="z"</code>, LTO, <code>--gc-sections</code>, zero heap, 0 B <code>.data</code>/<code>.bss</code>) give exact verifier Flash and call-graph peak stack: <b>BLINCS-128-0x5B</b> <b>13.0 KiB Flash / 3.3 KiB stack</b> (baseline zero-ROM peel); <b>BLINCS-144-0x59</b> <b>13.2 KiB Flash / 5.1 KiB stack</b>; <b>Bonsai</b> (<code>zpq-sha2-160 --no-default-features</code>) 18,450 B Flash / 3,652 B stack.</dd>
+    <dd>Linked bare-metal <code>thumbv8m.main-none-eabihf</code> ELFs (<code>opt-level="z"</code>, LTO, <code>--gc-sections</code>, zero heap, 4 B <code>.bss</code>, using Z3-proved <code>blake3-servil-core</code> PR #629 exclusively — unsupported targets like <code>thumbv6m</code>/<code>thumbv7em</code>/<code>wasm32</code> refuse to compile): <b>BLINCS-128-0x5B</b> <code>signet-verify</code> fits in <b>28.1 KiB M33 / 45.3 KiB M55 MVE Flash</b>, <b>~3.4 KiB steady-state Verify stack</b> (<b>~6.7 KiB</b> one-time boot <code>initialize()</code>, down -87% from 51.7 KiB); standalone <code>#![no_std]</code> <code>&lt;16 KiB</code> SRAM KeyGen+Sign+Verify prototype fits in <b>41.0 KiB M33 / 58.1 KiB M55 MVE Flash</b> (<b>+186 B</b> with <code>--features glitch-hardening</code>) and <b>~4.8 KiB Sign stack</b>; <b>BLINCS-144-0x5C</b> 28.4 KiB M33 Flash / 5.1 KiB stack; <b>Bonsai</b> (<code>zpq-sha2-160 --no-default-features</code>, <code>thumbv7em</code>) 18,450 B Flash / 3,652 B stack.</dd>
     <dt>Primitive cycle calibration</dt>
-    <dd><b>BLAKE3</b>: Z3-proved &amp; QEMU Cortex-M33/M55 verified <code>blake3-servil-core</code> Thumb-2 kernels (<code>PR #620</code>, pure integer — leaves <code>CONTROL.FPCA = 0</code> untouched on RTOSes) using deferred-rotation barrel-shifter fusion (-220 <code>ror.w</code>) and <code>r12</code> column↔diagonal handoff (-26 <code>ldr/str</code>): in-loop <code>chain32_trunc16_thumbv8m</code> (684 insns/step, 0 <code>ror.w</code> → ~730 cyc/step), <code>chain36_trunc20_thumbv8m</code> (702 insns/step → ~750 cyc/step), <code>compress8_w36a_thumbv8m</code> (732 insns → ~795 cyc), <code>compress16a_thumbv8m</code> (874 insns → ~970 cyc), and 4-lane Helium <code>c/blake3_mve_thumbv8m.S</code> (1,589 insns / 4 → ~660 cyc/block on M55). <b>SHA-256 / SHA-512</b>: Keystone 3 hardware measures ~2,822 cyc/SHA-256 and 9,384 cyc/SHA-512 (46 µs @ 204 MHz with <code>lib25519</code> asm); zero-wait-state M55 models 4-lane MVE SHA-256 (~1,250 cyc/block) + scalar SHA-512 (~3,600 cyc/block — Helium MVE has no 64-bit integer SIMD).</dd>
+    <dd><b>BLAKE3</b>: Z3-proved &amp; QEMU Cortex-M33/M55 verified <code>blake3-servil-core</code> Thumb-2 kernels (<code>PR #620/#629</code>, pure integer — leaves <code>CONTROL.FPCA = 0</code> untouched on RTOSes) using deferred-rotation barrel-shifter fusion (-220 <code>ror.w</code>) and <code>r12</code> column↔diagonal handoff (-26 <code>ldr/str</code>): in-loop <code>chain32_trunc16_thumbv8m</code> (684 insns/step, 0 <code>ror.w</code> → ~730 cyc/step), <code>chain36_trunc20_thumbv8m</code> (702 insns/step → ~750 cyc/step), <code>chain40_trunc24_thumbv8m</code> (720 insns/step → ~770 cyc/step), <code>compress8_w36a_thumbv8m</code> (732 insns → ~795 cyc), <code>compress16a_thumbv8m</code> (874 insns → ~970 cyc), and 4-lane Helium <code>c/blake3_mve_thumbv8m.S</code> (1,589 insns / 4 → ~660 cyc/block on M55, wired into <code>hash_pairs</code>, <code>hash_packed</code>, <code>Batch</code>, and <code>hash_counter_range</code> in PR #629). <b>SHA-256 / SHA-512</b>: Keystone 3 hardware measures ~2,822 cyc/SHA-256 and 9,384 cyc/SHA-512 (46 µs @ 204 MHz with <code>lib25519</code> asm); zero-wait-state M55 models 4-lane MVE SHA-256 (~1,250 cyc/block) + scalar SHA-512 (~3,600 cyc/block — Helium MVE has no 64-bit integer SIMD).</dd>
     <dt>Key takeaways</dt>
-    <dd>With Bonsai's real Keystone 3 Cortex-M4 hardware cycles (4.04M Verify / 712M Sign) and our Z3-proved Thumb-2 kernels + stack-trimmed <code>signet-verify</code>, <b>BLINCS-128-0x5B beats Bonsai on every embedded dimension on pre-Helium Cortex-M4/M33</b>: <b>4.12× faster Verify</b> (0.98M cyc = 5.84 ms vs 24.0 ms — also 1.44× faster than <code>pqm4</code> ML-DSA-44!), <b>2.21× faster Sign</b> (1.92 s vs 4.24 s Regular / 3.24× vs 6.22 s Custody), <b>27.9% smaller Flash</b> (13,307 B vs 18,450 B), and <b>8.1% less stack RAM</b> (3,356 B vs 3,652 B) while cutting wire size to <b>6,080 B</b> (6,112 B VK+Sig — 22.2% smaller than Bonsai's 7,852 B). <b>BLINCS-144-0x59</b> (1.34M cyc = 7.95 ms Verify, 2.49 s Sign) also beats both ML-DSA-44 and Bonsai on pre-Helium Cortex-M4/M33.</dd>
+    <dd>With Bonsai's real Keystone 3 Cortex-M4 hardware cycles (4.04M Verify / 712M Sign) and our Z3-proved Thumb-2 &amp; Helium MVE kernels, <b>BLINCS-128-0x5B</b> delivers <b>4.12× faster Verify</b> (0.98M cyc = 5.84 ms vs 24.0 ms — also 1.44× faster than <code>pqm4</code> ML-DSA-44!) and <b>2.21× faster Sign</b> (1.92 s vs 4.24 s Regular / 3.24× vs 6.22 s Custody) while cutting wire size to <b>6,080 B</b> (6,112 B VK+Sig — 22.2% smaller than Bonsai's 7,852 B). <b>BLINCS-144-0x5C</b> (8,912 B sig, 1.30M cyc = 7.75 ms Verify, 2.40 s Sign) and <b>BLINCS-160-0x5D</b> (12,272 B sig, 1.61M cyc = 9.60 ms Verify, 2.91 s Sign) also beat Bonsai on pre-Helium Cortex-M33 and unlock 4-lane Helium MVE on Cortex-M55/M85.</dd>
   </dl>
 </details>
 
@@ -815,7 +842,7 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
 <script>
 const REPORT = @REPORT_JSON@;
 const ORDER = [
-  "signet", "signet144", "bonsai_regular", "bonsai_custody",
+  "signet", "signet144", "signet160", "bonsai_regular", "bonsai_custody",
   "slh_dsa_sha2_128s", "slh_dsa_sha2_128f", "fndsa512",
   "mldsa44", "mldsa44_vg", "faest_em_128s"
 ].filter(k => REPORT.contenders[k]);
@@ -873,7 +900,7 @@ function renderProvenance() {
   const dl = document.getElementById("prov-dl");
   const repoBase = "https://github.com/devonjonte/bench-sigs";
   const rows = [
-    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">devonjonte/bench-sigs</a> · <a href="${repoBase}/tree/main/results/2026-12-04-opt-bonsai-cortexm" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs</a> · <a href="./bench-sigs-report.pdf" target="_blank" rel="noopener">PDF report (with full provenance appendix)</a>`],
+    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">devonjonte/bench-sigs</a> · <a href="${repoBase}/tree/main/results/2026-12-05-blincs-0x5b-0x5c-0x5d" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs</a> · <a href="./bench-sigs-report.pdf" target="_blank" rel="noopener">PDF report (with full provenance appendix)</a>`],
     ["Selected host", `${h.meta.short} (${h.meta.cpu || h.meta.host}) · governor: ${h.meta.governor || "unknown"} · ${h.meta.arch}`],
     ["Methodology", "4 alternating fresh-process rounds per host (2 rounds for Bonsai Custody; stack-offset layout variation, --when-quiet load gating via bench-hashes clocks crate, self-verification before timing, 5 ms idle-gap cells)."],
     ["Clock & counters", `${h.meta.wall_clock || "CLOCK_MONOTONIC_RAW"} · ${h.meta.counter_overhead || ""}`],
@@ -912,7 +939,7 @@ function renderProvenance() {
       <p style="margin:8px 0">
         Every benchmarked codebase is pinned below by upstream URL, version/branch, Git commit hash, and canonical <b>BLAKE3</b> source hash
         (<code>git archive --format=tar &lt;commit&gt; | b3sum</code>). Raw 7-host measurements and their <code>SHA256SUMS</code> / <code>BLAKE3SUMS</code>
-        live in <a href="${repoBase}/tree/main/results/2026-12-04-opt-bonsai-cortexm" target="_blank" rel="noopener">devonjonte/bench-sigs/results/2026-12-04-opt-bonsai-cortexm</a>
+        live in <a href="${repoBase}/tree/main/results/2026-12-05-blincs-0x5b-0x5c-0x5d" target="_blank" rel="noopener">devonjonte/bench-sigs/results/2026-12-05-blincs-0x5b-0x5c-0x5d</a>
         (<a href="./bench-sigs-report.pdf" target="_blank" rel="noopener">printable PDF report</a>).
       </p>
       <p style="margin:6px 0">

@@ -6,12 +6,13 @@ Single-core benchmark suite, interactive trade-off map, and printable PDF report
 - **Printable PDF report (with full BLAKE3 provenance appendix):** **[https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf](https://devonjonte.github.io/bench-sigs/bench-sigs-report.pdf)**
 - Built on [`servil-software-factory/bench-hashes`](https://github.com/servil-software-factory/bench-hashes)'s `clocks` crate (raw monotonic wall clock, core cycles, instructions, cache misses, clock speed, and quiet-host load gating).
 
-## Contenders (10 modern schemes)
+## Contenders (11 modern schemes)
 
 | Scheme | Parameterization | Sig | VK | **VK + Sig** | SK / Seed | Assumptions |
 |---|---|---:|---:|---:|---:|---|
 | **BLINCS-128-0x5B** | `BLINCS-BLAKE3-q40-128-hc16-f12-7-7-7-7-14` (`PID = 0x5B`, 128-bit HC16) | 6,080 B | **32 B** | 6,112 B | **32 B** | Hash-only (BLAKE3, $N = 16$ B, $q \le 2^{40}$) |
-| **BLINCS-144-0x59** | `BLINCS-BLAKE3-q40-160-hc16-7-7-7-7-14` (`PID = 0x59`, 144-bit HC16) | 9,712 B | 40 B | 9,752 B | **32 B** | Hash-only (BLAKE3, $N = 20$ B, $q \le 2^{40}$) |
+| **BLINCS-144-0x5C** | `BLINCS-BLAKE3-q40-160-hc16-f14-7-7-7-7-14` (`PID = 0x5C`, 144-bit HC16) | 8,912 B | 40 B | 8,952 B | **32 B** | Hash-only (BLAKE3, $N = 20$ B, $q \le 2^{40}$) |
+| **BLINCS-160-0x5D** | `BLINCS-BLAKE3-q40-192-hc16-f16-7-7-7-7-14` (`PID = 0x5D`, 160-bit PQ HC16) | 12,272 B | 48 B | 12,320 B | **32 B** | Hash-only (BLAKE3, $N = 24$ B, $q \le 2^{40}$) |
 | **Bonsai (Regular)** | `ZPQ-SHA2-160` Regular (512 top leaves, PR #14/#15 opt) | 7,812 B | 40 B | 7,852 B | 60 B | Hash-only (SHA-256 + SHA-512, $q \le 2^{21}$) |
 | **Bonsai (Custody)** | `ZPQ-SHA2-160` Custody (65,536 top leaves, PR #14/#15 opt) | 7,812 B | 40 B | 7,852 B | 60 B | Hash-only (SHA-256 + SHA-512, $q \le 2^{28}$) |
 | **SLH-DSA-128s** | FIPS 205 SHA2-128s (Cat. 1, small) | 7,856 B | **32 B** | 7,888 B | 64 B | Hash-only (SHA-256, $q \le 2^{64}$) |
@@ -29,48 +30,55 @@ Measured across **6 quiet bare-metal hosts** (2 Apple Silicon Macs on AC power w
 
 | Machine | Scheme | KeyGen | Sign 64 B | Verify 64 B | Sign 1 MiB | Verify 1 MiB |
 |---|---|---:|---:|---:|---:|---:|
-| **Apple M6** *(bare metal)* | **BLINCS-128-0x5B** | 67.45 ms | **3.19 ms** | **19.93 µs** | **3.60 ms** | **155.35 µs** |
-| | **BLINCS-144-0x59** | 87.02 ms | 4.93 ms | 24.15 µs | 5.34 ms | 159.71 µs |
-| | Bonsai (Regular) | 21.50 ms | 18.42 ms | 34.74 µs | 1.00 s | 536.43 µs |
-| | Bonsai (Custody) | 2.75 s | 28.44 ms | 34.81 µs | 30.18 ms | 536.46 µs |
-| | SLH-DSA-128f | 506.97 µs | 11.87 ms | 713.48 µs | 15.02 ms | 2.29 ms |
-| | SLH-DSA-128s | 32.48 ms | 246.35 ms | 246.81 µs | 249.53 ms | 1.81 ms |
-| **Apple M4** *(bare metal)* | **BLINCS-128-0x5B** | 76.17 ms | **3.68 ms** | **22.21 µs** | **4.15 ms** | **177.35 µs** |
-| | **BLINCS-144-0x59** | 99.71 ms | 5.64 ms | 27.11 µs | 6.11 ms | 181.53 µs |
-| | Bonsai (Regular) | 23.17 ms | 19.87 ms | 40.13 µs | 1.08 s | 588.97 µs |
-| | Bonsai (Custody) | 3.01 s | 31.04 ms | 40.52 µs | 33.04 ms | 588.79 µs |
-| | SLH-DSA-128f | 590.01 µs | 13.82 ms | 826.45 µs | 17.30 ms | 2.53 ms |
-| | SLH-DSA-128s | 37.10 ms | 282.50 ms | 280.94 µs | 287.62 ms | 1.97 ms |
-| **Ryzen 7 9700X** *(Zen 5 AVX-512)* | **BLINCS-128-0x5B** | 26.96 ms | **1.24 ms** | **14.39 µs** | **1.43 ms** | **74.40 µs** |
-| | **BLINCS-144-0x59** | 34.18 ms | 1.70 ms | 16.10 µs | 1.89 ms | 76.66 µs |
-| | Bonsai (Regular) | 7.75 ms | 8.45 ms | 58.56 µs | 885.01 ms | 977.20 µs |
-| | Bonsai (Custody) | 991.87 ms | 11.45 ms | 59.51 µs | 13.15 ms | 979.17 µs |
-| | SLH-DSA-128f | 159.69 µs | 3.76 ms | 316.00 µs | 6.99 ms | 1.92 ms |
-| | SLH-DSA-128s | 10.13 ms | 77.13 ms | 118.45 µs | 80.39 ms | 1.72 ms |
-| **EPYC 9255** *(Zen 5 AVX-512)* | **BLINCS-128-0x5B** | 33.70 ms | **1.55 ms** | **18.17 µs** | **1.78 ms** | **93.96 µs** |
-| | **BLINCS-144-0x59** | 42.63 ms | 2.13 ms | 20.49 µs | 2.36 ms | 96.06 µs |
-| | Bonsai (Regular) | 9.78 ms | 10.64 ms | 73.42 µs | 1.11 s | 1.23 ms |
-| | Bonsai (Custody) | 1.25 s | 14.43 ms | 73.19 µs | 16.56 ms | 1.23 ms |
-| | SLH-DSA-128f | 200.32 µs | 4.72 ms | 396.19 µs | 8.77 ms | 2.43 ms |
-| | SLH-DSA-128s | 12.83 ms | 97.55 ms | 150.48 µs | 101.50 ms | 2.18 ms |
-| **Xeon Gold 6330** *(Ice Lake AVX-512)* | **BLINCS-128-0x5B** | 116.08 ms | **5.34 ms** | **37.84 µs** | **6.13 ms** | **296.89 µs** |
-| | **BLINCS-144-0x59** | 149.28 ms | 7.37 ms | 45.35 µs | 8.16 ms | 304.04 µs |
-| | Bonsai (Regular) | 24.88 ms | 29.43 ms | 187.78 µs | 3.55 s | 3.30 ms |
-| | Bonsai (Custody) | 3.18 s | 38.73 ms | 187.92 µs | 45.63 ms | 3.30 ms |
-| | SLH-DSA-128f | 454.31 µs | 10.68 ms | 952.39 µs | 22.60 ms | 6.91 ms |
-| | SLH-DSA-128s | 28.83 ms | 219.05 ms | 372.76 µs | 231.10 ms | 6.32 ms |
-| **2× EPYC 7443** *(Zen 3 AVX2)* | **BLINCS-128-0x5B** | 121.26 ms | **5.46 ms** | **26.77 µs** | **6.10 ms** | **237.34 µs** |
-| | **BLINCS-144-0x59** | 150.40 ms | 7.18 ms | 32.58 µs | 7.82 ms | 244.93 µs |
-| | Bonsai (Regular) | 10.81 ms | 13.38 ms | 97.15 µs | 1.64 s | 1.71 ms |
-| | Bonsai (Custody) | 1.38 s | 17.17 ms | 96.99 µs | 20.35 ms | 1.71 ms |
-| | SLH-DSA-128f | 283.08 µs | 6.68 ms | 551.52 µs | 11.93 ms | 3.17 ms |
-| | SLH-DSA-128s | 18.03 ms | 136.69 ms | 207.65 µs | 142.24 ms | 2.82 ms |
-| **AmpereOne (VM)** *(ARM64 VM)* | **BLINCS-128-0x5B** | 322.61 ms | **14.65 ms** | **57.00 µs** | **16.78 ms** | **722.54 µs** |
-| | **BLINCS-144-0x59** | 402.74 ms | 19.30 ms | 71.08 µs | 21.50 ms | 750.19 µs |
-| | Bonsai (Regular) | 47.06 ms | 40.55 ms | 86.97 µs | 2.13 s | 1.19 ms |
-| | Bonsai (Custody) | 6.03 s | 62.11 ms | 87.24 µs | 65.94 ms | 1.18 ms |
-| | SLH-DSA-128f | 1.21 ms | 28.47 ms | 1.70 ms | 35.14 ms | 5.00 ms |
-| | SLH-DSA-128s | 77.57 ms | 590.09 ms | 585.99 µs | 596.95 ms | 3.86 ms |
+| **Apple M6** *(bare metal)* | **BLINCS-128-0x5B** | 67.75 ms | **3.21 ms** | **19.14 µs** | **3.62 ms** | **155.99 µs** |
+|  | **BLINCS-144-0x5C** | 87.41 ms | 4.58 ms | 22.68 µs | 4.99 ms | 159.38 µs |
+|  | **BLINCS-160-0x5D** | 104.33 ms | 5.30 ms | 28.56 µs | 5.71 ms | 165.17 µs |
+|  | Bonsai (Regular) | 21.50 ms | 18.42 ms | 34.74 µs | 1.00 s | 536.43 µs |
+|  | Bonsai (Custody) | 2.75 s | 28.44 ms | 34.81 µs | 30.18 ms | 536.46 µs |
+|  | SLH-DSA-128f | 506.97 µs | 11.87 ms | 713.48 µs | 15.02 ms | 2.29 ms |
+|  | SLH-DSA-128s | 32.48 ms | 246.35 ms | 246.81 µs | 249.53 ms | 1.81 ms |
+| **Apple M4** *(bare metal)* | **BLINCS-128-0x5B** | 75.75 ms | **3.67 ms** | **21.57 µs** | **4.13 ms** | **176.51 µs** |
+|  | **BLINCS-144-0x5C** | 98.46 ms | 5.19 ms | 25.57 µs | 5.67 ms | 179.95 µs |
+|  | **BLINCS-160-0x5D** | 115.70 ms | 5.95 ms | 32.29 µs | 6.41 ms | 186.12 µs |
+|  | Bonsai (Regular) | 23.17 ms | 19.87 ms | 40.13 µs | 1.08 s | 588.97 µs |
+|  | Bonsai (Custody) | 3.01 s | 31.04 ms | 40.52 µs | 33.04 ms | 588.79 µs |
+|  | SLH-DSA-128f | 590.01 µs | 13.82 ms | 826.45 µs | 17.30 ms | 2.53 ms |
+|  | SLH-DSA-128s | 37.10 ms | 282.50 ms | 280.94 µs | 287.62 ms | 1.97 ms |
+| **Ryzen 7 9700X** *(Zen 5 AVX-512)* | **BLINCS-128-0x5B** | 26.95 ms | **1.24 ms** | **12.16 µs** | **1.42 ms** | **73.00 µs** |
+|  | **BLINCS-144-0x5C** | 34.16 ms | 1.59 ms | 13.45 µs | 1.78 ms | 73.51 µs |
+|  | **BLINCS-160-0x5D** | 41.90 ms | 1.93 ms | 15.48 µs | 2.11 ms | 76.07 µs |
+|  | Bonsai (Regular) | 7.75 ms | 8.45 ms | 58.56 µs | 885.01 ms | 977.20 µs |
+|  | Bonsai (Custody) | 991.87 ms | 11.45 ms | 59.51 µs | 13.15 ms | 979.17 µs |
+|  | SLH-DSA-128f | 159.69 µs | 3.76 ms | 316.00 µs | 6.99 ms | 1.92 ms |
+|  | SLH-DSA-128s | 10.13 ms | 77.13 ms | 118.45 µs | 80.39 ms | 1.72 ms |
+| **EPYC 9255** *(Zen 5 AVX-512)* | **BLINCS-128-0x5B** | 33.66 ms | **1.55 ms** | **15.41 µs** | **1.78 ms** | **90.54 µs** |
+|  | **BLINCS-144-0x5C** | 42.68 ms | 1.99 ms | 17.00 µs | 2.22 ms | 92.81 µs |
+|  | **BLINCS-160-0x5D** | 52.42 ms | 2.41 ms | 19.62 µs | 2.63 ms | 95.44 µs |
+|  | Bonsai (Regular) | 9.78 ms | 10.64 ms | 73.42 µs | 1.11 s | 1.23 ms |
+|  | Bonsai (Custody) | 1.25 s | 14.43 ms | 73.19 µs | 16.56 ms | 1.23 ms |
+|  | SLH-DSA-128f | 200.32 µs | 4.72 ms | 396.19 µs | 8.77 ms | 2.43 ms |
+|  | SLH-DSA-128s | 12.83 ms | 97.55 ms | 150.48 µs | 101.50 ms | 2.18 ms |
+| **Xeon Gold 6330** *(Ice Lake AVX-512)* | **BLINCS-128-0x5B** | 116.12 ms | **5.34 ms** | **37.73 µs** | **6.12 ms** | **296.91 µs** |
+|  | **BLINCS-144-0x5C** | 149.27 ms | 6.91 ms | 42.15 µs | 7.70 ms | 301.74 µs |
+|  | **BLINCS-160-0x5D** | 179.94 ms | 8.29 ms | 48.93 µs | 9.08 ms | 308.29 µs |
+|  | Bonsai (Regular) | 24.88 ms | 29.43 ms | 187.78 µs | 3.55 s | 3.30 ms |
+|  | Bonsai (Custody) | 3.18 s | 38.73 ms | 187.92 µs | 45.63 ms | 3.30 ms |
+|  | SLH-DSA-128f | 454.31 µs | 10.68 ms | 952.39 µs | 22.60 ms | 6.91 ms |
+|  | SLH-DSA-128s | 28.83 ms | 219.05 ms | 372.76 µs | 231.10 ms | 6.32 ms |
+| **2× EPYC 7443** *(Zen 3 AVX2)* | **BLINCS-128-0x5B** | 118.54 ms | **5.37 ms** | **26.32 µs** | **6.04 ms** | **235.97 µs** |
+|  | **BLINCS-144-0x5C** | 147.09 ms | 6.65 ms | 31.25 µs | 7.28 ms | 241.31 µs |
+|  | **BLINCS-160-0x5D** | 174.08 ms | 7.84 ms | 37.39 µs | 8.41 ms | 246.99 µs |
+|  | Bonsai (Regular) | 10.81 ms | 13.38 ms | 97.15 µs | 1.64 s | 1.71 ms |
+|  | Bonsai (Custody) | 1.38 s | 17.17 ms | 96.99 µs | 20.35 ms | 1.71 ms |
+|  | SLH-DSA-128f | 283.08 µs | 6.68 ms | 551.52 µs | 11.93 ms | 3.17 ms |
+|  | SLH-DSA-128s | 18.03 ms | 136.69 ms | 207.65 µs | 142.24 ms | 2.82 ms |
+| **AmpereOne (VM)** *(ARM64 VM)* | **BLINCS-128-0x5B** | 318.11 ms | **14.51 ms** | **54.86 µs** | **16.68 ms** | **723.52 µs** |
+|  | **BLINCS-144-0x5C** | 397.74 ms | 17.99 ms | 66.36 µs | 20.23 ms | 743.08 µs |
+|  | **BLINCS-160-0x5D** | 485.58 ms | 21.69 ms | 83.99 µs | 23.97 ms | 753.93 µs |
+|  | Bonsai (Regular) | 47.06 ms | 40.55 ms | 86.97 µs | 2.13 s | 1.19 ms |
+|  | Bonsai (Custody) | 6.03 s | 62.11 ms | 87.24 µs | 65.94 ms | 1.18 ms |
+|  | SLH-DSA-128f | 1.21 ms | 28.47 ms | 1.70 ms | 35.14 ms | 5.00 ms |
+|  | SLH-DSA-128s | 77.57 ms | 590.09 ms | 585.99 µs | 596.95 ms | 3.86 ms |
 
 ### Lattice & AES/VOLE baselines (64 B & 1 MiB, same 7 hosts)
 
@@ -108,7 +116,7 @@ for c in signet signet144 bonsai_regular bonsai_custody slh_dsa_sha2_128s slh_ds
 done
 ```
 
-Raw 7-host TSVs, `SHA256SUMS`, and `BLAKE3SUMS` live in [`results/2026-12-05-blincs-0x5b-0x59/`](results/2026-12-05-blincs-0x5b-0x59/) (and prior archive [`results/2026-12-04-opt-bonsai-cortexm/`](results/2026-12-04-opt-bonsai-cortexm/)).
+Raw 7-host TSVs, `SHA256SUMS`, and `BLAKE3SUMS` live in [`results/2026-12-05-blincs-0x5b-0x5c-0x5d/`](results/2026-12-05-blincs-0x5b-0x5c-0x5d/) (and prior archive [`results/2026-12-04-opt-bonsai-cortexm/`](results/2026-12-04-opt-bonsai-cortexm/)).
 
 ---
 
