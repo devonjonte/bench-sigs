@@ -1,4 +1,4 @@
-//! Head-to-head single-core benchmark: Signet BLINCS-128-0x58 & BLINCS-144-0x59 vs Bonsai (Regular & Custody) vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
+//! Head-to-head single-core benchmark: Signet BLINCS-128-0x5B & BLINCS-144-0x59 vs Bonsai (Regular & Custody) vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
 //! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
 
 use signet::{Context, IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet, SignetId};
@@ -131,15 +131,15 @@ impl Contender {
         match self {
             Self::Signet => (
                 "https://github.com/devonjonte/signet",
-                "0.1.0 (blincs-pid58)",
-                "982d657311fdea47a0cd66d46df1190901cbbe8d",
-                "4b8c13e9175b3114e8dbd0f1a43a4d87213578567daf88ccce1da95632c44181",
+                "0.1.0 (PR #11, blincs-pid5b)",
+                "9c8de5645ba59dd4f6dd89cd6c02b8fa616be6d2",
+                "93d3f359b72d3dee8c2ab158216f848407b659333628689cd25012b371746d20",
             ),
             Self::Signet144 => (
                 "https://github.com/devonjonte/signet",
-                "0.1.0 (blincs144-pid59)",
-                "892618b9369cee3013bb19c0b5e6520e2fc5acfe",
-                "2b8da66570f6778f22565d886f15df636380522e5b326459e7f331c4cb0df4de",
+                "0.1.0 (PR #9, blincs144-pid59)",
+                "5796aaa595a57f35e51aa9bab0b2148cd5fd2183",
+                "8379cb5994bd76490293196bfcd382f9d751737d9df90ebf1ed0196aeaf0c7ca",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
                 "https://github.com/valargroup/bonsai",
