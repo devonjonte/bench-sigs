@@ -5,7 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
-signet = { git = "https://github.com/devonjonte/signet", rev = "22eb09e21d4e407971c3c690cb4ea89957743513" }
+signet = { git = "https://github.com/devonjonte/signet", rev = "d0b42679fbf1721848fec17e0445d572b6e3385f" }
 zpq-sha2-160 = { git = "https://github.com/valargroup/bonsai", rev = "db950b52933c726dc52ad6c4ae324eba922e8c7d", default-features = false, features = ["sign", "ring-verifier"] }
 clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev = "523e5c96126cf9cc2767e50095bf9e2abbf27abf" }
 verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "4d377d816f6d2920de6ba09db61921c40b7a46cc" }
