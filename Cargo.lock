@@ -16,7 +16,7 @@ dependencies = [
 [[package]]
 name = "blake3-servil-core"
 version = "0.15.0+dev"
-source = "git+https://github.com/servil-software-factory/BLAKE3?rev=b7385c704ed5466d7f166a309c4839e45ad17e70#b7385c704ed5466d7f166a309c4839e45ad17e70"
+source = "git+https://github.com/servil-software-factory/BLAKE3?rev=ecd35a83c5b7452cd77cb37c62c5f7cad6f41149#ecd35a83c5b7452cd77cb37c62c5f7cad6f41149"
 dependencies = [
  "blake3-servil-version",
 ]
@@ -24,7 +24,7 @@ dependencies = [
 [[package]]
 name = "blake3-servil-version"
 version = "0.15.0+dev"
-source = "git+https://github.com/servil-software-factory/BLAKE3?rev=b7385c704ed5466d7f166a309c4839e45ad17e70#b7385c704ed5466d7f166a309c4839e45ad17e70"
+source = "git+https://github.com/servil-software-factory/BLAKE3?rev=ecd35a83c5b7452cd77cb37c62c5f7cad6f41149#ecd35a83c5b7452cd77cb37c62c5f7cad6f41149"
 
 [[package]]
 name = "block-buffer"
@@ -169,7 +169,7 @@ checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
 [[package]]
 name = "signet"
 version = "0.1.0"
-source = "git+https://github.com/devonjonte/signet?rev=affcdefea3e8c983fa052c181da67c20663aecef#affcdefea3e8c983fa052c181da67c20663aecef"
+source = "git+https://github.com/devonjonte/signet?rev=ceefde28b9e7092804d558c9bec705cd0513b55b#ceefde28b9e7092804d558c9bec705cd0513b55b"
 dependencies = [
  "blake3-servil-core",
 ]

@@ -5,14 +5,14 @@ edition = "2024"
 publish = false
 
 [dependencies]
-signet = { git = "https://github.com/devonjonte/signet", rev = "affcdefea3e8c983fa052c181da67c20663aecef" }
+signet = { git = "https://github.com/devonjonte/signet", rev = "ceefde28b9e7092804d558c9bec705cd0513b55b" }
 zpq-sha2-160 = { git = "https://github.com/valargroup/bonsai", rev = "db950b52933c726dc52ad6c4ae324eba922e8c7d", default-features = false, features = ["sign", "ring-verifier"] }
 clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev = "523e5c96126cf9cc2767e50095bf9e2abbf27abf" }
 verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "4d377d816f6d2920de6ba09db61921c40b7a46cc" }
 
 [patch.crates-io]
-# Pure upstream servil-software-factory/BLAKE3:next (includes #635 Prepared [[u8; 64]] and #636 pure 16+0 SME2 counter_w4 & NEON tuning).
-blake3-servil-core = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "b7385c704ed5466d7f166a309c4839e45ad17e70" }
+# Pure upstream servil-software-factory/BLAKE3:next (includes #635, #636, and #641).
+blake3-servil-core = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "ecd35a83c5b7452cd77cb37c62c5f7cad6f41149" }
 
 [build-dependencies]
 cc = "1"

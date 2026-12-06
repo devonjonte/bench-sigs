@@ -556,19 +556,39 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
 
     match c {
         Contender::Signet => {
-            let dir = env::temp_dir().join(format!("bench-sigs-signet-{}", process::id()));
-            let _ = fs::remove_dir_all(&dir);
-            fs::create_dir_all(&dir).unwrap();
-            let state = dir.join("signet.salt");
-            Randomness::create(&state).unwrap();
-            let rng = Randomness::initialize(&state).unwrap();
+            #[cfg(signet_insecure_bench_deterministic_rng)]
+            let (dir, verify_pool_rng) = {
+                // Single-threaded benchmark harness explicitly opts into Signet's
+                // insecure-for-benchmarking-only deterministic RNG (which still runs
+                // the full platform getrandom/getentropy syscall on every draw).
+                unsafe {
+                    env::set_var("SIGNET_INSECURE_BENCH_RNG", "I_UNDERSTAND_THIS_IS_INSECURE");
+                }
+                (None::<std::path::PathBuf>, Randomness::insecure_for_benchmarking_only_deterministic(make_seed(99)))
+            };
+            #[cfg(not(signet_insecure_bench_deterministic_rng))]
+            let (dir, verify_pool_rng) = {
+                let d = env::temp_dir().join(format!("bench-sigs-signet-{}", process::id()));
+                let _ = fs::remove_dir_all(&d);
+                fs::create_dir_all(&d).unwrap();
+                let state = d.join("signet.salt");
+                Randomness::create(&state).unwrap();
+                let r = Randomness::initialize(&state).unwrap();
+                (Some(d), r)
+            };
 
             let sks: Vec<Signet> = seeds.iter().map(Signet::from_seed).collect();
             let vks: Vec<SignetId> = sks.iter().map(|s| SignetId::from_bytes(s.id().as_bytes())).collect();
 
-            // Warmup
+            // Warmup (uses its own handle so verify_pool_rng starts identically across builds)
+            #[cfg(signet_insecure_bench_deterministic_rng)]
+            let warm_rng = Randomness::insecure_for_benchmarking_only_deterministic(make_seed(98));
             for i in 0..4 {
-                let s = sks[i].imprint(&rng, BENCH_CTX, b"warmup");
+                #[cfg(signet_insecure_bench_deterministic_rng)]
+                let r = &warm_rng;
+                #[cfg(not(signet_insecure_bench_deterministic_rng))]
+                let r = &verify_pool_rng;
+                let s = sks[i].imprint(r, BENCH_CTX, b"warmup");
                 vks[i].verify(BENCH_CTX, b"warmup", &s).unwrap();
             }
 
@@ -580,18 +600,23 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
             });
             emit_batches(c.key(), "keygen", "seed", 32, &b);
 
-            for &(label, len) in sizes {
+            for (size_idx, &(label, len)) in sizes.iter().enumerate() {
                 let msg = make_msg(len);
-                let sigs: Vec<Imprint> = sks.iter().map(|sk| sk.imprint(&rng, BENCH_CTX, &msg)).collect();
+                let sigs: Vec<Imprint> = sks.iter().map(|sk| sk.imprint(&verify_pool_rng, BENCH_CTX, &msg)).collect();
                 for (vk, sig) in vks.iter().zip(sigs.iter()) {
                     vk.verify(BENCH_CTX, &msg, sig).unwrap();
                 }
+
+                #[cfg(signet_insecure_bench_deterministic_rng)]
+                let sign_rng = Randomness::insecure_for_benchmarking_only_deterministic(make_seed(100 + size_idx));
+                #[cfg(not(signet_insecure_bench_deterministic_rng))]
+                let sign_rng = &verify_pool_rng;
 
                 let mut si = 0usize;
                 let sb = clocks::measure(batches, batch_ns, || {
                     let sk = &sks[si % POOL_SIZE];
                     si += 1;
-                    black_box(sk.imprint(&rng, BENCH_CTX, black_box(&msg)));
+                    black_box(sk.imprint(&sign_rng, BENCH_CTX, black_box(&msg)));
                 });
                 emit_batches(c.key(), "sign", label, len, &sb);
 
@@ -618,7 +643,7 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                                     isi += 1;
                                 },
                                 |idx| {
-                                    black_box(sks[*idx].imprint(&rng, BENCH_CTX, black_box(&msg)));
+                                    black_box(sks[*idx].imprint(&sign_rng, BENCH_CTX, black_box(&msg)));
                                 },
                             )
                         })
@@ -646,7 +671,9 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                     emit_prepared(c.key(), "verify_idle", label, len, &ivb);
                 }
             }
-            let _ = fs::remove_dir_all(&dir);
+            if let Some(d) = dir {
+                let _ = fs::remove_dir_all(&d);
+            }
         }
         Contender::Mldsa44 => {
             let mut pks = vec![vec![0u8; pk_b]; POOL_SIZE];

@@ -1,0 +1,6 @@
+# Benchmarking harness only: enables Signet's cfg-gated deterministic RNG
+# (which still executes the full platform OS RNG syscall on every signing call
+# to preserve exact user-facing latency, then overwrites its output with
+# deterministic bytes for reproducible signature/verification pools).
+[build]
+rustflags = ["--cfg", "signet_insecure_bench_deterministic_rng"]
