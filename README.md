@@ -10,9 +10,9 @@ Single-core benchmark suite, interactive trade-off map, and printable PDF report
 
 | Scheme | Parameterization | Sig | VK | **VK + Sig** | SK / Seed | Assumptions |
 |---|---|---:|---:|---:|---:|---|
-| **BLINCS-128-0x5B** | `BLINCS-BLAKE3-q40-128-hc16-f12-7-7-7-7-14` (`PID = 0x5B`, 128-bit HC16) | 6,080 B | **32 B** | 6,112 B | **32 B** | Hash-only (BLAKE3, $N = 16$ B, $q \le 2^{40}$) |
-| **BLINCS-144-0x5C** | `BLINCS-BLAKE3-q40-160-hc16-f14-7-7-7-7-14` (`PID = 0x5C`, 144-bit HC16) | 8,912 B | 40 B | 8,952 B | **32 B** | Hash-only (BLAKE3, $N = 20$ B, $q \le 2^{40}$) |
-| **BLINCS-160-0x5D** | `BLINCS-BLAKE3-q40-192-hc16-f16-7-7-7-7-14` (`PID = 0x5D`, 160-bit PQ HC16) | 12,272 B | 48 B | 12,320 B | **32 B** | Hash-only (BLAKE3, $N = 24$ B, $q \le 2^{40}$) |
+| **BLINCS-128-0x5B** | `BLINCS-BLAKE3-q1e12-128-hc16-f12-7-7-7-7-14` (`PID = 0x5B`, 128-bit HC16) | 6,080 B | **32 B** | 6,112 B | **32 B** | Hash-only (BLAKE3, $N = 16$ B, $q \le 2^{40}$) |
+| **BLINCS-144-0x5C** | `BLINCS-BLAKE3-q1e12-160-hc16-f14-7-7-7-7-14` (`PID = 0x5C`, 144-bit HC16) | 8,912 B | 40 B | 8,952 B | **32 B** | Hash-only (BLAKE3, $N = 20$ B, $q \le 2^{40}$) |
+| **BLINCS-160-0x5D** | `BLINCS-BLAKE3-q1e12-192-hc16-f16-7-7-7-7-14` (`PID = 0x5D`, 160-bit PQ HC16) | 12,272 B | 48 B | 12,320 B | **32 B** | Hash-only (BLAKE3, $N = 24$ B, $q \le 2^{40}$) |
 | **Bonsai (Regular)** | `ZPQ-SHA2-160` Regular (512 top leaves, PR #14/#15 opt) | 7,812 B | 40 B | 7,852 B | 60 B | Hash-only (SHA-256 + SHA-512, $q \le 2^{21}$) |
 | **Bonsai (Custody)** | `ZPQ-SHA2-160` Custody (65,536 top leaves, PR #14/#15 opt) | 7,812 B | 40 B | 7,852 B | 60 B | Hash-only (SHA-256 + SHA-512, $q \le 2^{28}$) |
 | **SLH-DSA-128s** | FIPS 205 SHA2-128s (Cat. 1, small) | 7,856 B | **32 B** | 7,888 B | 64 B | Hash-only (SHA-256, $q \le 2^{64}$) |
