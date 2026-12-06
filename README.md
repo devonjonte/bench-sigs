@@ -28,37 +28,37 @@ Measured across **6 quiet bare-metal hosts** (2 Apple Silicon Macs on AC power w
 
 | Machine | Scheme | KeyGen | Sign 64 B | Verify 64 B | Sign 1 MiB | Verify 1 MiB |
 |---|---|---:|---:|---:|---:|---:|
-| **Apple M6** *(bare metal)* | **BLINCS-128-0x5F** | 47.63 ms | **1.48 ms** | **12.86 µs** | **1.89 ms** | **150.48 µs** |
+| **Apple M6** *(bare metal)* | **BLINCS-128-0x5F** | 47.32 ms | **1.47 ms** | **12.85 µs** | **1.88 ms** | **150.40 µs** |
 |   | Bonsai (Regular) | 21.50 ms | 18.42 ms | 34.74 µs | 1.00 s | 536.43 µs |
 |   | Bonsai (Custody) | 2.75 s | 28.44 ms | 34.81 µs | 30.18 ms | 536.46 µs |
 |   | SLH-DSA-128f | 506.97 µs | 11.87 ms | 713.48 µs | 15.02 ms | 2.29 ms |
 |   | SLH-DSA-128s | 32.48 ms | 246.35 ms | 246.81 µs | 249.53 ms | 1.81 ms |
-| **Apple M4** *(bare metal)* | **BLINCS-128-0x5F** | 53.16 ms | **1.69 ms** | **14.74 µs** | **2.16 ms** | **171.31 µs** |
+| **Apple M4** *(bare metal)* | **BLINCS-128-0x5F** | 52.61 ms | **1.67 ms** | **14.61 µs** | **2.14 ms** | **171.17 µs** |
 |   | Bonsai (Regular) | 23.17 ms | 19.87 ms | 40.13 µs | 1.08 s | 588.97 µs |
 |   | Bonsai (Custody) | 3.01 s | 31.04 ms | 40.52 µs | 33.04 ms | 588.79 µs |
 |   | SLH-DSA-128f | 590.01 µs | 13.82 ms | 826.45 µs | 17.30 ms | 2.53 ms |
 |   | SLH-DSA-128s | 37.10 ms | 282.50 ms | 280.94 µs | 287.62 ms | 1.97 ms |
-| **Ryzen 7 9700X** *(Zen 5 AVX-512)* | **BLINCS-128-0x5F** | 18.04 ms | **562.13 µs** | **7.99 µs** | **746.74 µs** | **68.86 µs** |
+| **Ryzen 7 9700X** *(Zen 5 AVX-512)* | **BLINCS-128-0x5F** | 17.97 ms | **559.69 µs** | **8.06 µs** | **744.69 µs** | **68.59 µs** |
 |   | Bonsai (Regular) | 7.75 ms | 8.45 ms | 58.56 µs | 885.01 ms | 977.20 µs |
 |   | Bonsai (Custody) | 991.87 ms | 11.45 ms | 59.51 µs | 13.15 ms | 979.17 µs |
 |   | SLH-DSA-128f | 159.69 µs | 3.76 ms | 316.00 µs | 6.99 ms | 1.92 ms |
 |   | SLH-DSA-128s | 10.13 ms | 77.13 ms | 118.45 µs | 80.39 ms | 1.72 ms |
-| **EPYC 9255** *(Zen 5 AVX-512)* | **BLINCS-128-0x5F** | 22.53 ms | **703.37 µs** | **10.26 µs** | **934.90 µs** | **85.69 µs** |
+| **EPYC 9255** *(Zen 5 AVX-512)* | **BLINCS-128-0x5F** | 22.47 ms | **699.55 µs** | **10.18 µs** | **929.79 µs** | **85.47 µs** |
 |   | Bonsai (Regular) | 9.78 ms | 10.64 ms | 73.42 µs | 1.11 s | 1.23 ms |
 |   | Bonsai (Custody) | 1.25 s | 14.43 ms | 73.19 µs | 16.56 ms | 1.23 ms |
 |   | SLH-DSA-128f | 200.32 µs | 4.72 ms | 396.19 µs | 8.77 ms | 2.43 ms |
 |   | SLH-DSA-128s | 12.83 ms | 97.55 ms | 150.48 µs | 101.50 ms | 2.18 ms |
-| **Xeon Gold 6330** *(Ice Lake AVX-512)* | **BLINCS-128-0x5F** | 77.29 ms | **2.39 ms** | **23.47 µs** | **3.18 ms** | **281.74 µs** |
+| **Xeon Gold 6330** *(Ice Lake AVX-512)* | **BLINCS-128-0x5F** | 76.86 ms | **2.37 ms** | **23.08 µs** | **3.16 ms** | **281.67 µs** |
 |   | Bonsai (Regular) | 24.88 ms | 29.43 ms | 187.78 µs | 3.55 s | 3.30 ms |
 |   | Bonsai (Custody) | 3.18 s | 38.73 ms | 187.92 µs | 45.63 ms | 3.30 ms |
 |   | SLH-DSA-128f | 454.31 µs | 10.68 ms | 952.39 µs | 22.60 ms | 6.91 ms |
 |   | SLH-DSA-128s | 28.83 ms | 219.05 ms | 372.76 µs | 231.10 ms | 6.32 ms |
-| **2× EPYC 7443** *(Zen 3 AVX2)* | **BLINCS-128-0x5F** | 77.83 ms | **2.39 ms** | **17.62 µs** | **3.01 ms** | **228.47 µs** |
+| **2× EPYC 7443** *(Zen 3 AVX2)* | **BLINCS-128-0x5F** | 77.79 ms | **2.38 ms** | **17.55 µs** | **3.01 ms** | **227.71 µs** |
 |   | Bonsai (Regular) | 10.81 ms | 13.38 ms | 97.15 µs | 1.64 s | 1.71 ms |
 |   | Bonsai (Custody) | 1.38 s | 17.17 ms | 96.99 µs | 20.35 ms | 1.71 ms |
 |   | SLH-DSA-128f | 283.08 µs | 6.68 ms | 551.52 µs | 11.93 ms | 3.17 ms |
 |   | SLH-DSA-128s | 18.03 ms | 136.69 ms | 207.65 µs | 142.24 ms | 2.82 ms |
-| **AmpereOne (VM)** *(ARM64 VM)* | **BLINCS-128-0x5F** | 209.79 ms | **6.47 ms** | **36.25 µs** | **8.57 ms** | **718.29 µs** |
+| **AmpereOne (VM)** *(ARM64 VM)* | **BLINCS-128-0x5F** | 206.98 ms | **6.39 ms** | **35.99 µs** | **8.51 ms** | **709.37 µs** |
 |   | Bonsai (Regular) | 47.06 ms | 40.55 ms | 86.97 µs | 2.13 s | 1.19 ms |
 |   | Bonsai (Custody) | 6.03 s | 62.11 ms | 87.24 µs | 65.94 ms | 1.18 ms |
 |   | SLH-DSA-128f | 1.21 ms | 28.47 ms | 1.70 ms | 35.14 ms | 5.00 ms |
@@ -73,9 +73,9 @@ Measured across **6 quiet bare-metal hosts** (2 Apple Silicon Macs on AC power w
 | **EPYC 9255** | FN-DSA-512 / ML-DSA-44 / ML-DSA-44 (VG) / FAEST-EM-128s | 4.45 ms / 12.5 µs / 21.2 µs / 0.0 µs | 127.3 µs / 46.7 µs / 48.9 µs / 1.68 ms | 25.7 µs / 14.4 µs / 13.9 µs / 1.41 ms | 2.34 ms / 1.89 ms / 1.75 ms / 3.51 ms | 2.24 ms / 1.86 ms / 1.71 ms / 3.23 ms |
 
 ### Key takeaways
-- **`BLINCS-128-0x5F` vs `Bonsai` (PR #14/#15 `db950b52`):** `BLINCS-128-0x5F` (`6,480 B` sig, `6,512 B` VK+Sig) is **1,340 B smaller on the wire** (`-17.1%`), signs 64 B **5.6×–15.1× faster** than Bonsai Regular and **7.2×–20.5× faster** than Bonsai Custody, verifies 64 B **2.4×–8.0× faster**, verifies 1 MiB **1.7×–14.4× faster** (`68.86 µs` vs `977.20 µs` on Ryzen 7 9700X), and supports **$10^{10}$ signatures** (vs $2^{21}$ Regular / $2^{28}$ Custody).
-- **`BLINCS-128-0x5F` vs `SLH-DSA-128s` & `SLH-DSA-128f`:** `BLINCS-128-0x5F` is **17.4% smaller than `128s`** and **62.0% smaller than `128f`**, signs 64 B **57×–168× faster than `128s`** and **2.8×–8.2× faster than `128f`**, and verifies 64 B **11.8×–19.2× faster than `128s`** and **31×–56× faster than `128f`**.
-- **Beating lattices on Verify & large messages:** On Zen 5 (`Ryzen 7 9700X`), hash-only `BLINCS-128-0x5F` verifies 64 B in **`7.99 µs`** (**1.43× faster than `ML-DSA-44`** `11.5 µs` and **2.55× faster than `FN-DSA-512`** `20.4 µs`!) and signs 64 B in **`562.13 µs`**; on Apple M6 it verifies 64 B in **`12.86 µs`** (virtually tied with `ML-DSA-44` `12.7 µs`). At 1 MiB, `BLINCS-128-0x5F` is the **#1 fastest verifier across all 7 machines** (**21.4× faster than `ML-DSA-44`** and **19.8× faster than `ML-DSA-44 (VG)`** on Ryzen 7 9700X).
+- **`BLINCS-128-0x5F` vs `Bonsai` (PR #14/#15 `db950b52`):** `BLINCS-128-0x5F` (`6,480 B` sig, `6,512 B` VK+Sig) is **1,340 B smaller on the wire** (`-17.1%`), signs 64 B **5.6×–15.2× faster** than Bonsai Regular and **7.2×–20.6× faster** than Bonsai Custody, verifies 64 B **2.4×–8.1× faster**, verifies 1 MiB **1.7×–14.4× faster** (`68.59 µs` vs `977.20 µs` on Ryzen 7 9700X), and supports **$10^{10}$ signatures** (vs $2^{21}$ Regular / $2^{28}$ Custody).
+- **`BLINCS-128-0x5F` vs `SLH-DSA-128s` & `SLH-DSA-128f`:** `BLINCS-128-0x5F` is **17.4% smaller than `128s`** and **62.0% smaller than `128f`**, signs 64 B **57×–170× faster than `128s`** and **2.8×–8.3× faster than `128f`**, and verifies 64 B **11.8×–19.2× faster than `128s`** and **31×–56× faster than `128f`**.
+- **Beating lattices on Verify & large messages:** On Zen 5 (`Ryzen 7 9700X`), hash-only `BLINCS-128-0x5F` verifies 64 B in **`8.06 µs`** (**1.42× faster than `ML-DSA-44`** `11.5 µs` and **2.53× faster than `FN-DSA-512`** `20.4 µs`!) and signs 64 B in **`559.69 µs`**; on Apple M6 it verifies 64 B in **`12.85 µs`** (virtually tied with `ML-DSA-44` `12.7 µs`). At 1 MiB, `BLINCS-128-0x5F` is the **#1 fastest verifier across all 7 machines** (**21.5× faster than `ML-DSA-44`** and **19.9× faster than `ML-DSA-44 (VG)`** on Ryzen 7 9700X).
 
 ## ARM Cortex-M Comparison (Pre-Helium M4F/M33 & Cortex-M55 Helium MVE)
 
@@ -110,8 +110,8 @@ Every benchmarked codebase and supporting artifact is pinned below by upstream U
 
 | Codebase / Artifact | Version / Branch | Upstream URL & Git Commit | BLAKE3 Source Hash (`git archive \| b3sum`) |
 |---|---|---|---|
-| **BLINCS-128-0x5F** | `0.1.0` (`exp/blincs-q10a`) | [`github.com/devonjonte/signet`](https://github.com/devonjonte/signet/tree/47c9441156d764e82123427fde9300c7021ee90c) · `47c9441156d764e82123427fde9300c7021ee90c` | `a5bde46baa88e88ab73ad8faf4e6ac18161df2dfe1467663a2bbe28e1264bf0d` |
-| **blake3-servil-core (next + #635/#636)** | `exp/m6-hybrid-polish` (`net -1,228 LOC vs next`) | [`github.com/devonjonte/BLAKE3`](https://github.com/devonjonte/BLAKE3/tree/287de469e1ae27004d75c415f60a004b21a4253d) · `287de469e1ae27004d75c415f60a004b21a4253d` | `42ef38f840f7cefdddfa3a306dcb6572eab96741e4a64b7cfa48f9daabf33e76` |
+| **BLINCS-128-0x5F** | `0.1.0` (`exp/blincs-q10a`) | [`github.com/devonjonte/signet`](https://github.com/devonjonte/signet/tree/affcdefea3e8c983fa052c181da67c20663aecef) · `affcdefea3e8c983fa052c181da67c20663aecef` | `ed0837a335f5471b00e66715199102ba497fd08af0e90a648491a0300b854d61` |
+| **blake3-servil-core (pure upstream `next`)** | `next` (`#635/#636/#638/#639/#641`, zero fork) | [`github.com/servil-software-factory/BLAKE3`](https://github.com/servil-software-factory/BLAKE3/tree/8288b84abcd01fe73b2d795790ec5d061ee2355a) · `8288b84abcd01fe73b2d795790ec5d061ee2355a` | `f09a925cdfef83bd3876f2deef919099a10c7c2b6ee0ea9f8d8f4e0126ed068d` |
 | **blake3-servil-core (Cortex-M barrel-shifter + chain)** | `PR #620` (`opt/thumbv8m-ldr-and-w36`) | [`github.com/devonjonte/BLAKE3`](https://github.com/devonjonte/BLAKE3/tree/b53f6d86408742574de5a9b20179c43c2caac32e) · `b53f6d86408742574de5a9b20179c43c2caac32e` | `7d541f0259be253a6923763e500fe43ad86df4df52c42ceec99600178796dbd4` |
 | **Bonsai (Regular & Custody)** | `0.1.0` (`PR #14/#15`, `adam/keystone-sha512-asm`) | [`github.com/valargroup/bonsai`](https://github.com/valargroup/bonsai/tree/db950b52933c726dc52ad6c4ae324eba922e8c7d) · `db950b52933c726dc52ad6c4ae324eba922e8c7d` | `94b4d0075f7757a353bd46c43ce3d9aead3b65dbb76b1b3ab55fc3ba9facc52a` |
 | **SLH-DSA-128s & 128f** | `sphincsplus` master | [`github.com/sphincs/sphincsplus`](https://github.com/sphincs/sphincsplus/tree/7ec789ace6874d875f4bb84cb61b81155398167e) · `7ec789ace6874d875f4bb84cb61b81155398167e` | `752d4a6809ac304e53a3a34dc8629c1fe08d178e453c445487d23aafa77c03ec` |

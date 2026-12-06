@@ -53,11 +53,11 @@ CONTENDER_INFO = {
         "short": "BLINCS-128-0x5F",
         "color": "#6d28d9",
         "param": "BLINCS-BLAKE3-q1e10-128-hc8-f16a10-soa-t3-7-7-7-14 (PID = 0x5F, 128-bit HC8)",
-        "impl": "servil-software-factory/signet (BLINCS-128-0x5F) + blake3-servil-core (287de469: next + #635 Prepared64 + #636 SME2/NEON)",
+        "impl": "servil-software-factory/signet (BLINCS-128-0x5F) + pure upstream blake3-servil-core (next@8288b84a: #635/#636/#638/#639/#641)",
         "version": "0.1.0 (BLINCS-128-0x5F, exp/blincs-q10a)",
         "repo_url": "https://github.com/devonjonte/signet",
-        "commit": "47c9441156d764e82123427fde9300c7021ee90c",
-        "b3_tar": "a5bde46baa88e88ab73ad8faf4e6ac18161df2dfe1467663a2bbe28e1264bf0d",
+        "commit": "affcdefea3e8c983fa052c181da67c20663aecef",
+        "b3_tar": "ed0837a335f5471b00e66715199102ba497fd08af0e90a648491a0300b854d61",
         "assumption": "Hash-only (BLAKE3, N = 16 B, 128-bit, HC8, q ≤ 10¹⁰)",
         "pk_bytes": 32,
         "sk_bytes": 32,
@@ -197,12 +197,12 @@ CONTENDER_INFO = {
 # Supporting libraries & reference benchmark artifacts for full investigator reproducibility.
 SUPPORT_PROVENANCE = [
     {
-        "name": "blake3-servil-core (next + #635/#636)",
-        "version": "exp/m6-hybrid-polish (287de469, net -1,228 LOC vs next)",
-        "repo_url": "https://github.com/devonjonte/BLAKE3",
-        "commit": "287de469e1ae27004d75c415f60a004b21a4253d",
-        "b3_tar": "42ef38f840f7cefdddfa3a306dcb6572eab96741e4a64b7cfa48f9daabf33e76",
-        "note": "Minimal BLAKE3 base for BLINCS-128-0x5F: upstream next (PRs #620–#629) plus 1-token Prepared for [[u8; 64]] (BLAKE3#635) and pure 16+0 SME2 counter_w4 & NEON chain tuning (BLAKE3#636); zero BLINCS-specific verify assembly.",
+        "name": "blake3-servil-core (pure upstream next)",
+        "version": "next @ 8288b84a (pre-0.16.0)",
+        "repo_url": "https://github.com/servil-software-factory/BLAKE3",
+        "commit": "8288b84abcd01fe73b2d795790ec5d061ee2355a",
+        "b3_tar": "f09a925cdfef83bd3876f2deef919099a10c7c2b6ee0ea9f8d8f4e0126ed068d",
+        "note": "Pure upstream servil-software-factory/BLAKE3:next (zero fork, zero BLINCS-specific assembly): includes #635 Prepared for [[u8; 64]], #636 pure 16+0 SME2 counter_w4 & NEON tuning, #641 branchless merkle_path, #638 Round-0 Col-0 hoist & NEON init11, and #639 direct-load packed64 fast path.",
     },
     {
         "name": "blake3-servil-core (Cortex-M barrel-shifter + chain opt)",
