@@ -11,8 +11,8 @@ clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev 
 verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "4d377d816f6d2920de6ba09db61921c40b7a46cc" }
 
 [patch.crates-io]
-# Pure upstream servil-software-factory/BLAKE3:next (includes #635, #636, #638, and #641).
-blake3-servil-core = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "701cfbe200e608d3ab3f50536243a4de170e42b7" }
+# Pure upstream servil-software-factory/BLAKE3:next (includes #635, #636, #638, #639, and #641).
+blake3-servil-core = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "8288b84abcd01fe73b2d795790ec5d061ee2355a" }
 
 [build-dependencies]
 cc = "1"
