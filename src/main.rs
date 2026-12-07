@@ -5,6 +5,11 @@
 mod blincs_bt;
 
 use blincs_bt::scheme_0x5f::{Keypair0x5f, SIG_PAR_LEN, SignScratch0x5f, verify_par};
+use blincs_bt::scheme_chunk::{
+    Keypair5fChunk, SIG_5F_CHUNK_LEN, SignScratch5fChunk, TURBO_C_D4_FAST, TURBO_C_FORS16,
+    TURBO_C_FORS18, TURBO_C_Q30, TURBO_C_Q30_FAST, TurboChunkKeypair, TurboChunkParams,
+    TurboChunkScratch, verify_5f_chunk, verify_turbo_chunk,
+};
 use blincs_bt::scheme_turbo::{
     TURBO_D3_FORS16_S66, TURBO_D3_FORS18_S66, TURBO_D3_Q30, TURBO_D3_Q30_FAST, TURBO_D4_FAST,
     TurboKeypair, TurboParams, TurboSignScratch, verify_turbo,
@@ -95,6 +100,12 @@ enum Contender {
     BlincsTurboQ30,
     BlincsTurboQ30Fast,
     BlincsTurboD4Fast,
+    Blincs0x5fChunk,
+    BlincsTcFors18,
+    BlincsTcFors16,
+    BlincsTcQ30,
+    BlincsTcQ30Fast,
+    BlincsTcD4Fast,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -125,6 +136,12 @@ impl Contender {
             "blincs_turbo_q30" => Self::BlincsTurboQ30,
             "blincs_turbo_q30_fast" => Self::BlincsTurboQ30Fast,
             "blincs_turbo_d4_fast" => Self::BlincsTurboD4Fast,
+            "blincs_0x5f_chunk" => Self::Blincs0x5fChunk,
+            "blincs_tc_fors18" => Self::BlincsTcFors18,
+            "blincs_tc_fors16" => Self::BlincsTcFors16,
+            "blincs_tc_q30" => Self::BlincsTcQ30,
+            "blincs_tc_q30_fast" => Self::BlincsTcQ30Fast,
+            "blincs_tc_d4_fast" => Self::BlincsTcD4Fast,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -156,6 +173,12 @@ impl Contender {
             Self::BlincsTurboQ30 => "blincs_turbo_q30",
             Self::BlincsTurboQ30Fast => "blincs_turbo_q30_fast",
             Self::BlincsTurboD4Fast => "blincs_turbo_d4_fast",
+            Self::Blincs0x5fChunk => "blincs_0x5f_chunk",
+            Self::BlincsTcFors18 => "blincs_tc_fors18",
+            Self::BlincsTcFors16 => "blincs_tc_fors16",
+            Self::BlincsTcQ30 => "blincs_tc_q30",
+            Self::BlincsTcQ30Fast => "blincs_tc_q30_fast",
+            Self::BlincsTcD4Fast => "blincs_tc_d4_fast",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -191,7 +214,13 @@ impl Contender {
             | Self::BlincsTurboFors16
             | Self::BlincsTurboQ30
             | Self::BlincsTurboQ30Fast
-            | Self::BlincsTurboD4Fast => (
+            | Self::BlincsTurboD4Fast
+            | Self::Blincs0x5fChunk
+            | Self::BlincsTcFors18
+            | Self::BlincsTcFors16
+            | Self::BlincsTcQ30
+            | Self::BlincsTcQ30Fast
+            | Self::BlincsTcD4Fast => (
                 "https://github.com/devonjonte/bench-sigs",
                 "exp/blincs-breakthrough (pure upstream BLAKE3 8288b84a)",
                 "0000000000000000000000000000000000000000",
@@ -269,6 +298,12 @@ impl Contender {
             Self::BlincsTurboQ30 => (32, 32, TURBO_D3_Q30.sig_bytes()),
             Self::BlincsTurboQ30Fast => (32, 32, TURBO_D3_Q30_FAST.sig_bytes()),
             Self::BlincsTurboD4Fast => (32, 32, TURBO_D4_FAST.sig_bytes()),
+            Self::Blincs0x5fChunk => (32, 32, SIG_5F_CHUNK_LEN),
+            Self::BlincsTcFors18 => (32, 32, TURBO_C_FORS18.sig_bytes()),
+            Self::BlincsTcFors16 => (32, 32, TURBO_C_FORS16.sig_bytes()),
+            Self::BlincsTcQ30 => (32, 32, TURBO_C_Q30.sig_bytes()),
+            Self::BlincsTcQ30Fast => (32, 32, TURBO_C_Q30_FAST.sig_bytes()),
+            Self::BlincsTcD4Fast => (32, 32, TURBO_C_D4_FAST.sig_bytes()),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -712,6 +747,27 @@ fn self_test_all() {
             assert!(!verify_turbo(&p, &kp.pk_bytes, &bad_msg, &sig, false, pad), "{} bad msg", p.name);
             let mut bad_sig = sig.clone(); bad_sig[sig.len() - 1] ^= 1;
             assert!(!verify_turbo(&p, &kp.pk_bytes, &msg, &bad_sig, false, pad), "{} bad ckpt", p.name);
+            eprintln!("SELF-TEST PASS: {} (pk=32 B, sig={} B)", p.name, p.sig_bytes());
+        }
+
+        let mut sc5c = SignScratch5fChunk::new();
+        let kp5c = Keypair5fChunk::from_seed(&seed);
+        let spc = kp5c.sign(&msg, &rnd, &mut sc5c);
+        assert!(verify_5f_chunk(&kp5c.pk_bytes, &msg, &spc, pad), "0x5f_chunk verify ok");
+        assert!(!verify_5f_chunk(&kp5c.pk_bytes, &bad_msg, &spc, pad), "0x5f_chunk bad msg");
+        let mut bad_spc = spc; bad_spc[SIG_5F_CHUNK_LEN - 1] ^= 1;
+        assert!(!verify_5f_chunk(&kp5c.pk_bytes, &msg, &bad_spc, pad), "0x5f_chunk bad ckpt");
+        eprintln!("SELF-TEST PASS: blincs_0x5f_chunk (pk=32 B, sig={SIG_5F_CHUNK_LEN} B)");
+
+        let mut sctc = TurboChunkScratch::new();
+        for p in [TURBO_C_FORS18, TURBO_C_FORS16, TURBO_C_Q30, TURBO_C_Q30_FAST, TURBO_C_D4_FAST] {
+            let kp = TurboChunkKeypair::from_seed(p, &seed);
+            let sig = kp.sign(&msg, &rnd, &mut sctc);
+            assert_eq!(sig.len(), p.sig_bytes());
+            assert!(verify_turbo_chunk(&p, &kp.pk_bytes, &msg, &sig, pad), "{} verify ok", p.name);
+            assert!(!verify_turbo_chunk(&p, &kp.pk_bytes, &bad_msg, &sig, pad), "{} bad msg", p.name);
+            let mut bad_sig = sig.clone(); bad_sig[sig.len() - 1] ^= 1;
+            assert!(!verify_turbo_chunk(&p, &kp.pk_bytes, &msg, &bad_sig, pad), "{} bad ckpt", p.name);
             eprintln!("SELF-TEST PASS: {} (pk=32 B, sig={} B)", p.name, p.sig_bytes());
         }
     }
@@ -1244,6 +1300,137 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                         clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
                             |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
                             |idx| { assert!(black_box(verify_turbo(&p, black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]), use_bulk, pad))); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
+        Contender::Blincs0x5fChunk => {
+            blake3_servil_core::initialize();
+            blincs_bt::hc8::ensure_init();
+            let pad = blincs_bt::has_avx512();
+            let mut sc = SignScratch5fChunk::new();
+            let sks: Vec<Keypair5fChunk> = seeds.iter().map(Keypair5fChunk::from_seed).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| s.pk_bytes).collect();
+            let salts: Vec<[u8; 32]> = (0..POOL_SIZE).map(|i| make_seed(100 + i)).collect();
+            for i in 0..4 {
+                let sp = sks[i].sign(b"warmup", &salts[i], &mut sc);
+                assert!(verify_5f_chunk(&vks[i], b"warmup", &sp, pad));
+            }
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(Keypair5fChunk::from_seed(black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<[u8; SIG_5F_CHUNK_LEN]> = sks.iter().enumerate().map(|(i, sk)| sk.sign(&msg, &salts[i], &mut sc)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    assert!(verify_5f_chunk(vk, &msg, sig, pad));
+                }
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    black_box(sks[idx].sign(black_box(&msg), black_box(&salts[idx]), &mut sc));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(verify_5f_chunk(black_box(&vks[idx]), black_box(&msg), black_box(&sigs[idx]), pad)));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = isi % POOL_SIZE; isi += 1; },
+                            |idx| { black_box(sks[*idx].sign(black_box(&msg), black_box(&salts[*idx]), &mut sc)); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
+                            |idx| { assert!(black_box(verify_5f_chunk(black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]), pad))); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
+        Contender::BlincsTcFors18
+        | Contender::BlincsTcFors16
+        | Contender::BlincsTcQ30
+        | Contender::BlincsTcQ30Fast
+        | Contender::BlincsTcD4Fast => {
+            blake3_servil_core::initialize();
+            let pad = blincs_bt::has_avx512();
+            let p: TurboChunkParams = match c {
+                Contender::BlincsTcFors18 => TURBO_C_FORS18,
+                Contender::BlincsTcFors16 => TURBO_C_FORS16,
+                Contender::BlincsTcQ30 => TURBO_C_Q30,
+                Contender::BlincsTcQ30Fast => TURBO_C_Q30_FAST,
+                Contender::BlincsTcD4Fast => TURBO_C_D4_FAST,
+                _ => unreachable!(),
+            };
+            let mut sc = TurboChunkScratch::new();
+            let sks: Vec<TurboChunkKeypair> = seeds.iter().map(|s| TurboChunkKeypair::from_seed(p, s)).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| s.pk_bytes).collect();
+            let salts: Vec<[u8; 32]> = (0..POOL_SIZE).map(|i| make_seed(100 + i)).collect();
+            for i in 0..4 {
+                let sp = sks[i].sign(b"warmup", &salts[i], &mut sc);
+                assert!(verify_turbo_chunk(&p, &vks[i], b"warmup", &sp, pad));
+            }
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(TurboChunkKeypair::from_seed(p, black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<Vec<u8>> = sks.iter().enumerate().map(|(i, sk)| sk.sign(&msg, &salts[i], &mut sc)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    assert!(verify_turbo_chunk(&p, vk, &msg, sig, pad));
+                }
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    black_box(sks[idx].sign(black_box(&msg), black_box(&salts[idx]), &mut sc));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(verify_turbo_chunk(&p, black_box(&vks[idx]), black_box(&msg), black_box(&sigs[idx]), pad)));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = isi % POOL_SIZE; isi += 1; },
+                            |idx| { black_box(sks[*idx].sign(black_box(&msg), black_box(&salts[*idx]), &mut sc)); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
+                            |idx| { assert!(black_box(verify_turbo_chunk(&p, black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]), pad))); },
                         )
                     }).collect();
                     emit_prepared(c.key(), "verify_idle", label, len, &ivb);
