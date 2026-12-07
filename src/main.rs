@@ -7,7 +7,7 @@ use std::fs;
 use std::hint::black_box;
 use std::process;
 use verified_garbage::mldsa44::{SigningKey44 as VgSk44, VerifyingKey44 as VgVk44};
-use zpq_sha2_160::{KeyMode as BonsaiMode, PUBLIC_KEY_BYTES as BONSAI_PK_BYTES, SIGNATURE_BYTES as BONSAI_SIG_BYTES, SigningKey as BonsaiSk, verify as bonsai_verify};
+use zpq_blake2_160::{KeyMode as BonsaiMode, PUBLIC_KEY_BYTES as BONSAI_PK_BYTES, SIGNATURE_BYTES as BONSAI_SIG_BYTES, SigningKey as BonsaiSk, verify as bonsai_verify};
 
 const BENCH_CTX_BYTES: &[u8] = b"sig-bench v1";
 const BENCH_CTX: Context<'static> = Context::new(BENCH_CTX_BYTES);
@@ -124,14 +124,14 @@ impl Contender {
             Self::Signet => (
                 "https://github.com/devonjonte/signet",
                 "0.1.0 (BLINCS-128-0x5F, exp/blincs-q10a)",
-                "47c9441156d764e82123427fde9300c7021ee90c",
-                "a5bde46baa88e88ab73ad8faf4e6ac18161df2dfe1467663a2bbe28e1264bf0d",
+                "affcdefea3e8c983fa052c181da67c20663aecef",
+                "ed0837a335f5471b00e66715199102ba497fd08af0e90a648491a0300b854d61",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
                 "https://github.com/valargroup/bonsai",
-                "0.1.0 (PR #14/#15, adam/keystone-sha512-asm)",
-                "db950b52933c726dc52ad6c4ae324eba922e8c7d",
-                "94b4d0075f7757a353bd46c43ce3d9aead3b65dbb76b1b3ab55fc3ba9facc52a",
+                "zpq-blake2-160 0.4.0 (unreleased main, BLAKE2s/2b + WOTS+C, PR #40)",
+                "55798ebb147b4293c4d7708e15b458645a407941",
+                "bcd833a420127b3be6b21a0c178b431898b4bef707934918aea84c5960a333ea",
             ),
             Self::Mldsa44 => (
                 "https://github.com/pq-code-package/mldsa-native",
