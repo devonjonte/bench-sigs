@@ -153,8 +153,8 @@ impl Contender {
             Self::Blincs0x60 => (
                 "https://github.com/devonjonte/signet",
                 "0.1.0 (BLINCS-128 0x60, feat/blincs-128-0x60)",
-                "f6aa80633632e1d3eaacc6c41f99f6f7fcfa5d6a",
-                "95ef94e30f9e26c3c1abbc2c99cea84bc81d874bc91563dd800bb70d91d3e1d3",
+                "67506dcfa73acb871422fa6ab799675ee161d758",
+                "abd00ebd0e603658771c3ef84f940dc8253655bc11c4cdbe959cead2d26a262a",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
                 "https://github.com/valargroup/bonsai",
