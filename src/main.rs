@@ -156,7 +156,13 @@ impl Contender {
                 "8c06e0dd19b6025b3a98ad159099a4dd7d089905",
                 "4c65a79ae9126046e2475fa6e60090420293e392783207684f39b5576311df0b",
             ),
-            Self::Ed25519 | Self::EcdsaP256 | Self::Rsa2048 => (
+            Self::Rsa2048 => (
+                "https://github.com/openssl/openssl",
+                OPENSSL_PROVENANCE.0,
+                OPENSSL_PROVENANCE.1,
+                OPENSSL_PROVENANCE.2,
+            ),
+            Self::Ed25519 | Self::EcdsaP256 => (
                 "https://github.com/briansmith/ring",
                 "ring 0.17.14 from crates.io (.crate SHA-256 a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7)",
                 "2723abbca9e83347d82b056d5b239c6604f786df",
@@ -211,8 +217,9 @@ impl Contender {
             Self::EcdsaP256 => (65, 32, 64),
             // secp256k1: compressed point and compact r ‖ s, as Bitcoin carries them.
             Self::EcdsaSecp256k1 => (33, 32, 64),
-            // RSA-2048: the DER RSAPublicKey (modulus and exponent), and the PKCS#8 private key.
-            Self::Rsa2048 => (rsa_key().public().as_ref().len(), RSA2048_TEST_KEY.len(), 256),
+            // RSA-2048: the DER RSAPublicKey (modulus and exponent); the PKCS#8 private key is
+            // about this long (its length moves a few bytes from key to key).
+            Self::Rsa2048 => (270, 1218, 256),
             Self::Mldsa44 | Self::Mldsa44Vg => unsafe {
                 (
                     bench_mldsa44_pk_bytes(),
@@ -284,12 +291,9 @@ fn lean_message(msg: &[u8]) -> [u8; 32] {
     out
 }
 
-/// A fixed RSA-2048 key made once with `openssl genpkey`. ring signs with a key it is given and
-/// has no RSA key generation, so RSA-2048 has no keygen row. A test key: never use it for anything.
-static RSA2048_TEST_KEY: &[u8] = include_bytes!("rsa2048-test-key.pk8");
-
-fn rsa_key() -> ring::signature::RsaKeyPair {
-    ring::signature::RsaKeyPair::from_pkcs8(RSA2048_TEST_KEY).unwrap()
+/// A fresh RSA-2048 key with e = 65537 from OpenSSL.
+fn rsa_keygen() -> openssl::pkey::PKey<openssl::pkey::Private> {
+    openssl::pkey::PKey::from_rsa(openssl::rsa::Rsa::generate(2048).unwrap()).unwrap()
 }
 
 /// libsecp256k1 signs a 32-byte digest; the harness takes SHA-256 of the message (ring's, with the
@@ -437,22 +441,34 @@ fn with_pooled(c: Contender, f: &mut dyn FnMut(&Pooled)) {
             });
         }
         Contender::Rsa2048 => {
-            let kp = rsa_key();
-            let pk = kp.public().as_ref().to_vec();
+            use openssl::{hash::MessageDigest, pkey::PKey, rsa::Rsa, sign::{Signer, Verifier}};
+            let kpool = 2usize;
+            let keys: Vec<PKey<openssl::pkey::Private>> = (0..kpool).map(|_| rsa_keygen()).collect();
+            let pks: Vec<Vec<u8>> = keys.iter().map(|k| k.rsa().unwrap().public_key_to_der_pkcs1().unwrap()).collect();
+            assert!(pks.iter().all(|pk| pk.len() == 270));
+            // The verifier starts from the public key's bytes, as the other schemes' verifiers do.
             f(&Pooled {
-                kpool: 1,
-                keygen: None,
-                sign: &|_, m| {
-                    let mut sig = vec![0u8; kp.public().modulus_len()];
-                    kp.sign(&rs::RSA_PKCS1_SHA256, &rng, m, &mut sig).unwrap();
-                    sig
+                kpool,
+                keygen: Some(&|_| {
+                    black_box(rsa_keygen());
+                }),
+                sign: &|i, m| {
+                    let mut signer = Signer::new(MessageDigest::sha256(), &keys[i]).unwrap();
+                    signer.sign_oneshot_to_vec(m).unwrap()
                 },
-                verify: &|_, m, sig| rs::UnparsedPublicKey::new(&rs::RSA_PKCS1_2048_8192_SHA256, &pk).verify(m, sig).is_ok(),
+                verify: &|i, m, sig| {
+                    let pk = PKey::from_rsa(Rsa::public_key_from_der_pkcs1(&pks[i]).unwrap()).unwrap();
+                    let mut v = Verifier::new(MessageDigest::sha256(), &pk).unwrap();
+                    v.verify_oneshot(sig, m).unwrap_or(false)
+                },
             });
         }
         _ => unreachable!("with_pooled is for the pre-quantum contenders"),
     }
 }
+
+/// (version, source commit, BLAKE3 of `git archive` at that commit) of the OpenSSL this binary builds.
+const OPENSSL_PROVENANCE: (&str, &str, &str) = ("OpenSSL 3.6.3, built from openssl-src 300.6.1+3.6.3 (crates.io .crate SHA-256 46eb8fb9fb3b61ce1c0f8a026c4c1a0714d3a9e138e7fbde78753ce2babc3846) through openssl 0.10.82", "aae016bfd52fcad2bc9657c2c782cfdf73b1ed5f", "747634333050a661f01efeb4b4bad4758e75886aeb6357cd7fe74f230fdb253a");
 
 fn make_msg(len: usize) -> Vec<u8> {
     (0..len).map(|i| (i.wrapping_mul(31).wrapping_add(7) & 0xff) as u8).collect()

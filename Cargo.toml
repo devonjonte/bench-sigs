@@ -11,8 +11,10 @@ zpq-blake2-160 = { git = "https://github.com/valargroup/bonsai", rev = "55798ebb
 leansphincs-layered = { git = "https://github.com/partylikeits1983/leanSPHINCS", rev = "8c06e0dd19b6025b3a98ad159099a4dd7d089905", default-features = false }
 # Keccak-256 of the message: leanSPHINCS signs a 32-byte message, so the harness hashes longer ones first.
 tiny-keccak = { version = "2", features = ["keccak"] }
-# Pre-quantum baselines, in the libraries most deployments use: ring (BoringSSL's assembly) and Bitcoin Core's libsecp256k1.
+# Pre-quantum baselines, in libraries most deployments use: ring (BoringSSL's assembly), OpenSSL and Bitcoin Core's libsecp256k1.
 ring = "=0.17.14"
+# RSA-2048 comes from OpenSSL, which generates keys as well as signing with them; built from source so every host runs one version.
+openssl = { version = "=0.10.82", features = ["vendored"] }
 secp256k1 = { version = "=0.33.1", default-features = false, features = ["std"] }
 clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev = "523e5c96126cf9cc2767e50095bf9e2abbf27abf" }
 verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "4d377d816f6d2920de6ba09db61921c40b7a46cc" }
