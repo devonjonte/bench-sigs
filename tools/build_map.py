@@ -209,6 +209,74 @@ CONTENDER_INFO = {
         "sig_bytes": 3466,
         "wire_bytes": 3498,
     },
+    "ed25519": {
+        "name": "Ed25519",
+        "short": "Ed25519",
+        "color": "#475569",
+        "param": "EdDSA over Curve25519 (RFC 8032), pre-quantum",
+        "impl": "ring 0.17.14 (BoringSSL-derived), 1 core",
+        "version": "ring 0.17.14 from crates.io (.crate SHA-256 a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7)",
+        "repo_url": "https://github.com/briansmith/ring",
+        "commit": "2723abbca9e83347d82b056d5b239c6604f786df",
+        "b3_tar": "32243fdb313430f742b18c45e0c69ff0601865bc6389d5d2340fb132599f4d5f",
+        "assumption": "Elliptic-curve discrete log (~128-bit classical)",
+        "caveat": "Pre-quantum: a large quantum computer breaks it.",
+        "pk_bytes": 32,
+        "sk_bytes": 32,
+        "sig_bytes": 64,
+        "wire_bytes": 96,
+    },
+    "ecdsa_p256": {
+        "name": "ECDSA P-256",
+        "short": "ECDSA P-256",
+        "color": "#64748b",
+        "param": "ECDSA over NIST P-256 with SHA-256 (FIPS 186-5), pre-quantum",
+        "impl": "ring 0.17.14 (BoringSSL-derived), 1 core; uncompressed public key, fixed-width signature",
+        "version": "ring 0.17.14 from crates.io (.crate SHA-256 a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7)",
+        "repo_url": "https://github.com/briansmith/ring",
+        "commit": "2723abbca9e83347d82b056d5b239c6604f786df",
+        "b3_tar": "32243fdb313430f742b18c45e0c69ff0601865bc6389d5d2340fb132599f4d5f",
+        "assumption": "Elliptic-curve discrete log (~128-bit classical)",
+        "caveat": "Pre-quantum: a large quantum computer breaks it.",
+        "pk_bytes": 65,
+        "sk_bytes": 32,
+        "sig_bytes": 64,
+        "wire_bytes": 129,
+    },
+    "ecdsa_secp256k1": {
+        "name": "ECDSA secp256k1",
+        "short": "secp256k1",
+        "color": "#78716c",
+        "param": "ECDSA over secp256k1 (Bitcoin, Ethereum), pre-quantum",
+        "impl": "Bitcoin Core's libsecp256k1 through the secp256k1 crate, 1 core; compressed public key, compact signature. It signs a 32-byte digest, so this harness hashes each message with SHA-256 inside the timed sign and verify.",
+        "version": "secp256k1 0.33.1 from crates.io (.crate SHA-256 d7f404a8dab7a7a5a631e741d8699aa9c8e1d689fc26ccf897c7187565490b69; libsecp256k1 6e2c8bc4ecdc via secp256k1-sys 0.14.1)",
+        "repo_url": "https://github.com/rust-bitcoin/rust-secp256k1",
+        "commit": "8820a6e310be639d27ded9e3cc9bf3895fde545a",
+        "b3_tar": "f41c99abc14a746965d8909596ec7152fb53439819a5f656d913d441e6ab4f59",
+        "assumption": "Elliptic-curve discrete log (~128-bit classical)",
+        "caveat": "Pre-quantum: a large quantum computer breaks it. Messages are hashed with SHA-256 by this harness, inside the timings.",
+        "pk_bytes": 33,
+        "sk_bytes": 32,
+        "sig_bytes": 64,
+        "wire_bytes": 97,
+    },
+    "rsa2048": {
+        "name": "RSA-2048",
+        "short": "RSA-2048",
+        "color": "#a8a29e",
+        "param": "RSA-2048, PKCS#1 v1.5 with SHA-256, e = 65537, pre-quantum",
+        "impl": "ring 0.17.14 (BoringSSL-derived), 1 core; one fixed test key, since ring generates no RSA keys",
+        "version": "ring 0.17.14 from crates.io (.crate SHA-256 a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7)",
+        "repo_url": "https://github.com/briansmith/ring",
+        "commit": "2723abbca9e83347d82b056d5b239c6604f786df",
+        "b3_tar": "32243fdb313430f742b18c45e0c69ff0601865bc6389d5d2340fb132599f4d5f",
+        "assumption": "Integer factoring (~112-bit classical)",
+        "caveat": "Pre-quantum: a large quantum computer breaks it. No key-generation time: the library signs with a key made elsewhere.",
+        "pk_bytes": 270,
+        "sk_bytes": 1219,
+        "sig_bytes": 256,
+        "wire_bytes": 526,
+    },
 }
 
 # Supporting libraries & reference benchmark artifacts for full investigator reproducibility.
@@ -477,7 +545,7 @@ HTML_TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Post-Quantum Signatures: BLINCS-128-0x5F vs Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST — Benchmark Map</title>
+<title>Post-Quantum Signatures: BLINCS-128-0x5F vs Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44, FAEST &amp; pre-quantum baselines — Benchmark Map</title>
 <style>
 :root {
   --bg: #fdfdfc;
@@ -655,7 +723,7 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
 </style>
 </head>
 <body>
-<h1>Post-quantum signatures: BLINCS-128-0x5F, Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST-EM-128s</h1>
+<h1>Post-quantum signatures: BLINCS-128-0x5F, Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST-EM-128s, with pre-quantum Ed25519, ECDSA and RSA for scale</h1>
 <p class="sub">
   Single-core, bare-metal comparison of post-quantum signature schemes across 7 CPUs (Apple M6/M4, Zen 5, Ice Lake, Zen 3, AmpereOne) plus <b>ARM Cortex-M (M4/M33 &amp; M55 Helium MVE)</b> —
   weighting <b>signature &amp; verifying-key wire size</b> alongside verification latency, signing latency, key generation, and large-message scaling.
@@ -814,7 +882,8 @@ const REPORT = @REPORT_JSON@;
 const ORDER = [
   "signet", "bonsai_regular", "bonsai_custody", "leansphincs",
   "slh_dsa_sha2_128s", "slh_dsa_sha2_128f", "fndsa512",
-  "mldsa44", "mldsa44_vg", "faest_em_128s"
+  "mldsa44", "mldsa44_vg", "faest_em_128s",
+  "ed25519", "ecdsa_p256", "ecdsa_secp256k1", "rsa2048"
 ].filter(k => REPORT.contenders[k]);
 const MSG_POINTS = ["64 B", "1 KiB", "64 KiB", "1 MiB", "16 MiB"];
 const MSG_BYTES = { "64 B": 64, "1 KiB": 1024, "64 KiB": 65536, "1 MiB": 1048576, "16 MiB": 16777216 };
