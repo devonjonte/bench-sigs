@@ -9,6 +9,9 @@ use blincs_bt::scheme_4ary::{
     P3_K12_OPT, P4_D4_F16, P4_D4_FAST, P4_F16, P4_F18, P4_K12, P4_Q30_F16, P4_Q30_K12, P4_Q30_K18,
     Turbo4Keypair, Turbo4Params, Turbo4Scratch, verify_turbo4,
 };
+use blincs_bt::scheme_opt2::{
+    Opt2Keypair, Opt2Params, Opt2Scratch, P_OPT1_16, P_OPT2_15, P_OPT2_16, verify_opt2,
+};
 use blincs_bt::scheme_chunk::{
     Keypair5fChunk, SIG_5F_CHUNK_LEN, SignScratch5fChunk, TURBO_C_D4_FAST, TURBO_C_FORS16,
     TURBO_C_FORS18, TURBO_C_Q30, TURBO_C_Q30_FAST, TurboChunkKeypair, TurboChunkParams,
@@ -131,6 +134,9 @@ enum Contender {
     Blincs4aQ30K12,
     Blincs4aQ30K18,
     Blincs3aK12Opt,
+    BlincsOpt2_16,
+    BlincsOpt2_15,
+    BlincsOpt1_16,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -183,6 +189,9 @@ impl Contender {
             "blincs_4a_q30_k12" => Self::Blincs4aQ30K12,
             "blincs_4a_q30_k18" => Self::Blincs4aQ30K18,
             "blincs_3a_k12_opt" => Self::Blincs3aK12Opt,
+            "blincs_opt2_16" => Self::BlincsOpt2_16,
+            "blincs_opt2_15" => Self::BlincsOpt2_15,
+            "blincs_opt1_16" => Self::BlincsOpt1_16,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -236,6 +245,9 @@ impl Contender {
             Self::Blincs4aQ30K12 => "blincs_4a_q30_k12",
             Self::Blincs4aQ30K18 => "blincs_4a_q30_k18",
             Self::Blincs3aK12Opt => "blincs_3a_k12_opt",
+            Self::BlincsOpt2_16 => "blincs_opt2_16",
+            Self::BlincsOpt2_15 => "blincs_opt2_15",
+            Self::BlincsOpt1_16 => "blincs_opt1_16",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -293,7 +305,10 @@ impl Contender {
             | Self::Blincs4aQ30F16
             | Self::Blincs4aQ30K12
             | Self::Blincs4aQ30K18
-            | Self::Blincs3aK12Opt => (
+            | Self::Blincs3aK12Opt
+            | Self::BlincsOpt2_16
+            | Self::BlincsOpt2_15
+            | Self::BlincsOpt1_16 => (
                 "https://github.com/devonjonte/bench-sigs",
                 "exp/blincs-breakthrough (pure upstream BLAKE3 8288b84a)",
                 "0000000000000000000000000000000000000000",
@@ -393,6 +408,9 @@ impl Contender {
             Self::Blincs4aQ30K12 => (32, 32, P4_Q30_K12.sig_bytes()),
             Self::Blincs4aQ30K18 => (32, 32, P4_Q30_K18.sig_bytes()),
             Self::Blincs3aK12Opt => (32, 32, P3_K12_OPT.sig_bytes()),
+            Self::BlincsOpt2_16 => (32, 32, P_OPT2_16.sig_bytes()),
+            Self::BlincsOpt2_15 => (32, 32, P_OPT2_15.sig_bytes()),
+            Self::BlincsOpt1_16 => (32, 32, P_OPT1_16.sig_bytes()),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -892,6 +910,20 @@ fn self_test_all() {
             assert!(!verify_turbo4(&p, &kp.pk_bytes, &msg, &bad_sig, pad), "{} bad wots", p.name);
             let mut bad_ckpt = sig.clone(); bad_ckpt[36 + 4 * p.d] ^= 1;
             assert!(!verify_turbo4(&p, &kp.pk_bytes, &msg, &bad_ckpt, pad), "{} bad ckpt", p.name);
+            eprintln!("SELF-TEST PASS: {} (pk=32 B, sig={} B)", p.name, p.sig_bytes());
+        }
+
+        let mut sco2 = Opt2Scratch::new();
+        for p in [P_OPT2_16, P_OPT2_15, P_OPT1_16] {
+            let kp = Opt2Keypair::from_seed(p, &seed);
+            let sig = kp.sign(&msg, &rnd, &mut sco2);
+            assert_eq!(sig.len(), p.sig_bytes());
+            assert!(verify_opt2(&p, &kp.pk_bytes, &msg, &sig, pad), "{} verify ok", p.name);
+            assert!(!verify_opt2(&p, &kp.pk_bytes, &bad_msg, &sig, pad), "{} bad msg", p.name);
+            let mut bad_sig = sig.clone(); bad_sig[sig.len() - 1] ^= 1;
+            assert!(!verify_opt2(&p, &kp.pk_bytes, &msg, &bad_sig, pad), "{} bad merkle", p.name);
+            let mut bad_ctrw = sig.clone(); bad_ctrw[39] |= 0x80; // bit 31 set -> violates < 2^27 SUF-CMA!
+            assert!(!verify_opt2(&p, &kp.pk_bytes, &msg, &bad_ctrw, pad), "{} bad ctr_w canonical", p.name);
             eprintln!("SELF-TEST PASS: {} (pk=32 B, sig={} B)", p.name, p.sig_bytes());
         }
     }
@@ -1767,6 +1799,71 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                         clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
                             |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
                             |idx| { assert!(black_box(verify_turbo4(&p, black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]), pad))); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
+        Contender::BlincsOpt2_16 | Contender::BlincsOpt2_15 | Contender::BlincsOpt1_16 => {
+            blake3_servil_core::initialize();
+            let pad = blincs_bt::has_avx512();
+            let p: Opt2Params = match c {
+                Contender::BlincsOpt2_16 => P_OPT2_16,
+                Contender::BlincsOpt2_15 => P_OPT2_15,
+                Contender::BlincsOpt1_16 => P_OPT1_16,
+                _ => unreachable!(),
+            };
+            let mut sc = Opt2Scratch::new();
+            let sks: Vec<Opt2Keypair> = seeds.iter().map(|s| Opt2Keypair::from_seed(p, s)).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| s.pk_bytes).collect();
+            let salts: Vec<[u8; 32]> = (0..POOL_SIZE).map(|i| make_seed(100 + i)).collect();
+            for i in 0..4 {
+                let sp = sks[i].sign(b"warmup", &salts[i], &mut sc);
+                assert!(verify_opt2(&p, &vks[i], b"warmup", &sp, pad));
+            }
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(Opt2Keypair::from_seed(p, black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<Vec<u8>> = sks.iter().enumerate().map(|(i, sk)| sk.sign(&msg, &salts[i], &mut sc)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    assert!(verify_opt2(&p, vk, &msg, sig, pad));
+                }
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    black_box(sks[idx].sign(black_box(&msg), black_box(&salts[idx]), &mut sc));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(verify_opt2(&p, black_box(&vks[idx]), black_box(&msg), black_box(&sigs[idx]), pad)));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = isi % POOL_SIZE; isi += 1; },
+                            |idx| { black_box(sks[*idx].sign(black_box(&msg), black_box(&salts[*idx]), &mut sc)); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
+                            |idx| { assert!(black_box(verify_opt2(&p, black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]), pad))); },
                         )
                     }).collect();
                     emit_prepared(c.key(), "verify_idle", label, len, &ivb);
