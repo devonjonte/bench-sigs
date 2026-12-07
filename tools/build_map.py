@@ -799,8 +799,8 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
     <div class="bar-group" id="host-pills"><span class="bar-label">Machine</span></div>
     <div class="bar-group" id="wire-pills">
       <span class="bar-label">Wire Size</span>
-      <button class="pill active" data-wire="total">Verifying key + Signature</button>
-      <button class="pill" data-wire="sig">Signature only</button>
+      <button class="pill active" data-wire="sig">Signature only</button>
+      <button class="pill" data-wire="total">Verifying key + Signature</button>
     </div>
   </div>
   <div class="bar-row-ctrl">
@@ -967,7 +967,7 @@ function defaultEnabled() {
 
 let state = {
   host: REPORT.host_order[0],
-  wire: "total", // "total" (pk + sig stacked) or "sig"
+  wire: "sig", // "sig" (signature only, default) or "total" (pk + sig stacked)
   enabled: defaultEnabled(),
   openCard: null,
   matrixWl: "verify|64 B",
