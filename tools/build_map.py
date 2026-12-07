@@ -322,11 +322,11 @@ for _key, (_family, _group, _color, _default_on) in FAMILY_OF.items():
 SUPPORT_PROVENANCE = [
     {
         "name": "blake3-servil-core (Z3-proved 64-bit counter-tweak API)",
-        "version": "feat/tweak-counter @ aba4e7e7 (pre-0.16.0)",
+        "version": "feat/tweak-counter @ f05f016b (pre-0.16.0)",
         "repo_url": "https://github.com/devonjonte/BLAKE3",
-        "commit": "aba4e7e7dfeddd0925a088c92a63d4b72ca14247",
-        "b3_tar": "78b6188d84ea7fd9a6d501003518c774e55d4ca40409c9975b04b42eb79be526",
-        "note": "General-purpose 64-bit counter-tweak single-block API (compress_at / compress_many_at / compress_counter_range / compress_chains_16) on servil-software-factory/BLAKE3:next: 20 packed_tweak{0,16,32,64} SIMD kernels (AVX-512 x32/x16, AVX2 x8, SME2 x16, NEON 8+3; 234/234 symbolic cases Z3-proved against BLAKE3's Lean spec) plus zero-new-asm Cortex-M55 Helium MVE & Cortex-M33 Thumb-2.",
+        "commit": "f05f016b57ca98661f9c14ca29e744747b8db614",
+        "b3_tar": "275623f3ca05d0808e0062f555dba0d658d98df12c570ffc5e535aaf29a0ed26",
+        "note": "General-purpose 64-bit counter-tweak single-block API (compress_at / compress_many_at / compress_many_32_sequential / compress_counter_range / compress_chains_16_strided / find_counter_range_at) on servil-software-factory/BLAKE3:next across AVX-512 x32/x16, AVX2 x8, pure 16-lane SME2, and NEON 8+3 (394/394 symbolic cases Z3-proved against BLAKE3's Lean spec: 234 x86 + 160 AArch64) plus zero-new-asm Cortex-M55 Helium MVE & Cortex-M33 Thumb-2.",
     },
     {
         "name": "blake3-servil-core (Cortex-M barrel-shifter + chain opt)",
