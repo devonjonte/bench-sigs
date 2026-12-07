@@ -96,6 +96,23 @@ CONTENDER_INFO = {
         "sig_bytes": 7812,
         "wire_bytes": 7852,
     },
+    "leansphincs": {
+        "name": "leanSPHINCS",
+        "short": "leanSPHINCS",
+        "color": "#b45309",
+        "param": "leanSPHINCS as EthLib specifies it (Keccak-256, hypertree 10+8+8, FORS 24×10, WOTS+C, q ≤ 2³⁰)",
+        "impl": "partylikeits1983/leanSPHINCS Rust crate: a port of the Python reference over scalar tiny-keccak; sign checks its own signature before returning; built without its parallel feature (1 core). It signs a 32-byte message, so this harness hashes each message with Keccak-256 inside the timed sign and verify.",
+        "version": "leansphincs-layered 0.1.0 (main; EthLib PR #152 parameters; default-features=false)",
+        "repo_url": "https://github.com/partylikeits1983/leanSPHINCS",
+        "commit": "8c06e0dd19b6025b3a98ad159099a4dd7d089905",
+        "b3_tar": "4c65a79ae9126046e2475fa6e60090420293e392783207684f39b5576311df0b",
+        "assumption": "Hash-only (Keccak-256, N = 16 B, q ≤ 2³⁰)",
+        "caveat": "Reference port, not tuned for speed. Message lengths beyond 32 B are hashed with Keccak-256 by this harness, inside the timings.",
+        "pk_bytes": 32,
+        "sk_bytes": 32,
+        "sig_bytes": 7740,
+        "wire_bytes": 7772,
+    },
     "slh_dsa_sha2_128s": {
         "name": "SLH-DSA-SHA2-128s",
         "short": "SLH-DSA-128s",
@@ -460,7 +477,7 @@ HTML_TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Post-Quantum Signatures: BLINCS-128-0x5F vs Bonsai, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST — Benchmark Map</title>
+<title>Post-Quantum Signatures: BLINCS-128-0x5F vs Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST — Benchmark Map</title>
 <style>
 :root {
   --bg: #fdfdfc;
@@ -638,7 +655,7 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
 </style>
 </head>
 <body>
-<h1>Post-quantum signatures: BLINCS-128-0x5F, Bonsai, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST-EM-128s</h1>
+<h1>Post-quantum signatures: BLINCS-128-0x5F, Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST-EM-128s</h1>
 <p class="sub">
   Single-core, bare-metal comparison of post-quantum signature schemes across 7 CPUs (Apple M6/M4, Zen 5, Ice Lake, Zen 3, AmpereOne) plus <b>ARM Cortex-M (M4/M33 &amp; M55 Helium MVE)</b> —
   weighting <b>signature &amp; verifying-key wire size</b> alongside verification latency, signing latency, key generation, and large-message scaling.
@@ -795,7 +812,7 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
 <script>
 const REPORT = @REPORT_JSON@;
 const ORDER = [
-  "signet", "bonsai_regular", "bonsai_custody",
+  "signet", "bonsai_regular", "bonsai_custody", "leansphincs",
   "slh_dsa_sha2_128s", "slh_dsa_sha2_128f", "fndsa512",
   "mldsa44", "mldsa44_vg", "faest_em_128s"
 ].filter(k => REPORT.contenders[k]);
@@ -957,6 +974,7 @@ function renderProfiles() {
       <div class="prof-title"><span>${info.name}</span><span class="prof-state">${on ? "on" : "off"}</span></div>
       <div class="prof-param">${info.param}</div>
       <div class="prof-meta">${info.assumption}</div>
+      ${info.caveat ? `<div class="prof-meta" style="font-style:italic">${info.caveat}</div>` : ""}
       <div class="prof-sizes mono">
         <span>Sig <b>${fmtBytes(info.sig_bytes)}</b></span>
         <span>PK <b>${fmtBytes(info.pk_bytes)}</b></span>
