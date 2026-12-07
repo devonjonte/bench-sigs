@@ -68,13 +68,13 @@ CONTENDER_INFO = {
         "name": "Bonsai (Regular)",
         "short": "Bonsai (Reg)",
         "color": "#16a34a",
-        "param": "ZPQ-SHA2-160 Regular (pruned 512 top leaves, q ≤ 2²¹)",
-        "impl": "valargroup/bonsai PR #14/#15 (direct midstate compress + 1-block WOTS search + ring SHA-2 verifier, 1 core)",
-        "version": "0.1.0 (PR #14/#15, adam/keystone-sha512-asm)",
+        "param": "ZPQ-B2SB-160 Regular (BLAKE2s/2b + WOTS+C, 512 top leaves, q ≤ 2²¹)",
+        "impl": "valargroup/bonsai zpq-blake2-160 0.4.0 unreleased (BLAKE2s-256 + BLAKE2b-512, BLAKE2s parents, RustCrypto blake2 0.10.6, features=[\"sign\"], 1 core)",
+        "version": "zpq-blake2-160 0.4.0 (unreleased main, BLAKE2s/2b + WOTS+C, PR #40; default-features=false, features=[\"sign\"])",
         "repo_url": "https://github.com/valargroup/bonsai",
-        "commit": "db950b52933c726dc52ad6c4ae324eba922e8c7d",
-        "b3_tar": "94b4d0075f7757a353bd46c43ce3d9aead3b65dbb76b1b3ab55fc3ba9facc52a",
-        "assumption": "Hash-only (SHA-256 + SHA-512, N = 20 B, q ≤ 2²¹)",
+        "commit": "55798ebb147b4293c4d7708e15b458645a407941",
+        "b3_tar": "bcd833a420127b3be6b21a0c178b431898b4bef707934918aea84c5960a333ea",
+        "assumption": "Hash-only (BLAKE2s-256 + BLAKE2b-512, N = 20 B, q ≤ 2²¹)",
         "pk_bytes": 40,
         "sk_bytes": 60,
         "sig_bytes": 7812,
@@ -84,13 +84,13 @@ CONTENDER_INFO = {
         "name": "Bonsai (Custody)",
         "short": "Bonsai (Cust)",
         "color": "#15803d",
-        "param": "ZPQ-SHA2-160 Custody (full 65,536 top leaves, q ≤ 2²⁸)",
-        "impl": "valargroup/bonsai PR #14/#15 (direct midstate compress + 1-block WOTS search + ring SHA-2 verifier, 1 core)",
-        "version": "0.1.0 (PR #14/#15, adam/keystone-sha512-asm)",
+        "param": "ZPQ-B2SB-160 Custody (BLAKE2s/2b + WOTS+C, 65,536 top leaves, q ≤ 2²⁸)",
+        "impl": "valargroup/bonsai zpq-blake2-160 0.4.0 unreleased (BLAKE2s-256 + BLAKE2b-512, BLAKE2s parents, RustCrypto blake2 0.10.6, features=[\"sign\"], 1 core)",
+        "version": "zpq-blake2-160 0.4.0 (unreleased main, BLAKE2s/2b + WOTS+C, PR #40; default-features=false, features=[\"sign\"])",
         "repo_url": "https://github.com/valargroup/bonsai",
-        "commit": "db950b52933c726dc52ad6c4ae324eba922e8c7d",
-        "b3_tar": "94b4d0075f7757a353bd46c43ce3d9aead3b65dbb76b1b3ab55fc3ba9facc52a",
-        "assumption": "Hash-only (SHA-256 + SHA-512, N = 20 B, q ≤ 2²⁸)",
+        "commit": "55798ebb147b4293c4d7708e15b458645a407941",
+        "b3_tar": "bcd833a420127b3be6b21a0c178b431898b4bef707934918aea84c5960a333ea",
+        "assumption": "Hash-only (BLAKE2s-256 + BLAKE2b-512, N = 20 B, q ≤ 2²⁸)",
         "pk_bytes": 40,
         "sk_bytes": 60,
         "sig_bytes": 7812,
@@ -237,12 +237,20 @@ SUPPORT_PROVENANCE = [
         "note": "Direct STM32F407VG Cortex-M4F cycle, stack, and Flash measurements (BLAKE3 of benchmarks.csv).",
     },
     {
-        "name": "valargroup/bonsai Ledger lean signer (PR #16)",
-        "version": "PR #16 (adam/ledger-lean-signer)",
+        "name": "valargroup/bonsai Ledger BLAKE2s streaming signer (PR #40)",
+        "version": "zpq-blake2-160 0.4.0 (unreleased main, Thumb-2 BLAKE2s + BLAKE2s parents)",
         "repo_url": "https://github.com/valargroup/bonsai",
-        "commit": "7b9046eb15",
-        "b3_tar": "see PR #16 docs/measurements.md",
-        "note": "Physical Ledger Nano S Plus (OS 1.7.0: 11.10 s setup / 11.85 s median / 13.08 s p90 sign) and Ledger Flex (11.38 s / 13.36 s p90).",
+        "commit": "55798ebb147b4293c4d7708e15b458645a407941",
+        "b3_tar": "bcd833a420127b3be6b21a0c178b431898b4bef707934918aea84c5960a333ea",
+        "note": "Physical Ledger Nano S Plus (Dec 6, 2026: 9.56 s median setup / 8.38 s median / 9.46 s p90 sign, down from 11.10 s / 11.85 s under historical SHA-2 PR #16).",
+    },
+    {
+        "name": "valargroup/bonsai historical SHA-2 Keystone 3 Cortex-M4 (PR #15)",
+        "version": "0.1.0 (historical SHA-2 baseline, adam/keystone-sha512-asm)",
+        "repo_url": "https://github.com/valargroup/bonsai",
+        "commit": "db950b52933c726dc52ad6c4ae324eba922e8c7d",
+        "b3_tar": "94b4d0075f7757a353bd46c43ce3d9aead3b65dbb76b1b3ab55fc3ba9facc52a",
+        "note": "ValarGroup's published Keystone 3 Cortex-M4 (@ 204 MHz, QSPI flash) hardware ground truth (3.24 s setup / 3.49 s sign / 19.8 ms verify) precedes the BLAKE2 switch; shown in Section 6 until ValarGroup publishes Keystone 3 BLAKE2 hardware data.",
     },
 ]
 
@@ -267,18 +275,18 @@ CORTEX_M_DATA = {
         },
         "bonsai_regular": {
             "m4_kind": "hw",
-            "m4_label": "Keystone 3 M4 hw (PR #15)",
+            "m4_label": "Keystone 3 M4 hw (SHA-2 PR #15)",
             "m55_label": "model (MVE SHA-256 + scalar SHA-512)",
             "m4_cyc": {"keygen": 660960000, "sign": 711960000, "verify": 4039200},
             "m55_cyc": {"keygen": 289864000, "sign": 300480650, "verify": 1451250},
             "flash_bytes": 18450,
             "flash_src": "thumbv7em ELF",
             "verify_stack": 3652,
-            "note": "M4 cycles directly measured by ValarGroup (Dec 4, 2026, PR #15 db950b52 w/ lib25519 M4 SHA-512 asm) on physical Keystone 3 (Cortex-M4 @ 204 MHz, QSPI flash + 32 KiB cache): 3.24 s setup (661.0M cyc), 3.49 s sign (712.0M cyc), 19.8 ms verify (4.04M cyc); measured 46 µs = 9,384 cyc per SHA-512 block (~2,822 cyc/SHA-256 block). Note: idealized zero-wait-state Thumb-2 asm SHA-2 (1,800/3,800 cyc) would be ~1.73M cyc Verify — still 2.9× behind BLINCS-128-0x5F (0.60M cyc). Physical Ledger Nano S Plus (PR #16 lean Rust) = 11.10 s setup / 11.85 s median (13.08 s p90) sign; Ledger Flex = 11.38 s / 13.36 s p90. Helium MVE lacks 64-bit integer SIMD, so SHA-512 stays 1.0×.",
+            "note": "M4 cycles directly measured by ValarGroup on their historical SHA-2 build (Dec 4, 2026, PR #15 db950b52 w/ lib25519 M4 SHA-512 asm) on physical Keystone 3 (Cortex-M4 @ 204 MHz, QSPI flash + 32 KiB cache): 3.24 s setup (661.0M cyc), 3.49 s sign (712.0M cyc), 19.8 ms verify (4.04M cyc); measured 46 µs = 9,384 cyc per SHA-512 block (~2,822 cyc/SHA-256 block). ValarGroup's Dec 6 BLAKE2s streaming signer (55798ebb) improved physical Ledger Nano S Plus to 9.56 s setup / 8.38 s median (9.46 s p90) sign (from 11.10 s / 11.85 s under SHA-2); Keystone 3 BLAKE2 hardware data is not yet published.",
         },
         "bonsai_custody": {
             "m4_kind": "model",
-            "m4_label": "model (Keystone 3 M4 PR #15 rates)",
+            "m4_label": "model (Keystone 3 SHA-2 PR #15 rates)",
             "m55_label": "model (MVE SHA-256 + scalar SHA-512)",
             "m4_cyc": {"keygen": 84562000000, "sign": 1044800000, "verify": 4039200},
             "m55_cyc": {"keygen": 37093372400, "sign": 434317450, "verify": 1451250},
@@ -757,10 +765,9 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
   <table class="tbl" id="cm-table"></table>
 </div>
 <div class="hw-note-box">
-  <b>Measured physical hardware wallets &amp; Cortex-M4 devices (ValarGroup, Dec 4, 2026):</b>
-  <b>Keystone 3</b> (Cortex-M4 @ 204 MHz, QSPI flash, Bonsai PR #15 w/ <code>lib25519</code> SHA-512 asm): <b>3.24 s</b> key setup, <b>3.49 s</b> signing, <b>19.8 ms</b> verify (pure Rust PR #14: 3.4 s / 4.1 s / 26 ms).
-  <b>Ledger Nano S Plus</b> (ST33K1, Bonsai PR #16 lean Rust): <b>11.10 s</b> setup, <b>11.85 s</b> median / <b>13.08 s</b> p90 signing (down from 20.33 s / 23.96 s).
-  <b>Ledger Flex</b>: <b>11.38 s</b> setup, <b>12.12 s</b> median / <b>13.36 s</b> p90 signing.
+  <b>Measured physical hardware wallets &amp; Cortex-M4 devices (ValarGroup, Dec 4–6, 2026):</b>
+  <b>Ledger Nano S Plus (BLAKE2s parents, Dec 6 <code>55798ebb</code>):</b> <b>9.56 s</b> median setup, <b>8.38 s</b> median / <b>9.46 s</b> p90 signing (down from historical SHA-2 PR #16: 11.10 s / 11.85 s / 13.08 s; Ledger Flex SHA-2: 11.38 s / 12.12 s / 13.36 s).
+  <b>Keystone 3 (historical SHA-2 PR #15 <code>db950b52</code> w/ <code>lib25519</code> SHA-512 asm, Cortex-M4 @ 204 MHz, QSPI flash):</b> <b>3.24 s</b> key setup, <b>3.49 s</b> signing, <b>19.8 ms</b> verify (used in the Cortex-M4 table above pending ValarGroup Keystone 3 BLAKE2 hardware measurements).
 </div>
 <details class="run" style="margin-top:10px">
   <summary>Cortex-M calibration, cross-compilation &amp; Helium MVE methodology</summary>
@@ -900,12 +907,18 @@ function renderProvenance() {
             <th style="text-align:left">BLAKE3 Source Hash (<code>git archive | b3sum</code>)</th>
           </tr></thead>
           <tbody>
-            ${provRows.map(r => `<tr>
+            ${provRows.map(r => {
+              const isSha = /^[0-9a-f]{40}$/i.test(r.commit || "");
+              const commitHtml = isSha
+                ? `<a href="${r.repo_url}/commit/${r.commit}" target="_blank" rel="noopener"><code>${r.commit}</code></a>`
+                : `<code>${r.commit}</code>`;
+              return `<tr>
               <td><b>${r.name}</b></td>
               <td style="text-align:left">${r.version || ""}</td>
-              <td style="text-align:left"><a href="${r.repo_url}" target="_blank" rel="noopener">${r.repo_url.replace("https://", "")}</a><br><code>${r.commit}</code></td>
+              <td style="text-align:left"><a href="${r.repo_url}" target="_blank" rel="noopener">${r.repo_url.replace("https://", "")}</a><br>${commitHtml}</td>
               <td style="text-align:left"><code>${r.b3_tar}</code></td>
-            </tr>`).join("")}
+            </tr>`;
+            }).join("")}
           </tbody>
         </table>
       </div>
