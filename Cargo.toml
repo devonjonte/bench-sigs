@@ -5,6 +5,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
+blake3-servil-core = "0.15"
 signet = { git = "https://github.com/devonjonte/signet", rev = "affcdefea3e8c983fa052c181da67c20663aecef" }
 zpq-blake2-160 = { git = "https://github.com/valargroup/bonsai", rev = "55798ebb147b4293c4d7708e15b458645a407941", default-features = false, features = ["sign"] }
 # leanSPHINCS as EthLib specifies it (layered 10+8+8). default-features = false leaves out rayon: one core, like every contender.

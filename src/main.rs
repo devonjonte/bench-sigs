@@ -1,6 +1,14 @@
 //! Head-to-head single-core benchmark: Signet BLINCS-128-0x5F vs Bonsai (Regular & Custody) vs leanSPHINCS vs pre-quantum Ed25519, ECDSA and RSA-2048 vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
 //! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
 
+#[allow(dead_code)]
+mod blincs_bt;
+
+use blincs_bt::scheme_0x5f::{Keypair0x5f, SIG_PAR_LEN, SignScratch0x5f, verify_par};
+use blincs_bt::scheme_turbo::{
+    TURBO_D3_FORS16_S66, TURBO_D3_FORS18_S66, TURBO_D3_Q30, TURBO_D3_Q30_FAST, TURBO_D4_FAST,
+    TurboKeypair, TurboParams, TurboSignScratch, verify_turbo,
+};
 use signet::{Context, IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet, SignetId};
 use leansphincs_layered::{PUB_KEY_SIZE as LEAN_PK_BYTES, SIG_SIZE as LEAN_SIG_BYTES, Signer as LeanSigner, verify as lean_verify};
 use ring::signature::KeyPair as _;
@@ -80,6 +88,13 @@ unsafe extern "C" {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Contender {
     Signet,
+    Blincs0x5fPar,
+    BlincsTurboFors,
+    BlincsTurboForsBulk,
+    BlincsTurboFors16,
+    BlincsTurboQ30,
+    BlincsTurboQ30Fast,
+    BlincsTurboD4Fast,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -103,6 +118,13 @@ impl Contender {
     fn from_str(s: &str) -> Self {
         match s {
             "signet" => Self::Signet,
+            "blincs_0x5f_par" => Self::Blincs0x5fPar,
+            "blincs_turbo_fors" => Self::BlincsTurboFors,
+            "blincs_turbo_fors_bulk" => Self::BlincsTurboForsBulk,
+            "blincs_turbo_fors16" => Self::BlincsTurboFors16,
+            "blincs_turbo_q30" => Self::BlincsTurboQ30,
+            "blincs_turbo_q30_fast" => Self::BlincsTurboQ30Fast,
+            "blincs_turbo_d4_fast" => Self::BlincsTurboD4Fast,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -127,6 +149,13 @@ impl Contender {
     fn key(self) -> &'static str {
         match self {
             Self::Signet => "signet",
+            Self::Blincs0x5fPar => "blincs_0x5f_par",
+            Self::BlincsTurboFors => "blincs_turbo_fors",
+            Self::BlincsTurboForsBulk => "blincs_turbo_fors_bulk",
+            Self::BlincsTurboFors16 => "blincs_turbo_fors16",
+            Self::BlincsTurboQ30 => "blincs_turbo_q30",
+            Self::BlincsTurboQ30Fast => "blincs_turbo_q30_fast",
+            Self::BlincsTurboD4Fast => "blincs_turbo_d4_fast",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -155,6 +184,18 @@ impl Contender {
                 "0.1.0 (BLINCS-128-0x5F, exp/blincs-q10a)",
                 "affcdefea3e8c983fa052c181da67c20663aecef",
                 "ed0837a335f5471b00e66715199102ba497fd08af0e90a648491a0300b854d61",
+            ),
+            Self::Blincs0x5fPar
+            | Self::BlincsTurboFors
+            | Self::BlincsTurboForsBulk
+            | Self::BlincsTurboFors16
+            | Self::BlincsTurboQ30
+            | Self::BlincsTurboQ30Fast
+            | Self::BlincsTurboD4Fast => (
+                "https://github.com/devonjonte/bench-sigs",
+                "exp/blincs-breakthrough (pure upstream BLAKE3 8288b84a)",
+                "0000000000000000000000000000000000000000",
+                "0000000000000000000000000000000000000000000000000000000000000000",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
                 "https://github.com/valargroup/bonsai",
@@ -222,6 +263,12 @@ impl Contender {
     fn sizes(self) -> (usize, usize, usize) {
         match self {
             Self::Signet => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
+            Self::Blincs0x5fPar => (32, 32, SIG_PAR_LEN),
+            Self::BlincsTurboFors | Self::BlincsTurboForsBulk => (32, 32, TURBO_D3_FORS18_S66.sig_bytes()),
+            Self::BlincsTurboFors16 => (32, 32, TURBO_D3_FORS16_S66.sig_bytes()),
+            Self::BlincsTurboQ30 => (32, 32, TURBO_D3_Q30.sig_bytes()),
+            Self::BlincsTurboQ30Fast => (32, 32, TURBO_D3_Q30_FAST.sig_bytes()),
+            Self::BlincsTurboD4Fast => (32, 32, TURBO_D4_FAST.sig_bytes()),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -641,6 +688,34 @@ fn self_test_all() {
         eprintln!("SELF-TEST PASS: signet (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)", pk_b + sig_b);
     }
 
+    // 1b. BLINCS Breakthrough prototypes (0x5f_par + BLINCS-Turbo)
+    {
+        blake3_servil_core::initialize();
+        blincs_bt::hc8::ensure_init();
+        let pad = blincs_bt::has_avx512();
+        let mut sc5 = SignScratch0x5f::new();
+        let kp5 = Keypair0x5f::from_seed(&seed);
+        let (_, sp) = kp5.sign(&msg, &rnd, &mut sc5);
+        assert!(verify_par(&kp5.pk_bytes, &msg, &sp, false, pad), "0x5f_par verify ok");
+        assert!(!verify_par(&kp5.pk_bytes, &bad_msg, &sp, false, pad), "0x5f_par bad msg");
+        let mut bad_sp = sp; bad_sp[SIG_PAR_LEN - 1] ^= 1;
+        assert!(!verify_par(&kp5.pk_bytes, &msg, &bad_sp, false, pad), "0x5f_par bad ckpt");
+        eprintln!("SELF-TEST PASS: blincs_0x5f_par (pk=32 B, sig={SIG_PAR_LEN} B)");
+
+        let mut sct = TurboSignScratch::new();
+        for p in [TURBO_D3_FORS18_S66, TURBO_D3_FORS16_S66, TURBO_D3_Q30, TURBO_D3_Q30_FAST, TURBO_D4_FAST] {
+            let kp = TurboKeypair::from_seed(p, &seed);
+            let sig = kp.sign(&msg, &rnd, &mut sct);
+            assert_eq!(sig.len(), p.sig_bytes());
+            assert!(verify_turbo(&p, &kp.pk_bytes, &msg, &sig, false, pad), "{} verify ok", p.name);
+            assert!(verify_turbo(&p, &kp.pk_bytes, &msg, &sig, true, pad), "{} bulk verify ok", p.name);
+            assert!(!verify_turbo(&p, &kp.pk_bytes, &bad_msg, &sig, false, pad), "{} bad msg", p.name);
+            let mut bad_sig = sig.clone(); bad_sig[sig.len() - 1] ^= 1;
+            assert!(!verify_turbo(&p, &kp.pk_bytes, &msg, &bad_sig, false, pad), "{} bad ckpt", p.name);
+            eprintln!("SELF-TEST PASS: {} (pk=32 B, sig={} B)", p.name, p.sig_bytes());
+        }
+    }
+
     // 2. ML-DSA-44
     {
         let (pk_b, sk_b, sig_b) = Contender::Mldsa44.sizes();
@@ -1041,6 +1116,139 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 }
             }
             let _ = fs::remove_dir_all(&dir);
+        }
+        Contender::Blincs0x5fPar => {
+            blake3_servil_core::initialize();
+            blincs_bt::hc8::ensure_init();
+            let pad = blincs_bt::has_avx512();
+            let mut sc = SignScratch0x5f::new();
+            let sks: Vec<Keypair0x5f> = seeds.iter().map(Keypair0x5f::from_seed).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| s.pk_bytes).collect();
+            let salts: Vec<[u8; 32]> = (0..POOL_SIZE).map(|i| make_seed(100 + i)).collect();
+            for i in 0..4 {
+                let (_, sp) = sks[i].sign(b"warmup", &salts[i], &mut sc);
+                assert!(verify_par(&vks[i], b"warmup", &sp, false, pad));
+            }
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(Keypair0x5f::from_seed(black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<[u8; SIG_PAR_LEN]> = sks.iter().enumerate().map(|(i, sk)| sk.sign(&msg, &salts[i], &mut sc).1).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    assert!(verify_par(vk, &msg, sig, false, pad));
+                }
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    black_box(sks[idx].sign(black_box(&msg), black_box(&salts[idx]), &mut sc).1);
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(verify_par(black_box(&vks[idx]), black_box(&msg), black_box(&sigs[idx]), false, pad)));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = isi % POOL_SIZE; isi += 1; },
+                            |idx| { black_box(sks[*idx].sign(black_box(&msg), black_box(&salts[*idx]), &mut sc).1); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
+                            |idx| { assert!(black_box(verify_par(black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]), false, pad))); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
+        Contender::BlincsTurboFors
+        | Contender::BlincsTurboForsBulk
+        | Contender::BlincsTurboFors16
+        | Contender::BlincsTurboQ30
+        | Contender::BlincsTurboQ30Fast
+        | Contender::BlincsTurboD4Fast => {
+            blake3_servil_core::initialize();
+            let pad = blincs_bt::has_avx512();
+            let (p, use_bulk): (TurboParams, bool) = match c {
+                Contender::BlincsTurboFors => (TURBO_D3_FORS18_S66, false),
+                Contender::BlincsTurboForsBulk => (TURBO_D3_FORS18_S66, true),
+                Contender::BlincsTurboFors16 => (TURBO_D3_FORS16_S66, false),
+                Contender::BlincsTurboQ30 => (TURBO_D3_Q30, false),
+                Contender::BlincsTurboQ30Fast => (TURBO_D3_Q30_FAST, false),
+                Contender::BlincsTurboD4Fast => (TURBO_D4_FAST, false),
+                _ => unreachable!(),
+            };
+            let mut sc = TurboSignScratch::new();
+            let sks: Vec<TurboKeypair> = seeds.iter().map(|s| TurboKeypair::from_seed(p, s)).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| s.pk_bytes).collect();
+            let salts: Vec<[u8; 32]> = (0..POOL_SIZE).map(|i| make_seed(100 + i)).collect();
+            for i in 0..4 {
+                let sp = sks[i].sign(b"warmup", &salts[i], &mut sc);
+                assert!(verify_turbo(&p, &vks[i], b"warmup", &sp, use_bulk, pad));
+            }
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(TurboKeypair::from_seed(p, black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<Vec<u8>> = sks.iter().enumerate().map(|(i, sk)| sk.sign(&msg, &salts[i], &mut sc)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    assert!(verify_turbo(&p, vk, &msg, sig, use_bulk, pad));
+                }
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    black_box(sks[idx].sign(black_box(&msg), black_box(&salts[idx]), &mut sc));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(verify_turbo(&p, black_box(&vks[idx]), black_box(&msg), black_box(&sigs[idx]), use_bulk, pad)));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = isi % POOL_SIZE; isi += 1; },
+                            |idx| { black_box(sks[*idx].sign(black_box(&msg), black_box(&salts[*idx]), &mut sc)); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
+                            |idx| { assert!(black_box(verify_turbo(&p, black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]), use_bulk, pad))); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
         }
         Contender::Mldsa44 => {
             let mut pks = vec![vec![0u8; pk_b]; POOL_SIZE];
