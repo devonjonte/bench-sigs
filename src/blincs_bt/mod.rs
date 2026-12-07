@@ -1,6 +1,7 @@
 pub mod hc8;
 pub mod scheme_0x5f;
 pub mod scheme_chunk;
+pub mod scheme_split;
 pub mod scheme_turbo;
 
 #[inline(always)]

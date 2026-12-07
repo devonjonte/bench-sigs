@@ -10,6 +10,11 @@ use blincs_bt::scheme_chunk::{
     TURBO_C_FORS18, TURBO_C_Q30, TURBO_C_Q30_FAST, TurboChunkKeypair, TurboChunkParams,
     TurboChunkScratch, verify_5f_chunk, verify_turbo_chunk,
 };
+use blincs_bt::scheme_split::{
+    Keypair5fSplit, SIG_5F_SPLIT_LEN, SignScratch5fSplit, TURBO_S_D4_FAST, TURBO_S_FORS18,
+    TURBO_S_Q30, TURBO_S_Q30_S64, TurboSplitKeypair, TurboSplitParams, TurboSplitScratch,
+    verify_5f_split, verify_turbo_split,
+};
 use blincs_bt::scheme_turbo::{
     TURBO_D3_FORS16_S66, TURBO_D3_FORS18_S66, TURBO_D3_Q30, TURBO_D3_Q30_FAST, TURBO_D4_FAST,
     TurboKeypair, TurboParams, TurboSignScratch, verify_turbo,
@@ -106,6 +111,11 @@ enum Contender {
     BlincsTcQ30,
     BlincsTcQ30Fast,
     BlincsTcD4Fast,
+    Blincs0x5fSplit,
+    BlincsTsFors18,
+    BlincsTsQ30,
+    BlincsTsQ30S64,
+    BlincsTsD4Fast,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -142,6 +152,11 @@ impl Contender {
             "blincs_tc_q30" => Self::BlincsTcQ30,
             "blincs_tc_q30_fast" => Self::BlincsTcQ30Fast,
             "blincs_tc_d4_fast" => Self::BlincsTcD4Fast,
+            "blincs_0x5f_split" => Self::Blincs0x5fSplit,
+            "blincs_ts_fors18" => Self::BlincsTsFors18,
+            "blincs_ts_q30" => Self::BlincsTsQ30,
+            "blincs_ts_q30_s64" => Self::BlincsTsQ30S64,
+            "blincs_ts_d4_fast" => Self::BlincsTsD4Fast,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -179,6 +194,11 @@ impl Contender {
             Self::BlincsTcQ30 => "blincs_tc_q30",
             Self::BlincsTcQ30Fast => "blincs_tc_q30_fast",
             Self::BlincsTcD4Fast => "blincs_tc_d4_fast",
+            Self::Blincs0x5fSplit => "blincs_0x5f_split",
+            Self::BlincsTsFors18 => "blincs_ts_fors18",
+            Self::BlincsTsQ30 => "blincs_ts_q30",
+            Self::BlincsTsQ30S64 => "blincs_ts_q30_s64",
+            Self::BlincsTsD4Fast => "blincs_ts_d4_fast",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -220,7 +240,12 @@ impl Contender {
             | Self::BlincsTcFors16
             | Self::BlincsTcQ30
             | Self::BlincsTcQ30Fast
-            | Self::BlincsTcD4Fast => (
+            | Self::BlincsTcD4Fast
+            | Self::Blincs0x5fSplit
+            | Self::BlincsTsFors18
+            | Self::BlincsTsQ30
+            | Self::BlincsTsQ30S64
+            | Self::BlincsTsD4Fast => (
                 "https://github.com/devonjonte/bench-sigs",
                 "exp/blincs-breakthrough (pure upstream BLAKE3 8288b84a)",
                 "0000000000000000000000000000000000000000",
@@ -304,6 +329,11 @@ impl Contender {
             Self::BlincsTcQ30 => (32, 32, TURBO_C_Q30.sig_bytes()),
             Self::BlincsTcQ30Fast => (32, 32, TURBO_C_Q30_FAST.sig_bytes()),
             Self::BlincsTcD4Fast => (32, 32, TURBO_C_D4_FAST.sig_bytes()),
+            Self::Blincs0x5fSplit => (32, 32, SIG_5F_SPLIT_LEN),
+            Self::BlincsTsFors18 => (32, 32, TURBO_S_FORS18.sig_bytes()),
+            Self::BlincsTsQ30 => (32, 32, TURBO_S_Q30.sig_bytes()),
+            Self::BlincsTsQ30S64 => (32, 32, TURBO_S_Q30_S64.sig_bytes()),
+            Self::BlincsTsD4Fast => (32, 32, TURBO_S_D4_FAST.sig_bytes()),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -768,6 +798,27 @@ fn self_test_all() {
             assert!(!verify_turbo_chunk(&p, &kp.pk_bytes, &bad_msg, &sig, pad), "{} bad msg", p.name);
             let mut bad_sig = sig.clone(); bad_sig[sig.len() - 1] ^= 1;
             assert!(!verify_turbo_chunk(&p, &kp.pk_bytes, &msg, &bad_sig, pad), "{} bad ckpt", p.name);
+            eprintln!("SELF-TEST PASS: {} (pk=32 B, sig={} B)", p.name, p.sig_bytes());
+        }
+
+        let mut sc5s = SignScratch5fSplit::new();
+        let kp5s = Keypair5fSplit::from_seed(&seed);
+        let sps = kp5s.sign(&msg, &rnd, &mut sc5s);
+        assert!(verify_5f_split(&kp5s.pk_bytes, &msg, &sps, pad), "0x5f_split verify ok");
+        assert!(!verify_5f_split(&kp5s.pk_bytes, &bad_msg, &sps, pad), "0x5f_split bad msg");
+        let mut bad_sps = sps; bad_sps[SIG_5F_SPLIT_LEN - 1] ^= 1;
+        assert!(!verify_5f_split(&kp5s.pk_bytes, &msg, &bad_sps, pad), "0x5f_split bad ckpt");
+        eprintln!("SELF-TEST PASS: blincs_0x5f_split (pk=32 B, sig={SIG_5F_SPLIT_LEN} B)");
+
+        let mut scts = TurboSplitScratch::new();
+        for p in [TURBO_S_FORS18, TURBO_S_Q30, TURBO_S_Q30_S64, TURBO_S_D4_FAST] {
+            let kp = TurboSplitKeypair::from_seed(p, &seed);
+            let sig = kp.sign(&msg, &rnd, &mut scts);
+            assert_eq!(sig.len(), p.sig_bytes());
+            assert!(verify_turbo_split(&p, &kp.pk_bytes, &msg, &sig, pad), "{} verify ok", p.name);
+            assert!(!verify_turbo_split(&p, &kp.pk_bytes, &bad_msg, &sig, pad), "{} bad msg", p.name);
+            let mut bad_sig = sig.clone(); bad_sig[sig.len() - 1] ^= 1;
+            assert!(!verify_turbo_split(&p, &kp.pk_bytes, &msg, &bad_sig, pad), "{} bad ckpt", p.name);
             eprintln!("SELF-TEST PASS: {} (pk=32 B, sig={} B)", p.name, p.sig_bytes());
         }
     }
@@ -1431,6 +1482,135 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                         clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
                             |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
                             |idx| { assert!(black_box(verify_turbo_chunk(&p, black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]), pad))); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
+        Contender::Blincs0x5fSplit => {
+            blake3_servil_core::initialize();
+            blincs_bt::hc8::ensure_init();
+            let pad = blincs_bt::has_avx512();
+            let mut sc = SignScratch5fSplit::new();
+            let sks: Vec<Keypair5fSplit> = seeds.iter().map(Keypair5fSplit::from_seed).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| s.pk_bytes).collect();
+            let salts: Vec<[u8; 32]> = (0..POOL_SIZE).map(|i| make_seed(100 + i)).collect();
+            for i in 0..4 {
+                let sp = sks[i].sign(b"warmup", &salts[i], &mut sc);
+                assert!(verify_5f_split(&vks[i], b"warmup", &sp, pad));
+            }
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(Keypair5fSplit::from_seed(black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<[u8; SIG_5F_SPLIT_LEN]> = sks.iter().enumerate().map(|(i, sk)| sk.sign(&msg, &salts[i], &mut sc)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    assert!(verify_5f_split(vk, &msg, sig, pad));
+                }
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    black_box(sks[idx].sign(black_box(&msg), black_box(&salts[idx]), &mut sc));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(verify_5f_split(black_box(&vks[idx]), black_box(&msg), black_box(&sigs[idx]), pad)));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = isi % POOL_SIZE; isi += 1; },
+                            |idx| { black_box(sks[*idx].sign(black_box(&msg), black_box(&salts[*idx]), &mut sc)); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
+                            |idx| { assert!(black_box(verify_5f_split(black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]), pad))); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
+        Contender::BlincsTsFors18
+        | Contender::BlincsTsQ30
+        | Contender::BlincsTsQ30S64
+        | Contender::BlincsTsD4Fast => {
+            blake3_servil_core::initialize();
+            let pad = blincs_bt::has_avx512();
+            let p: TurboSplitParams = match c {
+                Contender::BlincsTsFors18 => TURBO_S_FORS18,
+                Contender::BlincsTsQ30 => TURBO_S_Q30,
+                Contender::BlincsTsQ30S64 => TURBO_S_Q30_S64,
+                Contender::BlincsTsD4Fast => TURBO_S_D4_FAST,
+                _ => unreachable!(),
+            };
+            let mut sc = TurboSplitScratch::new();
+            let sks: Vec<TurboSplitKeypair> = seeds.iter().map(|s| TurboSplitKeypair::from_seed(p, s)).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| s.pk_bytes).collect();
+            let salts: Vec<[u8; 32]> = (0..POOL_SIZE).map(|i| make_seed(100 + i)).collect();
+            for i in 0..4 {
+                let sp = sks[i].sign(b"warmup", &salts[i], &mut sc);
+                assert!(verify_turbo_split(&p, &vks[i], b"warmup", &sp, pad));
+            }
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(TurboSplitKeypair::from_seed(p, black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<Vec<u8>> = sks.iter().enumerate().map(|(i, sk)| sk.sign(&msg, &salts[i], &mut sc)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    assert!(verify_turbo_split(&p, vk, &msg, sig, pad));
+                }
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    black_box(sks[idx].sign(black_box(&msg), black_box(&salts[idx]), &mut sc));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(verify_turbo_split(&p, black_box(&vks[idx]), black_box(&msg), black_box(&sigs[idx]), pad)));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = isi % POOL_SIZE; isi += 1; },
+                            |idx| { black_box(sks[*idx].sign(black_box(&msg), black_box(&salts[*idx]), &mut sc)); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
+                            |idx| { assert!(black_box(verify_turbo_split(&p, black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]), pad))); },
                         )
                     }).collect();
                     emit_prepared(c.key(), "verify_idle", label, len, &ivb);
