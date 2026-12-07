@@ -25,12 +25,14 @@ Single-core benchmark suite, interactive trade-off map, and printable PDF report
 
 These four are what most signatures on the internet use today. A large quantum computer breaks all of them; they are here to show what the post-quantum schemes cost beside them.
 
+On the page each scheme carries the symbol and colour range of its family: a solid circle for hash-based (violet, greens and teals), an open diamond for lattice-based (reds and oranges), an open square for other post-quantum (gold), and an open triangle for pre-quantum (greys). The first three symbols match [blincs.shieldedlabs.net](https://blincs.shieldedlabs.net/).
+
 | Scheme | Parameterization | Sig | VK | **VK + Sig** | SK / Seed | Assumptions |
 |---|---|---:|---:|---:|---:|---|
 | **Ed25519** | EdDSA over Curve25519 (RFC 8032), `ring` 0.17.14 | 64 B | 32 B | 96 B | 32 B | Elliptic-curve discrete log (pre-quantum) |
 | **ECDSA P-256** | NIST P-256 with SHA-256, `ring` 0.17.14 (uncompressed key, fixed-width signature) | 64 B | 65 B | 129 B | 32 B | Elliptic-curve discrete log (pre-quantum) |
 | **ECDSA secp256k1** | Bitcoin Core's libsecp256k1 via `secp256k1` 0.33.1 (compressed key, compact signature) | 64 B | 33 B | 97 B | 32 B | Elliptic-curve discrete log (pre-quantum) |
-| **RSA-2048** | PKCS#1 v1.5 with SHA-256, $e = 65537$, `ring` 0.17.14 | 256 B | 270 B | 526 B | 1,219 B | Integer factoring (pre-quantum) |
+| **RSA-2048** | PKCS#1 v1.5 with SHA-256, $e = 65537$, OpenSSL 3.6.3 | 256 B | 270 B | 526 B | ≈1,218 B | Integer factoring (pre-quantum) |
 
 ## Headline 7-Host Results (2026-12-07, Single Core)
 
@@ -99,42 +101,42 @@ Measured across **6 quiet bare-metal hosts** (2 Apple Silicon Macs on AC power w
 |   | Ed25519 | 5.68 µs | 5.92 µs | 16.52 µs | 1.01 ms | 518.04 µs |
 |   | ECDSA P-256 | 6.02 µs | 9.12 µs | 24.26 µs | 293.39 µs | 308.48 µs |
 |   | ECDSA secp256k1 | 16.79 µs | 20.43 µs | 12.25 µs | 304.68 µs | 296.64 µs |
-|   | RSA-2048 | — | 263.08 µs | 9.21 µs | 547.65 µs | 293.41 µs |
+|   | RSA-2048 | 19.18 ms | 283.70 µs | 12.73 µs | 567.70 µs | 297.21 µs |
 | **Apple M4** | **BLINCS-128-0x5F** | 52.61 ms | 1.67 ms | 14.61 µs | 2.14 ms | 171.17 µs |
 |   | Ed25519 | 6.38 µs | 6.67 µs | 18.61 µs | 1.10 ms | 567.23 µs |
 |   | ECDSA P-256 | 6.66 µs | 9.98 µs | 26.92 µs | 318.43 µs | 334.83 µs |
 |   | ECDSA secp256k1 | 18.96 µs | 23.00 µs | 13.60 µs | 330.88 µs | 321.62 µs |
-|   | RSA-2048 | — | 303.00 µs | 10.31 µs | 595.57 µs | 318.17 µs |
+|   | RSA-2048 | 24.51 ms | 326.06 µs | 15.26 µs | 615.56 µs | 323.46 µs |
 | **Ryzen 7 9700X** | **BLINCS-128-0x5F** | 17.90 ms | 557.85 µs | 8.03 µs | 744.01 µs | 68.54 µs |
 |   | Ed25519 | 12.17 µs | 12.56 µs | 24.14 µs | 1.85 ms | 940.85 µs |
 |   | ECDSA P-256 | 5.71 µs | 9.15 µs | 27.95 µs | 398.34 µs | 417.32 µs |
 |   | ECDSA secp256k1 | 20.31 µs | 23.59 µs | 19.06 µs | 412.60 µs | 408.51 µs |
-|   | RSA-2048 | — | 326.82 µs | 12.19 µs | 716.75 µs | 401.32 µs |
+|   | RSA-2048 | 22.20 ms | 163.81 µs | 15.54 µs | 551.75 µs | 404.44 µs |
 | **EPYC 9255** | **BLINCS-128-0x5F** | 22.43 ms | 698.37 µs | 10.11 µs | 928.13 µs | 85.10 µs |
 |   | Ed25519 | 15.39 µs | 15.89 µs | 30.47 µs | 2.33 ms | 1.19 ms |
 |   | ECDSA P-256 | 7.24 µs | 11.65 µs | 35.52 µs | 504.25 µs | 528.02 µs |
 |   | ECDSA secp256k1 | 25.66 µs | 29.76 µs | 24.07 µs | 521.99 µs | 516.83 µs |
-|   | RSA-2048 | — | 414.12 µs | 15.35 µs | 905.94 µs | 507.67 µs |
+|   | RSA-2048 | 30.42 ms | 204.83 µs | 19.57 µs | 698.12 µs | 512.73 µs |
 | **Xeon Gold 6330** | **BLINCS-128-0x5F** | 76.83 ms | 2.37 ms | 23.11 µs | 3.16 ms | 282.68 µs |
 |   | Ed25519 | 41.06 µs | 42.43 µs | 83.63 µs | 6.23 ms | 3.18 ms |
 |   | ECDSA P-256 | 21.90 µs | 33.16 µs | 101.97 µs | 1.42 ms | 1.48 ms |
 |   | ECDSA secp256k1 | 82.09 µs | 98.58 µs | 63.64 µs | 1.47 ms | 1.44 ms |
-|   | RSA-2048 | — | 1.03 ms | 37.76 µs | 2.40 ms | 1.41 ms |
+|   | RSA-2048 | 83.71 ms | 523.77 µs | 50.34 µs | 1.91 ms | 1.43 ms |
 | **2× EPYC 7443** | **BLINCS-128-0x5F** | 77.80 ms | 2.39 ms | 17.54 µs | 3.01 ms | 226.73 µs |
 |   | Ed25519 | 21.81 µs | 22.56 µs | 41.98 µs | 3.25 ms | 1.66 ms |
 |   | ECDSA P-256 | 10.79 µs | 16.32 µs | 50.02 µs | 564.47 µs | 597.79 µs |
 |   | ECDSA secp256k1 | 39.27 µs | 45.55 µs | 32.95 µs | 593.83 µs | 581.23 µs |
-|   | RSA-2048 | — | 535.00 µs | 19.43 µs | 1.08 ms | 568.17 µs |
+|   | RSA-2048 | 38.19 ms | 552.02 µs | 25.72 µs | 1.10 ms | 574.66 µs |
 | **AmpereOne (VM)** | **BLINCS-128-0x5F** | 206.67 ms | 6.39 ms | 35.85 µs | 8.51 ms | 715.38 µs |
 |   | Ed25519 | 19.44 µs | 20.07 µs | 50.14 µs | 2.22 ms | 1.15 ms |
 |   | ECDSA P-256 | 14.87 µs | 22.20 µs | 62.26 µs | 471.22 µs | 504.05 µs |
 |   | ECDSA secp256k1 | 47.64 µs | 55.91 µs | 37.56 µs | 495.04 µs | 479.82 µs |
-|   | RSA-2048 | — | 919.52 µs | 29.12 µs | 1.38 ms | 471.39 µs |
+|   | RSA-2048 | 72.41 ms | 948.40 µs | 39.33 µs | 1.41 ms | 490.92 µs |
 
-`ECDSA secp256k1` signs a 32-byte digest, so the harness takes SHA-256 of the message (with the CPU's SHA instructions where present) inside its timed sign and verify. `RSA-2048` has no key-generation time: `ring` signs with a key made elsewhere, here one fixed test key.
+`ECDSA secp256k1` signs a 32-byte digest, so the harness takes SHA-256 of the message (with the CPU's SHA instructions where present) inside its timed sign and verify. `RSA-2048` key generation searches for primes, so single runs vary widely; the table gives the median.
 
 ### Key takeaways
-- **`BLINCS-128-0x5F` vs the pre-quantum baselines:** verifying a 64 B message, `BLINCS-128-0x5F` is **1.3×–3.6× faster than `Ed25519`** and **1.7×–4.4× faster than `ECDSA P-256`** on all 7 machines; against `ECDSA secp256k1` it ranges from 0.93× to 2.8× (behind on the two Macs) and against `RSA-2048` from 0.71× to 1.6× (ahead on the four x86 machines). The pre-quantum schemes are far ahead on signing and on size: they sign 64 B **23×–318× faster** (elliptic curves) or 1.7×–6.9× faster (`RSA-2048`), and their key plus signature is `96 B`–`526 B` against `6,512 B`.
+- **`BLINCS-128-0x5F` vs the pre-quantum baselines:** verifying a 64 B message, `BLINCS-128-0x5F` is **1.3×–3.6× faster than `Ed25519`** and **1.7×–4.4× faster than `ECDSA P-256`** on all 7 machines; against `ECDSA secp256k1` it ranges from 0.93× to 2.8× (behind on the two Macs) and against `RSA-2048` from 0.99× to 2.2× (level on Apple M6, ahead on the other six). The pre-quantum schemes are far ahead on signing and on size: they sign 64 B **23×–318× faster** (elliptic curves) or 3.4×–6.7× faster (`RSA-2048`), and their key plus signature is `96 B`–`526 B` against `6,512 B`.
 - **`BLINCS-128-0x5F` vs `Bonsai` (`zpq-blake2-160 0.4.0` unreleased `main` @ `55798ebb147b`):** `BLINCS-128-0x5F` (`6,480 B` sig, `6,512 B` VK+Sig) is **1,340 B smaller on the wire** (`-17.1%`), signs 64 B **3.7×–21.3× faster** than Bonsai Regular and **5.6×–32.4× faster** than Bonsai Custody, verifies 64 B **2.5×–7.1× faster**, verifies 1 MiB **1.6×–8.4× faster** (`68.54 µs` vs `568.89 µs` on Ryzen 7 9700X), and supports **$10^{10}$ signatures** (vs $2^{21}$ Regular / $2^{28}$ Custody).
 - **`BLINCS-128-0x5F` vs `leanSPHINCS` (EthLib's layered 10+8+8 set, `partylikeits1983/leanSPHINCS` @ `8c06e0dd19b6`):** `leanSPHINCS` is `7,740 B` per signature (`7,772 B` VK+Sig), so `BLINCS-128-0x5F` is **1,260 B smaller on the wire** (`-16.2%`). In these runs `BLINCS-128-0x5F` signs 64 B **16×–95× faster** and verifies 64 B **5.8×–16× faster**. Two things shape those timings: the `leanSPHINCS` code measured is a port of its Python reference over scalar Keccak-256, written for clarity, whose `sign` also verifies its own signature before returning, while `BLINCS-128-0x5F` runs tuned kernels; and `leanSPHINCS` signs a 32-byte message, so this harness hashes each message with Keccak-256 inside the timed sign and verify, which is most of its 1 MiB verify time. `leanSPHINCS` is designed for cheap verification by Ethereum contracts, a cost this benchmark leaves unmeasured; it supports $2^{30}$ signatures per key.
 - **`BLINCS-128-0x5F` vs `SLH-DSA-128s` & `SLH-DSA-128f`:** `BLINCS-128-0x5F` is **17.4% smaller than `128s`** and **62.0% smaller than `128f`**, signs 64 B **57×–169× faster than `128s`** and **2.8×–8.3× faster than `128f`**, and verifies 64 B **11.8×–19.2× faster than `128s`** and **31×–57× faster than `128f`**.
@@ -184,7 +186,8 @@ Every benchmarked codebase and supporting artifact is pinned below by upstream U
 | **ML-DSA-44 (`mldsa-native`)** | `v2.1.0` | [`github.com/pq-code-package/mldsa-native`](https://github.com/pq-code-package/mldsa-native/tree/c9999d77599a9f0f0281ad745ad59a83f177b22c) · `c9999d77599a9f0f0281ad745ad59a83f177b22c` | `1ecc48438eab906b00f808196fb90400ff9a4435d251b5a417f14f9f4bd09985` |
 | **ML-DSA-44 (`verified-garbage`)** | `main` | [`github.com/pyca/verified-garbage`](https://github.com/pyca/verified-garbage/tree/4d377d816f6d2920de6ba09db61921c40b7a46cc) · `4d377d816f6d2920de6ba09db61921c40b7a46cc` | `91077fb389111f59b08a4bd450ac21be901092401b88f927422063abf081827e` |
 | **FAEST-EM-128s** | `v3.0.0` | [`github.com/faest-sign/faest-arch-opt`](https://github.com/faest-sign/faest-arch-opt/tree/1d8330979cb467c54edac43ffe695da249fa3417) · `1d8330979cb467c54edac43ffe695da249fa3417` | `ef2e8417736ffa62c2d6652e82a495d8ffe69c46a206572c59169939e53311e5` |
-| **Ed25519, ECDSA P-256, RSA-2048 (`ring`)** | `ring 0.17.14` from crates.io (`.crate` SHA-256 `a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7`) | [`github.com/briansmith/ring`](https://github.com/briansmith/ring/commit/2723abbca9e83347d82b056d5b239c6604f786df) · `2723abbca9e83347d82b056d5b239c6604f786df` | `32243fdb313430f742b18c45e0c69ff0601865bc6389d5d2340fb132599f4d5f` |
+| **Ed25519, ECDSA P-256 (`ring`)** | `ring 0.17.14` from crates.io (`.crate` SHA-256 `a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7`) | [`github.com/briansmith/ring`](https://github.com/briansmith/ring/commit/2723abbca9e83347d82b056d5b239c6604f786df) · `2723abbca9e83347d82b056d5b239c6604f786df` | `32243fdb313430f742b18c45e0c69ff0601865bc6389d5d2340fb132599f4d5f` |
+| **RSA-2048 (OpenSSL)** | `OpenSSL 3.6.3`, built from openssl-src 300.6.1+3.6.3 (crates.io .crate SHA-256 46eb8fb9fb3b61ce1c0f8a026c4c1a0714d3a9e138e7fbde78753ce2babc3846) through openssl 0.10.82 | [`github.com/openssl/openssl`](https://github.com/openssl/openssl/commit/aae016bfd52fcad2bc9657c2c782cfdf73b1ed5f) · `aae016bfd52fcad2bc9657c2c782cfdf73b1ed5f` | `747634333050a661f01efeb4b4bad4758e75886aeb6357cd7fe74f230fdb253a` |
 | **ECDSA secp256k1 (`secp256k1`)** | `secp256k1 0.33.1` from crates.io (`.crate` SHA-256 `d7f404a8dab7a7a5a631e741d8699aa9c8e1d689fc26ccf897c7187565490b69`; libsecp256k1 `6e2c8bc4ecdc` via `secp256k1-sys 0.14.1`) | [`github.com/rust-bitcoin/rust-secp256k1`](https://github.com/rust-bitcoin/rust-secp256k1/commit/8820a6e310be639d27ded9e3cc9bf3895fde545a) · `8820a6e310be639d27ded9e3cc9bf3895fde545a` | `f41c99abc14a746965d8909596ec7152fb53439819a5f656d913d441e6ab4f59` |
 | **XKCP (Keccak)** | pinned by `faest-arch-opt` | [`github.com/XKCP/XKCP`](https://github.com/XKCP/XKCP/tree/eb5244d6b95fb1c434b211bac293093e18aa8fd1) · `eb5244d6b95fb1c434b211bac293093e18aa8fd1` | `430c85df9b5eb1527193a467d6ff5724e36b771e481c699fdb5a672b016689e5` |
 | **`bench-hashes` `clocks` crate** | `next` | [`github.com/servil-software-factory/bench-hashes`](https://github.com/servil-software-factory/bench-hashes/tree/523e5c96126cf9cc2767e50095bf9e2abbf27abf) · `523e5c96126cf9cc2767e50095bf9e2abbf27abf` | `42d059ccfc582d5372f642e692cb0d322135703d1012dc3f03f373015f9ceeca` |

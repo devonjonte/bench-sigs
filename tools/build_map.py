@@ -265,19 +265,48 @@ CONTENDER_INFO = {
         "short": "RSA-2048",
         "color": "#a8a29e",
         "param": "RSA-2048, PKCS#1 v1.5 with SHA-256, e = 65537, pre-quantum",
-        "impl": "ring 0.17.14 (BoringSSL-derived), 1 core; one fixed test key, since ring generates no RSA keys",
-        "version": "ring 0.17.14 from crates.io (.crate SHA-256 a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7)",
-        "repo_url": "https://github.com/briansmith/ring",
-        "commit": "2723abbca9e83347d82b056d5b239c6604f786df",
-        "b3_tar": "32243fdb313430f742b18c45e0c69ff0601865bc6389d5d2340fb132599f4d5f",
+        "impl": "OpenSSL 3.6.3 built from source through the openssl crate, 1 core; a fresh key per key generation",
+        "version": "OpenSSL 3.6.3, built from openssl-src 300.6.1+3.6.3 (crates.io .crate SHA-256 46eb8fb9fb3b61ce1c0f8a026c4c1a0714d3a9e138e7fbde78753ce2babc3846) through openssl 0.10.82",
+        "repo_url": "https://github.com/openssl/openssl",
+        "commit": "aae016bfd52fcad2bc9657c2c782cfdf73b1ed5f",
+        "b3_tar": "747634333050a661f01efeb4b4bad4758e75886aeb6357cd7fe74f230fdb253a",
         "assumption": "Integer factoring (~112-bit classical)",
-        "caveat": "Pre-quantum: a large quantum computer breaks it. No key-generation time: the library signs with a key made elsewhere.",
+        "caveat": "Pre-quantum: a large quantum computer breaks it.",
         "pk_bytes": 270,
-        "sk_bytes": 1219,
+        "sk_bytes": 1218,
         "sig_bytes": 256,
         "wire_bytes": 526,
     },
 }
+
+# What each scheme's security rests on. The family sets its symbol (shared with blincs.shieldedlabs.net:
+# solid circle, open diamond, open square; the open triangle is new here) and its range of colours.
+FAMILIES = {
+    "hash": {"label": "Hash-based", "symbol": "solid circle", "tone": "violet, greens and teals"},
+    "lattice": {"label": "Lattice-based", "symbol": "open diamond", "tone": "reds and oranges"},
+    "other": {"label": "Other post-quantum", "symbol": "open square", "tone": "gold"},
+    "prequantum": {"label": "Pre-quantum", "symbol": "open triangle", "tone": "greys"},
+}
+FAMILY_OF = {
+    "signet": ("hash", "#6d28d9"),
+    "bonsai_regular": ("hash", "#16a34a"),
+    "bonsai_custody": ("hash", "#15803d"),
+    "leansphincs": ("hash", "#65a30d"),
+    "slh_dsa_sha2_128s": ("hash", "#0d9488"),
+    "slh_dsa_sha2_128f": ("hash", "#0891b2"),
+    "fndsa512": ("lattice", "#ea580c"),
+    "mldsa44": ("lattice", "#dc2626"),
+    "mldsa44_vg": ("lattice", "#db2777"),
+    "faest_em_128s": ("other", "#ca8a04"),
+    "ed25519": ("prequantum", "#334155"),
+    "ecdsa_p256": ("prequantum", "#64748b"),
+    "ecdsa_secp256k1": ("prequantum", "#78716c"),
+    "rsa2048": ("prequantum", "#a8a29e"),
+}
+assert set(FAMILY_OF) == set(CONTENDER_INFO)
+for _key, (_family, _color) in FAMILY_OF.items():
+    CONTENDER_INFO[_key]["family"] = _family
+    CONTENDER_INFO[_key]["color"] = _color
 
 # Supporting libraries & reference benchmark artifacts for full investigator reproducibility.
 SUPPORT_PROVENANCE = [
@@ -599,7 +628,9 @@ h3 { font-size: 13px; margin: 0 0 8px; color: var(--ink2); font-weight: 600; }
 .pill:hover { border-color: var(--accent-border); background: var(--accent-bg); }
 .pill.active { border-color: var(--accent-border); background: var(--accent-bg); color: var(--accent); font-weight: 600; }
 .pill.off { opacity: 0.35; text-decoration: line-through; }
-.sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; flex-shrink: 0; }
+.sw { display: inline-block; width: 11px; height: 11px; flex-shrink: 0; vertical-align: -1px; }
+.families { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 2px; font-size: 12.5px; color: #374151; }
+.families span { display: inline-flex; align-items: center; gap: 6px; }
 
 /* Cards & layout grids */
 .two-col { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
@@ -744,6 +775,7 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
   </div>
 </div>
 
+<div class="families" id="families"></div>
 <div class="profiles" id="profiles"></div>
 
 <h2>1. Wire footprint &amp; core 64 B latency</h2>
@@ -771,14 +803,14 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
 <div class="two-col">
   <div class="panel">
     <div class="panel-head">
-      <h3>Wire size vs. Verify time (64 B, log scale)</h3>
+      <h3>Wire size vs. Verify time (64 B, both axes logarithmic)</h3>
       <span class="panel-note">Lower &amp; left = better</span>
     </div>
     <div id="pareto-verify"></div>
   </div>
   <div class="panel">
     <div class="panel-head">
-      <h3>Wire size vs. Sign time (64 B, log scale)</h3>
+      <h3>Wire size vs. Sign time (64 B, both axes logarithmic)</h3>
       <span class="panel-note">Lower &amp; left = better</span>
     </div>
     <div id="pareto-sign"></div>
@@ -905,6 +937,36 @@ function fmtTime(ns) {
   return Math.round(ns) + " ns";
 }
 function fmtInt(n) { return Math.round(n).toLocaleString("en-US"); }
+// A family's symbol centred on (cx, cy) with "radius" r, in SVG: solid circle (hash-based),
+// open diamond (lattice), open square (other post-quantum), open triangle (pre-quantum).
+function shape(family, cx, cy, r, color, opts) {
+  const o = opts || {};
+  const sw = o.strokeWidth || Math.max(1.2, r * 0.36);
+  const op = o.opacity ? ` opacity="${o.opacity}"` : "";
+  if (family === "lattice") {
+    const d = r * 1.18;
+    return `<path d="M ${cx} ${cy - d} L ${cx + d} ${cy} L ${cx} ${cy + d} L ${cx - d} ${cy} Z" fill="#fff" stroke="${color}" stroke-width="${sw}"${op}/>`;
+  }
+  if (family === "other") {
+    const h = r * 0.9;
+    return `<rect x="${cx - h}" y="${cy - h}" width="${2 * h}" height="${2 * h}" fill="#fff" stroke="${color}" stroke-width="${sw}"${op}/>`;
+  }
+  if (family === "prequantum") {
+    const t = r * 1.15;
+    return `<path d="M ${cx} ${cy - t} L ${cx + t} ${cy + t * 0.8} L ${cx - t} ${cy + t * 0.8} Z" fill="#fff" stroke="${color}" stroke-width="${sw}" stroke-linejoin="round"${op}/>`;
+  }
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}"${o.halo ? ` stroke="#fff" stroke-width="${o.halo}"` : ""}${op}/>`;
+}
+function sw(info, marginRight) {
+  const m = marginRight ? ` style="margin-right:${marginRight}px"` : "";
+  return `<svg class="sw" viewBox="0 0 12 12"${m} aria-hidden="true">${shape(info.family, 6, 6, 4.2, info.color, { strokeWidth: 1.8 })}</svg>`;
+}
+function renderFamilies() {
+  const el = document.getElementById("families");
+  const sample = { hash: "#6d28d9", lattice: "#dc2626", other: "#ca8a04", prequantum: "#475569" };
+  el.innerHTML = Object.entries(REPORT.families).filter(([f]) => ORDER.some(k => REPORT.contenders[k].family === f)).map(([f, d]) =>
+    `<span>${sw({ family: f, color: sample[f] })}<b>${d.label}</b> (${d.symbol}; ${d.tone})</span>`).join("");
+}
 function fmtBytes(b) { return fmtInt(b) + " B"; }
 function wireVal(cKey) {
   const info = REPORT.contenders[cKey];
@@ -1040,7 +1102,7 @@ function renderProfiles() {
     const info = REPORT.contenders[ck];
     const on = state.enabled[ck];
     return `<div class="prof ${on ? "" : "off"}" role="button" tabindex="0" aria-pressed="${on}" data-c="${ck}" style="--c:${info.color}" title="Click to ${on ? "hide" : "show"} ${info.short}">
-      <div class="prof-title"><span>${info.name}</span><span class="prof-state">${on ? "on" : "off"}</span></div>
+      <div class="prof-title"><span>${sw(info, 6)}${info.name}</span><span class="prof-state">${on ? "on" : "off"}</span></div>
       <div class="prof-param">${info.param}</div>
       <div class="prof-meta">${info.assumption}</div>
       ${info.caveat ? `<div class="prof-meta" style="font-style:italic">${info.caveat}</div>` : ""}
@@ -1089,7 +1151,7 @@ function renderHeroBars() {
       ? `<div class="bar-fill solo" style="width:${(info.sig_bytes / Math.max(...cs.map(x => REPORT.contenders[x].sig_bytes))) * 100}%;background:${info.color}"></div>`
       : `<div class="bar-fill" style="width:${sigPct}%;background:${info.color}"></div><div class="bar-fill split-pk" style="left:${sigPct}%;width:${pkPct}%;background-color:${info.color}"></div>`;
     return `<div class="bar-row">
-      <div class="bar-name"><span class="sw" style="background:${info.color}"></span>${info.short}</div>
+      <div class="bar-name">${sw(info)}${info.short}</div>
       <div class="bar-track">${barInner}</div>
       <div class="bar-val mono"><b>${fmtBytes(val)}</b></div>
     </div>
@@ -1125,7 +1187,7 @@ function renderHeroBars() {
         : ratio >= 1e3 ? (ratio / 1e3).toFixed(1) + "k×"
         : ratio.toFixed(1) + "×";
       speedHtml += `<div class="bar-row" style="margin:4px 0">
-        <div class="bar-name"><span class="sw" style="background:${info.color}"></span>${info.short}</div>
+        <div class="bar-name">${sw(info)}${info.short}</div>
         <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${info.color}"></div></div>
         <div class="bar-val mono"><b>${fmtTime(d.median_ns)}</b> <span style="color:#6b7280;font-size:10px">${ratioStr}</span></div>
       </div>`;
@@ -1136,7 +1198,7 @@ function renderHeroBars() {
 
 function renderPareto(containerId, workload) {
   const cs = activeContenders();
-  const W = 520, H = 250, ml = 62, mr = 26, mt = 20, mb = 40;
+  const W = 520, H = 400, ml = 62, mr = 26, mt = 20, mb = 40;
   const pw = W - ml - mr, ph = H - mt - mb;
   const pts = cs.map(ck => {
     const d = cell(state.host, workload, "64 B", ck);
@@ -1144,17 +1206,18 @@ function renderPareto(containerId, workload) {
   }).filter(Boolean);
   if (!pts.length) { document.getElementById(containerId).innerHTML = "<p class='panel-note'>No data</p>"; return; }
 
-  const minX = Math.min(...pts.map(p => p.x)) * 0.85;
-  const maxX = Math.max(...pts.map(p => p.x)) * 1.12;
+  // Sizes run from under 100 B (pre-quantum) to 17 kB, so the size axis is logarithmic like the time axis.
+  const logMinX = Math.log10(Math.min(...pts.map(p => p.x)) * 0.75);
+  const logMaxX = Math.log10(Math.max(...pts.map(p => p.x)) * 1.35);
   const logMinY = Math.floor(Math.log10(Math.min(...pts.map(p => p.y)) * 0.6));
   const logMaxY = Math.ceil(Math.log10(Math.max(...pts.map(p => p.y)) * 1.6));
-  const sx = x => ml + ((x - minX) / Math.max(maxX - minX, 1)) * pw;
+  const sx = x => ml + ((Math.log10(Math.max(x, 1)) - logMinX) / Math.max(logMaxX - logMinX, 0.01)) * pw;
   const sy = y => mt + ph - ((Math.log10(Math.max(y, 1)) - logMinY) / Math.max(logMaxY - logMinY, 1)) * ph;
 
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`;
   // Subtle "better" corner hint
   svg += `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="#fafaf9" stroke="#e5e7eb"/>`;
-  svg += `<text x="${ml + 8}" y="${mt + ph - 8}" font-size="10" fill="#9ca3af">↙ smaller &amp; faster</text>`;
+  svg += `<text x="${ml + pw - 8}" y="${mt + 14}" text-anchor="end" font-size="10" fill="#9ca3af">↙ smaller &amp; faster</text>`;
 
   // Y grid (powers of 10)
   for (let e = logMinY; e <= logMaxY; e++) {
@@ -1163,35 +1226,43 @@ function renderPareto(containerId, workload) {
     svg += `<text x="${ml - 6}" y="${y + 3}" text-anchor="end" font-size="10" fill="#6b7280" class="mono">${fmtTime(Math.pow(10, e))}</text>`;
   }
   // X ticks
-  for (let i = 0; i <= 4; i++) {
-    const xv = minX + (maxX - minX) * (i / 4);
+  for (const xv of [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000]) {
+    if (Math.log10(xv) < logMinX || Math.log10(xv) > logMaxX) continue;
     const x = sx(xv);
     svg += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${mt + ph}" stroke="#f1f1ef"/>`;
-    svg += `<text x="${x}" y="${mt + ph + 16}" text-anchor="middle" font-size="10" fill="#6b7280" class="mono">${Math.round(xv)} B</text>`;
+    svg += `<text x="${x}" y="${mt + ph + 16}" text-anchor="middle" font-size="10" fill="#6b7280" class="mono">${fmtInt(xv)} B</text>`;
   }
   svg += `<text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#4b5563">${wireLabel()} (bytes)</text>`;
 
-  // Plot points with simple vertical anti-collision nudge for close labels
+  // Each label takes the first of these places beside its point that overlaps no other label or point.
   const placed = pts.map(p => ({ ...p, cx: sx(p.x), cy: sy(p.y) })).sort((a, b) => a.cy - b.cy);
-  const labelBoxes = [];
+  const boxes = placed.map(p => ({ x0: p.cx - 8, x1: p.cx + 8, y0: p.cy - 8, y1: p.cy + 8 }));
+  const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+  const places = [];
+  for (const dy of [0, -24, 24, -48, 48, -72, 72, -96, 96]) for (const side of [1, -1]) places.push([side, dy]);
   for (const p of placed) {
-    const anchor = p.cx > ml + pw * 0.68 ? "end" : "start";
-    const dx = anchor === "end" ? -10 : 10;
-    let ly = p.cy;
-    for (let tries = 0; tries < 8; tries++) {
-      const clash = labelBoxes.some(b => Math.abs(b.x - p.cx) < 105 && Math.abs(b.y - ly) < 22);
-      if (!clash) break;
-      ly += (tries % 2 === 0 ? 1 : -1) * (12 + Math.floor(tries / 2) * 10);
-      ly = Math.max(mt + 12, Math.min(mt + ph - 10, ly));
+    const sub = `${fmtBytes(p.x)} · ${fmtTime(p.y)}`;
+    const w = Math.max(p.info.short.length * 6.6, sub.length * 5.9) + 4;
+    let best = null;
+    for (const [side, dy] of places) {
+      const x0 = side > 0 ? p.cx + 10 : p.cx - 10 - w;
+      const ly = p.cy + dy;
+      const box = { x0, x1: x0 + w, y0: ly - 13, y1: ly + 13 };
+      const outside = Math.max(0, ml - box.x0) + Math.max(0, box.x1 - (W - 2)) + Math.max(0, mt - box.y0) + Math.max(0, box.y1 - (mt + ph));
+      const cost = boxes.reduce((t, o) => t + overlap(box, o), 0) + outside * 40 + Math.abs(dy) * 0.02;
+      if (!best || cost < best.cost) best = { cost, box, side, ly };
+      if (cost < 0.5) break;
     }
-    labelBoxes.push({ x: p.cx, y: ly });
+    boxes.push(best.box);
+    const anchor = best.side > 0 ? "start" : "end";
+    const tx = best.side > 0 ? p.cx + 10 : p.cx - 10;
     svg += `<g class="pt" data-ck="${p.ck}" style="cursor:pointer">`;
-    if (Math.abs(ly - p.cy) > 6) {
-      svg += `<line x1="${p.cx}" y1="${p.cy}" x2="${p.cx + dx * 0.7}" y2="${ly}" stroke="${p.info.color}" stroke-width="0.9" opacity="0.5"/>`;
+    if (Math.abs(best.ly - p.cy) > 6) {
+      svg += `<line x1="${p.cx}" y1="${p.cy}" x2="${tx - best.side * 3}" y2="${best.ly}" stroke="${p.info.color}" stroke-width="0.9" opacity="0.5"/>`;
     }
-    svg += `<circle cx="${p.cx}" cy="${p.cy}" r="6.5" fill="${p.info.color}" stroke="#fff" stroke-width="1.8"/>`;
-    svg += `<text x="${p.cx + dx}" y="${ly - 2}" text-anchor="${anchor}" font-size="10.5" font-weight="600" fill="${p.info.color}">${p.info.short}</text>`;
-    svg += `<text x="${p.cx + dx}" y="${ly + 10}" text-anchor="${anchor}" font-size="9.5" fill="#6b7280" class="mono">${fmtBytes(p.x)} · ${fmtTime(p.y)}</text>`;
+    svg += shape(p.info.family, p.cx, p.cy, 6, p.info.color, { halo: 1.8, strokeWidth: 2.1 });
+    svg += `<text x="${tx}" y="${best.ly - 2}" text-anchor="${anchor}" font-size="10.5" font-weight="600" fill="${p.info.color}">${p.info.short}</text>`;
+    svg += `<text x="${tx}" y="${best.ly + 10}" text-anchor="${anchor}" font-size="9.5" fill="#6b7280" class="mono">${sub}</text>`;
     svg += `</g>`;
   }
   svg += `</svg>`;
@@ -1250,7 +1321,7 @@ function renderScaling(containerId, workload) {
       svg += `<polyline fill="none" stroke="${info.color}" stroke-width="2.4" points="${coords.map(c => c.join(",")).join(" ")}"/>`;
     }
     for (const [cx, cy] of coords) {
-      svg += `<circle cx="${cx}" cy="${cy}" r="3.8" fill="${info.color}" stroke="#fff" stroke-width="1.2"/>`;
+      svg += shape(info.family, cx, cy, 3.6, info.color, { halo: 1.2, strokeWidth: 1.5 });
     }
   }
 
@@ -1274,7 +1345,7 @@ function renderScaling(containerId, workload) {
         const d = cell(state.host, workload, pt, ck);
         if (!d) return "";
         const mbs = nb >= 65536 ? ` · ${((nb / 1e6) / (d.median_ns / 1e9)).toFixed(0)} MB/s` : "";
-        return `<div class="row mono"><span class="sw" style="background:${info.color}"></span>${info.short}: <b>${fmtTime(d.median_ns)}</b>${mbs} (${d.ipc} IPC)</div>`;
+        return `<div class="row mono">${sw(info)}${info.short}: <b>${fmtTime(d.median_ns)}</b>${mbs} (${d.ipc} IPC)</div>`;
       }).join("");
       showTip(ev, `<div style="margin-bottom:3px"><b>${workload} — ${pt}</b></div>${rows}`);
     };
@@ -1304,7 +1375,7 @@ function renderCards() {
       const info = REPORT.contenders[ck];
       const d = cell(state.host, wl, pt, ck);
       return `<div class="mcard-row">
-        <span class="left"><span class="sw" style="background:${info.color}"></span>${info.short}</span>
+        <span class="left">${sw(info)}${info.short}</span>
         <span class="mono"><b>${d ? fmtTime(d.median_ns) : "—"}</b></span>
       </div>`;
     }).join("");
@@ -1355,7 +1426,7 @@ function renderDrawer() {
       for (const s of d.samples) {
         const x = sx(s.ns);
         const jitter = ((s.r - 1.5) * 3.0);
-        stripSvg += `<circle cx="${x}" cy="${cy + jitter}" r="3.2" fill="${info.color}" opacity="0.55"/>`;
+        stripSvg += shape(info.family, x, cy + jitter, 3, info.color, { opacity: 0.55, strokeWidth: 1.2 });
       }
       const mx = sx(d.median_ns);
       stripSvg += `<line x1="${mx}" y1="${cy - 9}" x2="${mx}" y2="${cy + 9}" stroke="#111827" stroke-width="2"/>`;
@@ -1370,7 +1441,7 @@ function renderDrawer() {
     const d = cell(state.host, wl, pt, ck);
     if (!d) return "";
     return `<tr>
-      <td><span class="sw" style="background:${info.color};margin-right:6px"></span><b>${info.name}</b></td>
+      <td>${sw(info, 6)}<b>${info.name}</b></td>
       <td class="mono"><b>${fmtTime(d.median_ns)}</b></td>
       <td class="mono">${fmtTime(d.q1_ns)} – ${fmtTime(d.q3_ns)}</td>
       <td class="mono">${fmtTime(d.min_ns)} – ${fmtTime(d.max_ns)}</td>
@@ -1425,7 +1496,7 @@ function renderHostTable() {
   const el = document.getElementById("host-table");
   const head = `<thead><tr>
     <th>Bare-metal Machine</th>
-    ${cs.map(ck => `<th><span class="sw" style="background:${REPORT.contenders[ck].color};margin-right:4px"></span>${REPORT.contenders[ck].short}</th>`).join("")}
+    ${cs.map(ck => `<th>${sw(REPORT.contenders[ck], 4)}${REPORT.contenders[ck].short}</th>`).join("")}
   </tr></thead>`;
   const rows = REPORT.host_order.map(hk => {
     const m = REPORT.hosts[hk].meta;
@@ -1488,7 +1559,7 @@ function renderCortexM() {
       const ratio = ns / minV;
       const rStr = ratio < 1.03 ? "fastest" : ratio >= 1e3 ? (ratio / 1e3).toFixed(1) + "k×" : ratio.toFixed(1) + "×";
       return `<div class="bar-row" style="margin:5px 0">
-        <div class="bar-name"><span class="sw" style="background:${info.color}"></span>${info.short}</div>
+        <div class="bar-name">${sw(info)}${info.short}</div>
         <div class="bar-track"><div class="bar-fill solo" style="width:${pct}%;background:${info.color}"></div></div>
         <div class="bar-val mono"><b>${fmtTime(ns)}</b> <span style="color:#6b7280;font-size:10px">${rStr}</span></div>
       </div>`;
@@ -1525,7 +1596,7 @@ function renderCortexM() {
     const st = sc.verify_stack ? `${(sc.verify_stack / 1024).toFixed(1)} KiB` : "est.";
     const vFast = toNs(c.verify) <= bestVer * 1.02;
     return `<tr title="${sc.note.replace(/"/g, "&quot;")}">
-      <td><span class="sw" style="background:${info.color};margin-right:6px"></span><b>${info.short}</b></td>
+      <td>${sw(info, 6)}<b>${info.short}</b></td>
       <td style="text-align:left">${badge}</td>
       <td class="mono">${fmtTime(toNs(c.keygen))}<div style="font-size:10px;color:#6b7280">${fmtCyc(c.keygen)} cyc</div></td>
       <td class="mono">${fmtTime(toNs(c.sign))}<div style="font-size:10px;color:#6b7280">${fmtCyc(c.sign)} cyc</div></td>
@@ -1540,6 +1611,7 @@ function renderCortexM() {
 
 function renderAll() {
   renderBar();
+  renderFamilies();
   renderProvenance();
   renderProfiles();
   renderHeroBars();
@@ -1586,6 +1658,7 @@ def main():
     report = {
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "contenders": CONTENDER_INFO,
+        "families": FAMILIES,
         "support_provenance": SUPPORT_PROVENANCE,
         "host_order": host_order,
         "hosts": hosts,
