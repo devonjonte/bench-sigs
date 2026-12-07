@@ -1308,7 +1308,7 @@ function renderHeroBars() {
 
 function renderPareto(containerId, workload) {
   const cs = activeContenders();
-  const W = 520, H = 400, ml = 62, mr = 26, mt = 20, mb = 40;
+  const W = 540, H = 410, ml = 58, mr = 24, mt = 18, mb = 40;
   const pw = W - ml - mr, ph = H - mt - mb;
   const pts = cs.map(ck => {
     const d = cell(state.host, workload, "64 B", ck);
@@ -1316,68 +1316,181 @@ function renderPareto(containerId, workload) {
   }).filter(Boolean);
   if (!pts.length) { document.getElementById(containerId).innerHTML = "<p class='panel-note'>No data</p>"; return; }
 
-  // Sizes run from under 100 B (pre-quantum) to 17 kB, so the size axis is logarithmic like the time axis.
-  const logMinX = Math.log10(Math.min(...pts.map(p => p.x)) * 0.72);
-  const logMaxX = Math.log10(Math.max(...pts.map(p => p.x)) * 1.75);
-  const logMinY = Math.floor(Math.log10(Math.min(...pts.map(p => p.y)) * 0.55));
-  const logMaxY = Math.ceil(Math.log10(Math.max(...pts.map(p => p.y)) * 1.65));
+  const minX = Math.min(...pts.map(p => p.x));
+  const maxX = Math.max(...pts.map(p => p.x));
+  const minY = Math.min(...pts.map(p => p.y));
+  const maxY = Math.max(...pts.map(p => p.y));
+  // Generous log margins so edge labels stay cleanly inside the frame beside their dots.
+  const logMinX = Math.log10(minX) - 0.22;
+  const logMaxX = Math.log10(maxX) + 0.34;
+  const logMinY = Math.floor(Math.log10(minY * 0.55));
+  const logMaxY = Math.ceil(Math.log10(maxY * 1.65));
   const sx = x => ml + ((Math.log10(Math.max(x, 1)) - logMinX) / Math.max(logMaxX - logMinX, 0.01)) * pw;
   const sy = y => mt + ph - ((Math.log10(Math.max(y, 1)) - logMinY) / Math.max(logMaxY - logMinY, 1)) * ph;
 
   let svg = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block">`;
-  // Subtle "better" corner hint
-  svg += `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="#fafaf9" stroke="#e5e7eb"/>`;
+  svg += `<rect x="${ml}" y="${mt}" width="${pw}" height="${ph}" fill="#fafaf9" stroke="#e5e7eb" rx="4"/>`;
   svg += `<text x="${ml + pw - 8}" y="${mt + 14}" text-anchor="end" font-size="10" fill="#9ca3af">↙ smaller &amp; faster</text>`;
 
-  // Y grid (powers of 10)
+  // Clean powers-of-10 Y grid
   for (let e = logMinY; e <= logMaxY; e++) {
     const y = sy(Math.pow(10, e));
     svg += `<line x1="${ml}" y1="${y}" x2="${ml + pw}" y2="${y}" stroke="#e5e7eb" stroke-dasharray="2,3"/>`;
-    svg += `<text x="${ml - 6}" y="${y + 3}" text-anchor="end" font-size="10" fill="#6b7280" class="mono">${fmtTime(Math.pow(10, e))}</text>`;
+    svg += `<text x="${ml - 7}" y="${y + 3}" text-anchor="end" font-size="10" fill="#6b7280" class="mono">${fmtTime(Math.pow(10, e))}</text>`;
   }
-  // X ticks
-  for (const xv of [50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000]) {
-    if (Math.log10(xv) < logMinX || Math.log10(xv) > logMaxX) continue;
-    const x = sx(xv);
-    svg += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${mt + ph}" stroke="#f1f1ef"/>`;
-    svg += `<text x="${x}" y="${mt + ph + 16}" text-anchor="middle" font-size="10" fill="#6b7280" class="mono">${fmtInt(xv)} B</text>`;
-  }
-  svg += `<text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#4b5563">${wireLabel()} (bytes)</text>`;
 
-  // Each label takes the first of these places beside its point that overlaps no other label or point.
-  const placed = pts.map(p => ({ ...p, cx: sx(p.x), cy: sy(p.y) })).sort((a, b) => a.cy - b.cy);
-  const ptBoxes = placed.map(p => ({ x0: p.cx - 11, x1: p.cx + 11, y0: p.cy - 11, y1: p.cy + 11 }));
-  const lblBoxes = [];
-  const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0)) * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
-  const places = [];
-  for (const dy of [0, -22, 22, -44, 44, -66, 66, -88, 88, -110, 110]) for (const side of [1, -1]) places.push([side, dy]);
-  for (const p of placed) {
-    const sub = `${fmtBytes(p.x)} · ${fmtTime(p.y)}`;
-    const w = Math.max(p.info.short.length * 7.2, sub.length * 6.2) + 8;
-    let best = null;
-    for (const [side, dy] of places) {
-      const x0 = side > 0 ? p.cx + 11 : p.cx - 11 - w;
-      const ly = p.cy + dy;
-      const box = { x0, x1: x0 + w, y0: ly - 14, y1: ly + 14 };
-      const outside = Math.max(0, ml - box.x0) + Math.max(0, box.x1 - (W - 2)) + Math.max(0, mt - box.y0) + Math.max(0, box.y1 - (mt + ph));
-      const ptHit = ptBoxes.reduce((t, o) => t + overlap(box, o), 0);
-      const lblHit = lblBoxes.reduce((t, o) => t + overlap(box, o), 0);
-      const cost = ptHit * 50 + lblHit * 10 + outside * 40 + Math.abs(dy) * 0.05;
-      if (!best || cost < best.cost) best = { cost, box, side, ly };
-      if (cost < 0.5) break;
-    }
-    lblBoxes.push(best.box);
-    const anchor = best.side > 0 ? "start" : "end";
-    const tx = best.side > 0 ? p.cx + 11 : p.cx - 11;
-    svg += `<g class="pt" data-ck="${p.ck}" style="cursor:pointer">`;
-    if (Math.abs(best.ly - p.cy) > 6) {
-      svg += `<line x1="${p.cx}" y1="${p.cy}" x2="${tx - best.side * 3}" y2="${best.ly}" stroke="${p.info.color}" stroke-width="0.9" opacity="0.5"/>`;
-    }
-    svg += shape(p.info.family, p.cx, p.cy, 6, p.info.color, { halo: 1.8, strokeWidth: 2.1 });
-    svg += `<text x="${tx}" y="${best.ly - 2}" text-anchor="${anchor}" font-size="10.5" font-weight="600" fill="${p.info.color}">${p.info.short}</text>`;
-    svg += `<text x="${tx}" y="${best.ly + 10}" text-anchor="${anchor}" font-size="9.5" fill="#6b7280" class="mono">${sub}</text>`;
-    svg += `</g>`;
+  // Clean non-colliding log-spaced X ticks (powers of 4: 64 B, 256 B, 1 KiB, 4 KiB, 16 KiB)
+  const xTicks = [
+    [64, "64 B"], [256, "256 B"], [1024, "1 KiB"], [4096, "4 KiB"], [16384, "16 KiB"],
+    [512, "512 B"], [2048, "2 KiB"], [8192, "8 KiB"], [32768, "32 KiB"],
+  ];
+  const shownTickX = [];
+  for (const [xv, lbl] of xTicks) {
+    const lx = Math.log10(xv);
+    if (lx < logMinX + 0.02 || lx > logMaxX - 0.02) continue;
+    const x = sx(xv);
+    if (shownTickX.some(px => Math.abs(px - x) < 52)) continue;
+    shownTickX.push(x);
+    svg += `<line x1="${x}" y1="${mt}" x2="${x}" y2="${mt + ph}" stroke="#efefec"/>`;
+    svg += `<text x="${x}" y="${mt + ph + 16}" text-anchor="middle" font-size="10" fill="#6b7280" class="mono">${lbl}</text>`;
   }
+  svg += `<text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#4b5563">${wireLabel()} (log scale)</text>`;
+
+  // Subtle Pareto frontier polyline connecting non-dominated (smaller & faster) active points
+  const byX = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
+  const frontier = [];
+  let bestY = Infinity;
+  for (const p of byX) {
+    if (p.y < bestY * 0.995) {
+      frontier.push([sx(p.x), sy(p.y)]);
+      bestY = p.y;
+    }
+  }
+  if (frontier.length >= 2) {
+    svg += `<polyline fill="none" stroke="#d1d5db" stroke-width="1.3" stroke-dasharray="4,3" points="${frontier.map(c => c.map(v => v.toFixed(1)).join(",")).join(" ")}"/>`;
+  }
+
+  // Concise single-line label placement: joint multi-pass coordinate descent over compact
+  // rings around each point. Minimizes overlap, leader crossings, and squared distance so
+  // labels sit tightly beside their symbols with short (or zero) leader lines.
+  const placed = pts.map(p => {
+    const cx = sx(p.x), cy = sy(p.y);
+    const lbl = p.info.short;
+    const lw = lbl.length * 6.5 + 8;
+    const lh = 14;
+    return { ...p, cx, cy, lbl, lw, lh };
+  });
+
+  const rectOverlap = (a, b) => {
+    const dx = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+    if (dx <= 0) return 0;
+    const dy = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+    return dy <= 0 ? 0 : dx * dy;
+  };
+  const segCross = (ax, ay, bx, by, cx, cy, dx, dy) => {
+    const ccw = (px, py, qx, qy, rx, ry) => (ry - py) * (qx - px) > (qy - py) * (rx - px);
+    return (ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy)) &&
+           (ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy));
+  };
+
+  // Candidate offsets relative to (cx, cy): [anchor, dx, dy] ordered from tightest (zero leader) outward
+  const cands = [
+    ["start",  10,   0], ["end", -10,   0],
+    ["middle",  0, -14], ["middle", 0,  16],
+    ["start",  10, -12], ["end", -10, -12],
+    ["start",  10,  13], ["end", -10,  13],
+    ["start",  16, -22], ["end", -16, -22],
+    ["start",  16,  23], ["end", -16,  23],
+    ["middle",  0, -26], ["middle", 0,  28],
+    ["start",  24,   0], ["end", -24,   0],
+    ["start",  22, -32], ["end", -22, -32],
+    ["start",  22,  34], ["end", -22,  34],
+    ["start",  32, -16], ["end", -32, -16],
+    ["start",  32,  18], ["end", -32,  18],
+    ["start",  14, -44], ["end", -14, -44],
+    ["start",  14,  46], ["end", -14,  46],
+    ["start",  40, -34], ["end", -40, -34],
+    ["start",  40,  36], ["end", -40,  36],
+  ];
+
+  function makeBox(p, anchor, dx, dy) {
+    const tx = p.cx + dx;
+    const ty = p.cy + dy;
+    let x0;
+    if (anchor === "start") x0 = tx - 2;
+    else if (anchor === "end") x0 = tx - p.lw + 2;
+    else x0 = tx - p.lw / 2;
+    const x1 = x0 + p.lw;
+    const y0 = ty - p.lh / 2 - 1;
+    const y1 = ty + p.lh / 2 + 1;
+    // Closest point on label edge to dot for clean short leader line
+    const lx = Math.max(x0, Math.min(p.cx, x1));
+    const ly = Math.max(y0, Math.min(p.cy, y1));
+    const dist = Math.hypot(lx - p.cx, ly - p.cy);
+    return { anchor, tx, ty, x0, x1, y0, y1, lx, ly, dist };
+  }
+
+  const ptBoxes = placed.map(p => ({ x0: p.cx - 9, x1: p.cx + 9, y0: p.cy - 9, y1: p.cy + 9 }));
+  const chosen = placed.map(p => makeBox(p, cands[0][0], cands[0][1], cands[0][2]));
+
+  function scoreBox(i, b) {
+    const p = placed[i];
+    const pad = 4;
+    const out =
+      Math.max(0, (ml + pad) - b.x0) +
+      Math.max(0, b.x1 - (ml + pw - pad)) +
+      Math.max(0, (mt + pad) - b.y0) +
+      Math.max(0, b.y1 - (mt + ph - pad));
+    let cost = out * 1200 + b.dist * b.dist * 1.4;
+    for (let j = 0; j < placed.length; j++) {
+      cost += rectOverlap(b, ptBoxes[j]) * 260;
+      if (j === i) continue;
+      cost += rectOverlap(b, chosen[j]) * 180;
+      if (b.dist > 11 && chosen[j].dist > 11) {
+        if (segCross(p.cx, p.cy, b.lx, b.ly, placed[j].cx, placed[j].cy, chosen[j].lx, chosen[j].ly)) {
+          cost += 900;
+        }
+      }
+    }
+    return cost;
+  }
+
+  // Initialize greedily (most crowded points first), then run 6 rounds of joint coordinate descent.
+  const density = placed.map((p, i) => ({
+    i,
+    d: placed.reduce((acc, q, j) => j === i ? acc : acc + 1 / (Math.hypot(p.cx - q.cx, p.cy - q.cy) + 8), 0),
+  })).sort((a, b) => b.d - a.d).map(x => x.i);
+
+  for (let pass = 0; pass < 6; pass++) {
+    let changed = false;
+    for (const i of density) {
+      const p = placed[i];
+      let best = chosen[i], bestCost = scoreBox(i, best);
+      for (const [anchor, dx, dy] of cands) {
+        const b = makeBox(p, anchor, dx, dy);
+        const c = scoreBox(i, b);
+        if (c + 1e-6 < bestCost) { bestCost = c; best = b; changed = true; }
+      }
+      chosen[i] = best;
+    }
+    if (!changed && pass > 0) break;
+  }
+
+  // Draw subtle short leaders first, then points, then crisp haloed single-line labels on top.
+  placed.forEach((p, i) => {
+    const b = chosen[i];
+    if (b.dist > 12) {
+      svg += `<line x1="${p.cx.toFixed(1)}" y1="${p.cy.toFixed(1)}" x2="${b.lx.toFixed(1)}" y2="${b.ly.toFixed(1)}" stroke="${p.info.color}" stroke-width="0.9" opacity="0.45"/>`;
+    }
+  });
+  placed.forEach((p, i) => {
+    const b = chosen[i];
+    svg += `<g class="pt" data-ck="${p.ck}" style="cursor:pointer">`;
+    svg += shape(p.info.family, p.cx, p.cy, 6, p.info.color, { halo: 1.8, strokeWidth: 2.1 });
+    svg += `<text x="${b.tx.toFixed(1)}" y="${(b.ty + 3.8).toFixed(1)}" text-anchor="${b.anchor}" font-size="11" font-weight="600" fill="${p.info.color}" style="paint-order:stroke;stroke:#fafaf9;stroke-width:3.5px;stroke-linejoin:round">${p.lbl}</text>`;
+    svg += `</g>`;
+  });
+
   svg += `</svg>`;
   const el = document.getElementById(containerId);
   el.innerHTML = svg;
