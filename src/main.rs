@@ -5,6 +5,7 @@
 mod blincs_bt;
 
 use blincs_bt::scheme_0x5f::{Keypair0x5f, SIG_PAR_LEN, SignScratch0x5f, verify_par};
+use blincs_bt::scheme_0x60_h15::{Keypair0x60H15, SIG_LEN_H15, Scratch0x60H15, verify_0x60_h15};
 use blincs_bt::scheme_4ary::{
     P3_K12_OPT, P4_D4_F16, P4_D4_FAST, P4_F16, P4_F18, P4_K12, P4_Q30_F16, P4_Q30_K12, P4_Q30_K18,
     Turbo4Keypair, Turbo4Params, Turbo4Scratch, verify_turbo4,
@@ -137,6 +138,9 @@ enum Contender {
     BlincsOpt2_16,
     BlincsOpt2_15,
     BlincsOpt1_16,
+    Blincs0x60,
+    Blincs0x60Stream,
+    Blincs0x60H15,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -192,6 +196,9 @@ impl Contender {
             "blincs_opt2_16" => Self::BlincsOpt2_16,
             "blincs_opt2_15" => Self::BlincsOpt2_15,
             "blincs_opt1_16" => Self::BlincsOpt1_16,
+            "blincs_0x60" => Self::Blincs0x60,
+            "blincs_0x60_stream" => Self::Blincs0x60Stream,
+            "blincs_0x60_h15" => Self::Blincs0x60H15,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -248,6 +255,9 @@ impl Contender {
             Self::BlincsOpt2_16 => "blincs_opt2_16",
             Self::BlincsOpt2_15 => "blincs_opt2_15",
             Self::BlincsOpt1_16 => "blincs_opt1_16",
+            Self::Blincs0x60 => "blincs_0x60",
+            Self::Blincs0x60Stream => "blincs_0x60_stream",
+            Self::Blincs0x60H15 => "blincs_0x60_h15",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -308,10 +318,17 @@ impl Contender {
             | Self::Blincs3aK12Opt
             | Self::BlincsOpt2_16
             | Self::BlincsOpt2_15
-            | Self::BlincsOpt1_16 => (
+            | Self::BlincsOpt1_16
+            | Self::Blincs0x60H15 => (
                 "https://github.com/devonjonte/bench-sigs",
-                "exp/blincs-breakthrough (pure upstream BLAKE3 8288b84a)",
+                "exp/blincs-breakthrough (Z3-proved counter-tweak BLAKE3 70aaee31)",
                 "0000000000000000000000000000000000000000",
+                "0000000000000000000000000000000000000000000000000000000000000000",
+            ),
+            Self::Blincs0x60 | Self::Blincs0x60Stream => (
+                "https://github.com/devonjonte/signet",
+                "0.1.0 (BLINCS-128-0x60, feat/blincs-128-0x60)",
+                "15dff53f838c5ec61e90725989c02c3c48ff80fd",
                 "0000000000000000000000000000000000000000000000000000000000000000",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
@@ -411,6 +428,8 @@ impl Contender {
             Self::BlincsOpt2_16 => (32, 32, P_OPT2_16.sig_bytes()),
             Self::BlincsOpt2_15 => (32, 32, P_OPT2_15.sig_bytes()),
             Self::BlincsOpt1_16 => (32, 32, P_OPT1_16.sig_bytes()),
+            Self::Blincs0x60 | Self::Blincs0x60Stream => (blincs::SIGNET_ID_LEN, blincs::SEED_LEN, blincs::IMPRINT_LEN),
+            Self::Blincs0x60H15 => (32, 32, SIG_LEN_H15),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -925,6 +944,36 @@ fn self_test_all() {
             let mut bad_ctrw = sig.clone(); bad_ctrw[39] |= 0x80; // bit 31 set -> violates < 2^27 SUF-CMA!
             assert!(!verify_opt2(&p, &kp.pk_bytes, &msg, &bad_ctrw, pad), "{} bad ctr_w canonical", p.name);
             eprintln!("SELF-TEST PASS: {} (pk=32 B, sig={} B)", p.name, p.sig_bytes());
+        }
+
+        // 1c. Real production BLINCS-128 (0x60) crate ([7,8,16] + streaming verify) and real 0x60 [8,8,15]
+        {
+            let b_state = dir.join("blincs_0x60.salt");
+            blincs::Randomness::create(&b_state).unwrap();
+            let b_rng = blincs::Randomness::initialize(&b_state).unwrap();
+            let b_sk = blincs::Signet::from_seed(&seed);
+            let b_vk_bytes = *b_sk.id().as_bytes();
+            let b_sig = b_sk.imprint(&b_rng, &msg);
+            blincs::SignetId::from_bytes(&b_vk_bytes).verify(&msg, &b_sig).expect("blincs_0x60 verify ok");
+            blincs_verify::SignetId::from_bytes(&b_vk_bytes).verify(&msg, b_sig.as_bytes()).expect("blincs_verify ok");
+            assert!(blincs_verify::SignetId::from_bytes(&b_vk_bytes).verify(&bad_msg, b_sig.as_bytes()).is_err());
+            let mut cur = 0usize;
+            let sres: Result<(), blincs_verify::StreamVerifyError<()>> =
+                blincs_verify::SignetId::from_bytes(&b_vk_bytes).verify_streaming(
+                    |dst| { dst.copy_from_slice(&b_sig.as_bytes()[cur..cur + dst.len()]); cur += dst.len(); Ok(()) },
+                    |k_1| Ok(*blake3_servil_core::convenience::hash_with(blake3_servil_core::Mode::Keyed(k_1), &msg).as_bytes()),
+                );
+            assert_eq!(sres, Ok(()));
+            eprintln!("SELF-TEST PASS: blincs_0x60 + blincs_0x60_stream (pk=32 B, sig={} B)", blincs::IMPRINT_LEN);
+
+            let mut sc15 = Scratch0x60H15::new();
+            let kp15 = Keypair0x60H15::from_seed(&seed);
+            let s15 = kp15.sign(&msg, &rnd, &mut sc15);
+            assert!(verify_0x60_h15(&kp15.vk_bytes, &msg, &s15), "blincs_0x60_h15 verify ok");
+            assert!(!verify_0x60_h15(&kp15.vk_bytes, &bad_msg, &s15), "blincs_0x60_h15 bad msg");
+            let mut bad15 = s15; bad15[39] |= 0x20; // bit 21 set -> violates ctr_w < 2^21!
+            assert!(!verify_0x60_h15(&kp15.vk_bytes, &msg, &bad15), "blincs_0x60_h15 bad ctr_w");
+            eprintln!("SELF-TEST PASS: blincs_0x60_h15 (pk=32 B, sig={SIG_LEN_H15} B)");
         }
     }
 
@@ -1864,6 +1913,142 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                         clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
                             |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
                             |idx| { assert!(black_box(verify_opt2(&p, black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]), pad))); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
+        Contender::Blincs0x60 | Contender::Blincs0x60Stream => {
+            let streaming = matches!(c, Contender::Blincs0x60Stream);
+            let dir = env::temp_dir().join(format!("bench-sigs-blincs0x60-{}", process::id()));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).unwrap();
+            let state = dir.join("blincs.salt");
+            blincs::Randomness::create(&state).unwrap();
+            let rng = blincs::Randomness::initialize(&state).unwrap();
+
+            let sks: Vec<blincs::Signet> = seeds.iter().map(blincs::Signet::from_seed).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| *s.id().as_bytes()).collect();
+            for i in 0..4 {
+                let sig = sks[i].imprint(&rng, b"warmup");
+                assert!(blincs_verify::SignetId::from_bytes(&vks[i]).verify(b"warmup", sig.as_bytes()).is_ok());
+            }
+            if !streaming {
+                let mut ki = 0usize;
+                let b = clocks::measure(batches, batch_ns, || {
+                    let s = &seeds[ki % POOL_SIZE];
+                    ki += 1;
+                    black_box(blincs::Signet::from_seed(black_box(s)));
+                });
+                emit_batches(c.key(), "keygen", "seed", 32, &b);
+            }
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<blincs::Imprint> = sks.iter().map(|sk| sk.imprint(&rng, &msg)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    assert!(blincs_verify::SignetId::from_bytes(vk).verify(&msg, sig.as_bytes()).is_ok());
+                }
+                if !streaming {
+                    let mut si = 0usize;
+                    let sb = clocks::measure(batches, batch_ns, || {
+                        let idx = si % POOL_SIZE;
+                        si += 1;
+                        black_box(sks[idx].imprint(&rng, black_box(&msg)));
+                    });
+                    emit_batches(c.key(), "sign", label, len, &sb);
+                }
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    if !streaming {
+                        assert!(black_box(blincs_verify::SignetId::from_bytes(black_box(&vks[idx])).verify(black_box(&msg), black_box(sigs[idx].as_bytes()))).is_ok());
+                    } else {
+                        let sb_raw = black_box(sigs[idx].as_bytes());
+                        let mut cur = 0usize;
+                        let r: Result<(), blincs_verify::StreamVerifyError<()>> = blincs_verify::SignetId::from_bytes(black_box(&vks[idx])).verify_streaming(
+                            |dst| { dst.copy_from_slice(&sb_raw[cur..cur + dst.len()]); cur += dst.len(); Ok(()) },
+                            |k_1| Ok(*blake3_servil_core::convenience::hash_with(blake3_servil_core::Mode::Keyed(k_1), black_box(&msg)).as_bytes()),
+                        );
+                        assert!(black_box(r).is_ok());
+                    }
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+                if !streaming && len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = isi % POOL_SIZE; isi += 1; },
+                            |idx| { black_box(sks[*idx].imprint(&rng, black_box(&msg))); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
+                            |idx| { assert!(black_box(blincs_verify::SignetId::from_bytes(black_box(&vks[*idx])).verify(black_box(&msg), black_box(sigs[*idx].as_bytes()))).is_ok()); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+            let _ = fs::remove_dir_all(&dir);
+        }
+        Contender::Blincs0x60H15 => {
+            blake3_servil_core::initialize();
+            let mut sc = Scratch0x60H15::new();
+            let sks: Vec<Keypair0x60H15> = seeds.iter().map(Keypair0x60H15::from_seed).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| s.vk_bytes).collect();
+            let salts: Vec<[u8; 32]> = (0..POOL_SIZE).map(|i| make_seed(100 + i)).collect();
+            for i in 0..4 {
+                let sp = sks[i].sign(b"warmup", &salts[i], &mut sc);
+                assert!(verify_0x60_h15(&vks[i], b"warmup", &sp));
+            }
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(Keypair0x60H15::from_seed(black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<[u8; SIG_LEN_H15]> = sks.iter().enumerate().map(|(i, sk)| sk.sign(&msg, &salts[i], &mut sc)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    assert!(verify_0x60_h15(vk, &msg, sig));
+                }
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    black_box(sks[idx].sign(black_box(&msg), black_box(&salts[idx]), &mut sc));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(verify_0x60_h15(black_box(&vks[idx]), black_box(&msg), black_box(&sigs[idx]))));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = isi % POOL_SIZE; isi += 1; },
+                            |idx| { black_box(sks[*idx].sign(black_box(&msg), black_box(&salts[*idx]), &mut sc)); },
+                        )
+                    }).collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches).map(|_| {
+                        clocks::measure_after_gaps_prepared(1, clocks::Gap::Idle, 5_000_000, &mut idx_slot,
+                            |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
+                            |idx| { assert!(black_box(verify_0x60_h15(black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx])))); },
                         )
                     }).collect();
                     emit_prepared(c.key(), "verify_idle", label, len, &ivb);

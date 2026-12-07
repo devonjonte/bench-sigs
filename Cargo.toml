@@ -7,6 +7,8 @@ publish = false
 [dependencies]
 blake3-servil-core = "0.15"
 signet = { git = "https://github.com/devonjonte/signet", rev = "affcdefea3e8c983fa052c181da67c20663aecef" }
+blincs = { git = "https://github.com/devonjonte/signet", rev = "15dff53f838c5ec61e90725989c02c3c48ff80fd" }
+blincs-verify = { git = "https://github.com/devonjonte/signet", rev = "15dff53f838c5ec61e90725989c02c3c48ff80fd" }
 zpq-blake2-160 = { git = "https://github.com/valargroup/bonsai", rev = "55798ebb147b4293c4d7708e15b458645a407941", default-features = false, features = ["sign"] }
 # leanSPHINCS as EthLib specifies it (layered 10+8+8). default-features = false leaves out rayon: one core, like every contender.
 leansphincs-layered = { git = "https://github.com/partylikeits1983/leanSPHINCS", rev = "8c06e0dd19b6025b3a98ad159099a4dd7d089905", default-features = false }
@@ -21,8 +23,8 @@ clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev 
 verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "ca960e35dc7d360654daab8d593d1396a9f6dfcb" }
 
 [patch.crates-io]
-# Pure upstream servil-software-factory/BLAKE3:next (includes #635, #636, #638, #639, and #641).
-blake3-servil-core = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "8288b84abcd01fe73b2d795790ec5d061ee2355a" }
+# Z3-proved 64-bit counter-tweak single-block API (feat/tweak-counter on servil-software-factory/BLAKE3:next).
+blake3-servil-core = { git = "https://github.com/devonjonte/BLAKE3", rev = "70aaee31dbce93a6dce9fd5d191dbd9cbd66ce00" }
 
 [build-dependencies]
 cc = "1"

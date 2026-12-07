@@ -1,5 +1,6 @@
 pub mod hc8;
 pub mod scheme_0x5f;
+pub mod scheme_0x60_h15;
 pub mod scheme_4ary;
 pub mod scheme_chunk;
 pub mod scheme_opt2;
