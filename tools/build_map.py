@@ -49,8 +49,8 @@ HOST_META = {
 
 CONTENDER_INFO = {
     "blincs_0x60": {
-        "name": "BLINCS-128 (0x60)",
-        "short": "BLINCS-128 (0x60)",
+        "name": "BLINCS",
+        "short": "BLINCS",
         "color": "#6d28d9",
         "param": "BLINCS-BLAKE3-q1e9-128-w4c-f16a9-t4-7-8-16 (PID = 0x60, 128-bit PQ)",
         "impl": "servil-software-factory/blincs (BLINCS-128 0x60, feat/blincs-128-0x60) + blake3-servil-core (feat/tweak-counter@aba4e7e7: 234/234 Z3-proved counter-tweak SIMD kernels)",
@@ -584,7 +584,7 @@ HTML_TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Post-Quantum Signatures: BLINCS-128 (0x60) vs Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44, FAEST &amp; pre-quantum baselines — Benchmark Map</title>
+<title>Post-Quantum Signatures: BLINCS vs Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44, FAEST &amp; pre-quantum baselines — Benchmark Map</title>
 <style>
 :root {
   --bg: #fdfdfc;
@@ -782,7 +782,7 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
 </style>
 </head>
 <body>
-<h1>Post-quantum signatures: BLINCS-128 (0x60), Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST-EM-128s, with pre-quantum Ed25519, ECDSA and RSA for scale</h1>
+<h1>Post-quantum signatures: BLINCS, Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST-EM-128s, with pre-quantum Ed25519, ECDSA and RSA for scale</h1>
 <p class="sub">
   Single-core, bare-metal comparison of post-quantum signature schemes across 7 CPUs (Apple M6/M4, Zen 5, Ice Lake, Zen 3, AmpereOne) plus <b>ARM Cortex-M (M4/M33 &amp; M55 Helium MVE)</b> —
   weighting <b>signature &amp; verifying-key wire size</b> alongside verification latency, signing latency, key generation, and large-message scaling.
@@ -1356,20 +1356,6 @@ function renderPareto(containerId, workload) {
   }
   svg += `<text x="${ml + pw / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#4b5563">${wireLabel()} (log scale)</text>`;
 
-  // Subtle Pareto frontier polyline connecting non-dominated (smaller & faster) active points
-  const byX = [...pts].sort((a, b) => a.x - b.x || a.y - b.y);
-  const frontier = [];
-  let bestY = Infinity;
-  for (const p of byX) {
-    if (p.y < bestY * 0.995) {
-      frontier.push([sx(p.x), sy(p.y)]);
-      bestY = p.y;
-    }
-  }
-  if (frontier.length >= 2) {
-    svg += `<polyline fill="none" stroke="#d1d5db" stroke-width="1.3" stroke-dasharray="4,3" points="${frontier.map(c => c.map(v => v.toFixed(1)).join(",")).join(" ")}"/>`;
-  }
-
   // Concise single-line label placement: joint multi-pass coordinate descent over compact
   // rings around each point. Minimizes overlap, leader crossings, and squared distance so
   // labels sit tightly beside their symbols with short (or zero) leader lines.
@@ -1497,12 +1483,11 @@ function renderPareto(containerId, workload) {
   el.querySelectorAll(".pt").forEach(g => {
     const ck = g.dataset.ck;
     const p = pts.find(z => z.ck === ck);
+    const opLabel = workload === "verify" ? "Verify" : "Sign";
     g.onmousemove = ev => showTip(ev, `
-      <div><b>${p.info.name}</b> (${p.info.param})</div>
-      <div class="mono">Sig: ${fmtBytes(p.info.sig_bytes)} · PK: ${fmtBytes(p.info.pk_bytes)} · PK+Sig: ${fmtBytes(p.info.wire_bytes)}</div>
-      <div class="mono">${workload} 64 B: <b>${fmtTime(p.d.median_ns)}</b> (IQR ${fmtTime(p.d.q1_ns)}–${fmtTime(p.d.q3_ns)})</div>
-      <div class="mono">${fmtInt(p.d.cycles)} cyc · ${p.d.ipc} IPC · ${p.d.mhz} MHz</div>
-      <div style="color:#d1d5db;margin-top:2px">${p.info.assumption}</div>
+      <div><b>${p.info.short}</b></div>
+      <div class="mono">Sig: ${fmtBytes(p.info.sig_bytes)} · PK: ${fmtBytes(p.info.pk_bytes)}</div>
+      <div class="mono">${opLabel}: <b>${fmtTime(p.d.median_ns)}</b></div>
     `);
     g.onmouseleave = hideTip;
   });
