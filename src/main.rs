@@ -1,7 +1,8 @@
-//! Head-to-head single-core benchmark: Signet BLINCS-128-0x5F vs Bonsai (Regular & Custody) vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
+//! Head-to-head single-core benchmark: Signet BLINCS-128-0x5F vs Bonsai (Regular & Custody) vs leanSPHINCS vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
 //! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
 
 use signet::{Context, IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet, SignetId};
+use leansphincs_layered::{PUB_KEY_SIZE as LEAN_PK_BYTES, SIG_SIZE as LEAN_SIG_BYTES, Signer as LeanSigner, verify as lean_verify};
 use std::env;
 use std::fs;
 use std::hint::black_box;
@@ -80,6 +81,7 @@ enum Contender {
     Signet,
     BonsaiRegular,
     BonsaiCustody,
+    LeanSphincs,
     Mldsa44,
     Mldsa44Vg,
     FnDsa512,
@@ -94,6 +96,7 @@ impl Contender {
             "signet" => Self::Signet,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
+            "leansphincs" => Self::LeanSphincs,
             "mldsa44" => Self::Mldsa44,
             "mldsa44_vg" => Self::Mldsa44Vg,
             "fndsa512" => Self::FnDsa512,
@@ -109,6 +112,7 @@ impl Contender {
             Self::Signet => "signet",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
+            Self::LeanSphincs => "leansphincs",
             Self::Mldsa44 => "mldsa44",
             Self::Mldsa44Vg => "mldsa44_vg",
             Self::FnDsa512 => "fndsa512",
@@ -132,6 +136,12 @@ impl Contender {
                 "zpq-blake2-160 0.4.0 (unreleased main, BLAKE2s/2b + WOTS+C, PR #40)",
                 "55798ebb147b4293c4d7708e15b458645a407941",
                 "bcd833a420127b3be6b21a0c178b431898b4bef707934918aea84c5960a333ea",
+            ),
+            Self::LeanSphincs => (
+                "https://github.com/partylikeits1983/leanSPHINCS",
+                "leansphincs-layered 0.1.0 (EthLib PR #152 parameters, default-features=false)",
+                "8c06e0dd19b6025b3a98ad159099a4dd7d089905",
+                "4c65a79ae9126046e2475fa6e60090420293e392783207684f39b5576311df0b",
             ),
             Self::Mldsa44 => (
                 "https://github.com/pq-code-package/mldsa-native",
@@ -170,6 +180,7 @@ impl Contender {
         match self {
             Self::Signet => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
+            Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Mldsa44 | Self::Mldsa44Vg => unsafe {
                 (
                     bench_mldsa44_pk_bytes(),
@@ -228,6 +239,17 @@ fn make_seed(i: usize) -> [u8; 32] {
         *b = ((i as u32).wrapping_mul(37).wrapping_add((k as u32).wrapping_mul(17)).wrapping_add(11)) as u8;
     }
     s
+}
+
+/// leanSPHINCS signs a 32-byte message. A caller with a longer one signs its Keccak-256 hash, as an
+/// Ethereum account signs a transaction hash; the hash is part of every timed sign and verify.
+fn lean_message(msg: &[u8]) -> [u8; 32] {
+    use tiny_keccak::Hasher;
+    let mut h = tiny_keccak::Keccak::v256();
+    h.update(msg);
+    let mut out = [0u8; 32];
+    h.finalize(&mut out);
+    out
 }
 
 fn make_msg(len: usize) -> Vec<u8> {
@@ -468,6 +490,23 @@ fn self_test_all() {
         assert!(!bonsai_verify(&pk, &msg, &sig), "bonsai_regular bad sig rejected");
         eprintln!(
             "SELF-TEST PASS: bonsai_regular (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)",
+            pk_b + sig_b
+        );
+    }
+
+    // leanSPHINCS (EthLib layered 10+8+8, Keccak-256)
+    {
+        let (pk_b, sk_b, sig_b) = Contender::LeanSphincs.sizes();
+        let sk = LeanSigner::from_seed(&seed).unwrap();
+        let pk = sk.public_key();
+        let mut sig = sk.sign(&lean_message(&msg)).unwrap();
+        assert_eq!(sig.len(), sig_b);
+        assert_eq!(lean_verify(&pk, &lean_message(&msg), &sig), Ok(true), "leansphincs verify ok");
+        assert_eq!(lean_verify(&pk, &lean_message(&bad_msg), &sig), Ok(false), "leansphincs bad msg rejected");
+        sig[0] ^= 1;
+        assert_eq!(lean_verify(&pk, &lean_message(&msg), &sig), Ok(false), "leansphincs bad sig rejected");
+        eprintln!(
+            "SELF-TEST PASS: leansphincs (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)",
             pk_b + sig_b
         );
     }
@@ -1351,6 +1390,104 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 }
             }
         }
+        Contender::LeanSphincs => {
+            let kpool = 4usize;
+            let sks: Vec<LeanSigner> = seeds[..kpool].iter().map(|s| LeanSigner::from_seed(s).unwrap()).collect();
+            let pks: Vec<[u8; LEAN_PK_BYTES]> = sks.iter().map(LeanSigner::public_key).collect();
+
+            // Warmup
+            {
+                let m = lean_message(b"warmup");
+                let s = sks[0].sign(&m).unwrap();
+                assert_eq!(lean_verify(&pks[0], &m, &s), Ok(true));
+            }
+
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(LeanSigner::from_seed(black_box(s)).unwrap());
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<Vec<u8>> = sks.iter().map(|sk| sk.sign(&lean_message(&msg)).unwrap()).collect();
+                for (pk, sig) in pks.iter().zip(sigs.iter()) {
+                    assert_eq!(lean_verify(pk, &lean_message(&msg), sig), Ok(true));
+                }
+
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let sk = &sks[si % kpool];
+                    si += 1;
+                    black_box(sk.sign(&lean_message(black_box(&msg))).unwrap());
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % kpool;
+                    vi += 1;
+                    assert_eq!(
+                        black_box(lean_verify(black_box(&pks[idx]), &lean_message(black_box(&msg)), black_box(&sigs[idx]))),
+                        Ok(true)
+                    );
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && idle_batches > 0 {
+                    let s_idle_n = idle_batches.min(4);
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..s_idle_n)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % kpool;
+                                    isi += 1;
+                                },
+                                |idx| {
+                                    black_box(sks[*idx].sign(&lean_message(black_box(&msg))).unwrap());
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % kpool;
+                                    ivi += 1;
+                                },
+                                |idx| {
+                                    assert_eq!(
+                                        black_box(lean_verify(
+                                            black_box(&pks[*idx]),
+                                            &lean_message(black_box(&msg)),
+                                            black_box(&sigs[*idx]),
+                                        )),
+                                        Ok(true)
+                                    );
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
         Contender::SlhDsaSha2_128f => {
             let seed_b = unsafe { bench_slhdsa128f_seed_bytes() };
             let seeds48: Vec<Vec<u8>> = (0..POOL_SIZE)
@@ -1689,7 +1826,7 @@ fn main() {
     }
 
     let c = contender.expect(
-        "pass --contender signet|bonsai_regular|bonsai_custody|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
+        "pass --contender signet|bonsai_regular|bonsai_custody|leansphincs|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
     );
     if when_quiet {
         clocks::load::wait_until_quiet().expect("machine did not become quiet");
