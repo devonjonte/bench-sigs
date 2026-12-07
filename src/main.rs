@@ -957,12 +957,13 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
             let rng = Randomness::initialize(&state).unwrap();
 
             let sks: Vec<Signet> = seeds.iter().map(Signet::from_seed).collect();
-            let vks: Vec<SignetId> = sks.iter().map(|s| SignetId::from_bytes(s.id().as_bytes())).collect();
+            // Every timed verify starts from the verifying key's bytes, as every contender's does.
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| *s.id().as_bytes()).collect();
 
             // Warmup
             for i in 0..4 {
                 let s = sks[i].imprint(&rng, BENCH_CTX, b"warmup");
-                vks[i].verify(BENCH_CTX, b"warmup", &s).unwrap();
+                SignetId::from_bytes(&vks[i]).verify(BENCH_CTX, b"warmup", &s).unwrap();
             }
 
             let mut ki = 0usize;
@@ -977,7 +978,7 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 let msg = make_msg(len);
                 let sigs: Vec<Imprint> = sks.iter().map(|sk| sk.imprint(&rng, BENCH_CTX, &msg)).collect();
                 for (vk, sig) in vks.iter().zip(sigs.iter()) {
-                    vk.verify(BENCH_CTX, &msg, sig).unwrap();
+                    SignetId::from_bytes(vk).verify(BENCH_CTX, &msg, sig).unwrap();
                 }
 
                 let mut si = 0usize;
@@ -992,7 +993,7 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 let vb = clocks::measure(batches, batch_ns, || {
                     let idx = vi % POOL_SIZE;
                     vi += 1;
-                    assert!(black_box(vks[idx].verify(BENCH_CTX, black_box(&msg), black_box(&sigs[idx]))).is_ok());
+                    assert!(black_box(SignetId::from_bytes(&vks[idx]).verify(BENCH_CTX, black_box(&msg), black_box(&sigs[idx]))).is_ok());
                 });
                 emit_batches(c.key(), "verify", label, len, &vb);
 
@@ -1031,7 +1032,7 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                                     ivi += 1;
                                 },
                                 |idx| {
-                                    assert!(black_box(vks[*idx].verify(BENCH_CTX, black_box(&msg), black_box(&sigs[*idx]))).is_ok());
+                                    assert!(black_box(SignetId::from_bytes(&vks[*idx]).verify(BENCH_CTX, black_box(&msg), black_box(&sigs[*idx]))).is_ok());
                                 },
                             )
                         })
@@ -1238,12 +1239,13 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
         }
         Contender::Mldsa44Vg => {
             let sks: Vec<VgSk44> = seeds.iter().map(|s| VgSk44::from_seed(s).unwrap()).collect();
-            let vks: Vec<VgVk44> = sks.iter().map(|s| VgVk44::from_bytes(s.verifying_key().as_bytes())).collect();
+            // Every timed verify starts from the verifying key's bytes, as every contender's does.
+            let vks: Vec<[u8; 1312]> = sks.iter().map(|s| *s.verifying_key().as_bytes()).collect();
 
             // Warmup
             for i in 0..8 {
                 let s = sks[i].sign_deterministic(b"warmup", BENCH_CTX_BYTES).unwrap();
-                vks[i].verify(b"warmup", BENCH_CTX_BYTES, &s).unwrap();
+                VgVk44::from_bytes(&vks[i]).verify(b"warmup", BENCH_CTX_BYTES, &s).unwrap();
             }
 
             let mut ki = 0usize;
@@ -1261,7 +1263,7 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                     .map(|sk| sk.sign_deterministic(&msg, BENCH_CTX_BYTES).unwrap())
                     .collect();
                 for (vk, sig) in vks.iter().zip(sigs.iter()) {
-                    vk.verify(&msg, BENCH_CTX_BYTES, sig).unwrap();
+                    VgVk44::from_bytes(vk).verify(&msg, BENCH_CTX_BYTES, sig).unwrap();
                 }
 
                 let mut si = 0usize;
@@ -1276,7 +1278,7 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 let vb = clocks::measure(batches, batch_ns, || {
                     let idx = vi % POOL_SIZE;
                     vi += 1;
-                    assert!(black_box(vks[idx].verify(black_box(&msg), BENCH_CTX_BYTES, black_box(&sigs[idx]))).is_ok());
+                    assert!(black_box(VgVk44::from_bytes(&vks[idx]).verify(black_box(&msg), BENCH_CTX_BYTES, black_box(&sigs[idx]))).is_ok());
                 });
                 emit_batches(c.key(), "verify", label, len, &vb);
 
@@ -1315,7 +1317,7 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                                     ivi += 1;
                                 },
                                 |idx| {
-                                    assert!(black_box(vks[*idx].verify(black_box(&msg), BENCH_CTX_BYTES, black_box(&sigs[*idx]))).is_ok());
+                                    assert!(black_box(VgVk44::from_bytes(&vks[*idx]).verify(black_box(&msg), BENCH_CTX_BYTES, black_box(&sigs[*idx]))).is_ok());
                                 },
                             )
                         })
