@@ -6,8 +6,8 @@ mod blincs_bt;
 
 use blincs_bt::scheme_0x5f::{Keypair0x5f, SIG_PAR_LEN, SignScratch0x5f, verify_par};
 use blincs_bt::scheme_4ary::{
-    P3_K12_OPT, P4_D4_FAST, P4_F16, P4_F18, P4_K12, P4_Q30_K12, P4_Q30_K18, Turbo4Keypair,
-    Turbo4Params, Turbo4Scratch, verify_turbo4,
+    P3_K12_OPT, P4_D4_F16, P4_D4_FAST, P4_F16, P4_F18, P4_K12, P4_Q30_F16, P4_Q30_K12, P4_Q30_K18,
+    Turbo4Keypair, Turbo4Params, Turbo4Scratch, verify_turbo4,
 };
 use blincs_bt::scheme_chunk::{
     Keypair5fChunk, SIG_5F_CHUNK_LEN, SignScratch5fChunk, TURBO_C_D4_FAST, TURBO_C_FORS16,
@@ -123,9 +123,11 @@ enum Contender {
     BlincsTsF18W0,
     BlincsTsD4Fast,
     Blincs4aD4Fast,
+    Blincs4aD4F16,
     Blincs4aF16,
     Blincs4aK12,
     Blincs4aF18,
+    Blincs4aQ30F16,
     Blincs4aQ30K12,
     Blincs4aQ30K18,
     Blincs3aK12Opt,
@@ -173,9 +175,11 @@ impl Contender {
             "blincs_ts_f18_w0" => Self::BlincsTsF18W0,
             "blincs_ts_d4_fast" => Self::BlincsTsD4Fast,
             "blincs_4a_d4_fast" => Self::Blincs4aD4Fast,
+            "blincs_4a_d4_f16" => Self::Blincs4aD4F16,
             "blincs_4a_f16" => Self::Blincs4aF16,
             "blincs_4a_k12" => Self::Blincs4aK12,
             "blincs_4a_f18" => Self::Blincs4aF18,
+            "blincs_4a_q30_f16" => Self::Blincs4aQ30F16,
             "blincs_4a_q30_k12" => Self::Blincs4aQ30K12,
             "blincs_4a_q30_k18" => Self::Blincs4aQ30K18,
             "blincs_3a_k12_opt" => Self::Blincs3aK12Opt,
@@ -224,9 +228,11 @@ impl Contender {
             Self::BlincsTsF18W0 => "blincs_ts_f18_w0",
             Self::BlincsTsD4Fast => "blincs_ts_d4_fast",
             Self::Blincs4aD4Fast => "blincs_4a_d4_fast",
+            Self::Blincs4aD4F16 => "blincs_4a_d4_f16",
             Self::Blincs4aF16 => "blincs_4a_f16",
             Self::Blincs4aK12 => "blincs_4a_k12",
             Self::Blincs4aF18 => "blincs_4a_f18",
+            Self::Blincs4aQ30F16 => "blincs_4a_q30_f16",
             Self::Blincs4aQ30K12 => "blincs_4a_q30_k12",
             Self::Blincs4aQ30K18 => "blincs_4a_q30_k18",
             Self::Blincs3aK12Opt => "blincs_3a_k12_opt",
@@ -280,9 +286,11 @@ impl Contender {
             | Self::BlincsTsF18W0
             | Self::BlincsTsD4Fast
             | Self::Blincs4aD4Fast
+            | Self::Blincs4aD4F16
             | Self::Blincs4aF16
             | Self::Blincs4aK12
             | Self::Blincs4aF18
+            | Self::Blincs4aQ30F16
             | Self::Blincs4aQ30K12
             | Self::Blincs4aQ30K18
             | Self::Blincs3aK12Opt => (
@@ -377,9 +385,11 @@ impl Contender {
             Self::BlincsTsF18W0 => (32, 32, TURBO_S_FORS18_S64_W0.sig_bytes()),
             Self::BlincsTsD4Fast => (32, 32, TURBO_S_D4_FAST.sig_bytes()),
             Self::Blincs4aD4Fast => (32, 32, P4_D4_FAST.sig_bytes()),
+            Self::Blincs4aD4F16 => (32, 32, P4_D4_F16.sig_bytes()),
             Self::Blincs4aF16 => (32, 32, P4_F16.sig_bytes()),
             Self::Blincs4aK12 => (32, 32, P4_K12.sig_bytes()),
             Self::Blincs4aF18 => (32, 32, P4_F18.sig_bytes()),
+            Self::Blincs4aQ30F16 => (32, 32, P4_Q30_F16.sig_bytes()),
             Self::Blincs4aQ30K12 => (32, 32, P4_Q30_K12.sig_bytes()),
             Self::Blincs4aQ30K18 => (32, 32, P4_Q30_K18.sig_bytes()),
             Self::Blincs3aK12Opt => (32, 32, P3_K12_OPT.sig_bytes()),
@@ -872,7 +882,7 @@ fn self_test_all() {
         }
 
         let mut sc4 = Turbo4Scratch::new();
-        for p in [P4_D4_FAST, P4_F16, P4_K12, P4_F18, P4_Q30_K12, P4_Q30_K18, P3_K12_OPT] {
+        for p in [P4_D4_FAST, P4_D4_F16, P4_F16, P4_K12, P4_F18, P4_Q30_F16, P4_Q30_K12, P4_Q30_K18, P3_K12_OPT] {
             let kp = Turbo4Keypair::from_seed(p, &seed);
             let sig = kp.sign(&msg, &rnd, &mut sc4);
             assert_eq!(sig.len(), p.sig_bytes());
@@ -1685,9 +1695,11 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
             }
         }
         Contender::Blincs4aD4Fast
+        | Contender::Blincs4aD4F16
         | Contender::Blincs4aF16
         | Contender::Blincs4aK12
         | Contender::Blincs4aF18
+        | Contender::Blincs4aQ30F16
         | Contender::Blincs4aQ30K12
         | Contender::Blincs4aQ30K18
         | Contender::Blincs3aK12Opt => {
@@ -1695,9 +1707,11 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
             let pad = blincs_bt::has_avx512();
             let p: Turbo4Params = match c {
                 Contender::Blincs4aD4Fast => P4_D4_FAST,
+                Contender::Blincs4aD4F16 => P4_D4_F16,
                 Contender::Blincs4aF16 => P4_F16,
                 Contender::Blincs4aK12 => P4_K12,
                 Contender::Blincs4aF18 => P4_F18,
+                Contender::Blincs4aQ30F16 => P4_Q30_F16,
                 Contender::Blincs4aQ30K12 => P4_Q30_K12,
                 Contender::Blincs4aQ30K18 => P4_Q30_K18,
                 Contender::Blincs3aK12Opt => P3_K12_OPT,

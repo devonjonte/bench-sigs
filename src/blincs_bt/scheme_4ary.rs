@@ -168,6 +168,34 @@ pub const P4_D4_FAST: Turbo4Params = Turbo4Params {
     fuse_w0: false,
 };
 
+/// Pure Helium-first fast-Sign champion (ZERO PORS!): full q=10^10, 139.3b (> 0x5F!), 7,572 B,
+/// d=4 [6,6,6,15] (-41% Sign!), FORS 16x2^10 (10 waves!), 4-ary WOTS_OTK (64->16->4) + h_commit (16->4->1)!
+pub const P4_D4_F16: Turbo4Params = Turbo4Params {
+    name: "blincs_4a_d4_f16",
+    pid: 0x98,
+    d: 4,
+    heights: [6, 6, 6, 15],
+    ft: FewTime4::Fors { k: 16, a: 10 },
+    grind_f: 14,
+    wots_sigma: 68,
+    otk: OtkTree::FourAry,
+    fuse_w0: true,
+};
+
+/// Helium-first q=2^30 (~1B) twin at EXACTLY 6,480 B (0 bytes larger than 0x5F!), 138.8b (> 0x5F!),
+/// d=3 [8,8,14] (fast Sign & -36% KG!), FORS 16x2^10 (20=5x4 lanes, h_commit 4=1x4, tiny gf=12)!
+pub const P4_Q30_F16: Turbo4Params = Turbo4Params {
+    name: "blincs_4a_q30_f16",
+    pid: 0x99,
+    d: 3,
+    heights: [8, 8, 14, 0],
+    ft: FewTime4::Fors { k: 16, a: 10 },
+    grind_f: 12,
+    wots_sigma: 64,
+    otk: OtkTree::FourAry,
+    fuse_w0: true,
+};
+
 /// Full q=10^10, 139.3b (> 0x5F!), 6,528 B (+48 B = +0.7%!), 20 Merkle lanes (5x4 exact!).
 pub const P4_F16: Turbo4Params = Turbo4Params {
     name: "blincs_4a_f16",
