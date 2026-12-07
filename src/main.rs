@@ -1,8 +1,9 @@
-//! Head-to-head single-core benchmark: Signet BLINCS-128-0x5F vs Bonsai (Regular & Custody) vs leanSPHINCS vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
+//! Head-to-head single-core benchmark: Signet BLINCS-128-0x5F vs Bonsai (Regular & Custody) vs leanSPHINCS vs pre-quantum Ed25519, ECDSA and RSA-2048 vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
 //! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
 
 use signet::{Context, IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet, SignetId};
 use leansphincs_layered::{PUB_KEY_SIZE as LEAN_PK_BYTES, SIG_SIZE as LEAN_SIG_BYTES, Signer as LeanSigner, verify as lean_verify};
+use ring::signature::KeyPair as _;
 use std::env;
 use std::fs;
 use std::hint::black_box;
@@ -82,6 +83,10 @@ enum Contender {
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
+    Ed25519,
+    EcdsaP256,
+    EcdsaSecp256k1,
+    Rsa2048,
     Mldsa44,
     Mldsa44Vg,
     FnDsa512,
@@ -97,6 +102,10 @@ impl Contender {
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
+            "ed25519" => Self::Ed25519,
+            "ecdsa_p256" => Self::EcdsaP256,
+            "ecdsa_secp256k1" => Self::EcdsaSecp256k1,
+            "rsa2048" => Self::Rsa2048,
             "mldsa44" => Self::Mldsa44,
             "mldsa44_vg" => Self::Mldsa44Vg,
             "fndsa512" => Self::FnDsa512,
@@ -113,6 +122,10 @@ impl Contender {
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
+            Self::Ed25519 => "ed25519",
+            Self::EcdsaP256 => "ecdsa_p256",
+            Self::EcdsaSecp256k1 => "ecdsa_secp256k1",
+            Self::Rsa2048 => "rsa2048",
             Self::Mldsa44 => "mldsa44",
             Self::Mldsa44Vg => "mldsa44_vg",
             Self::FnDsa512 => "fndsa512",
@@ -142,6 +155,18 @@ impl Contender {
                 "leansphincs-layered 0.1.0 (EthLib PR #152 parameters, default-features=false)",
                 "8c06e0dd19b6025b3a98ad159099a4dd7d089905",
                 "4c65a79ae9126046e2475fa6e60090420293e392783207684f39b5576311df0b",
+            ),
+            Self::Ed25519 | Self::EcdsaP256 | Self::Rsa2048 => (
+                "https://github.com/briansmith/ring",
+                "ring 0.17.14 from crates.io (.crate SHA-256 a4689e6c2294d81e88dc6261c768b63bc4fcdb852be6d1352498b114f61383b7)",
+                "2723abbca9e83347d82b056d5b239c6604f786df",
+                "32243fdb313430f742b18c45e0c69ff0601865bc6389d5d2340fb132599f4d5f",
+            ),
+            Self::EcdsaSecp256k1 => (
+                "https://github.com/rust-bitcoin/rust-secp256k1",
+                "secp256k1 0.33.1 from crates.io (.crate SHA-256 d7f404a8dab7a7a5a631e741d8699aa9c8e1d689fc26ccf897c7187565490b69; libsecp256k1 6e2c8bc4ecdc via secp256k1-sys 0.14.1)",
+                "8820a6e310be639d27ded9e3cc9bf3895fde545a",
+                "f41c99abc14a746965d8909596ec7152fb53439819a5f656d913d441e6ab4f59",
             ),
             Self::Mldsa44 => (
                 "https://github.com/pq-code-package/mldsa-native",
@@ -181,6 +206,13 @@ impl Contender {
             Self::Signet => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
+            Self::Ed25519 => (32, 32, 64),
+            // P-256: uncompressed point, as ring and TLS carry it; fixed-width r ‖ s.
+            Self::EcdsaP256 => (65, 32, 64),
+            // secp256k1: compressed point and compact r ‖ s, as Bitcoin carries them.
+            Self::EcdsaSecp256k1 => (33, 32, 64),
+            // RSA-2048: the DER RSAPublicKey (modulus and exponent), and the PKCS#8 private key.
+            Self::Rsa2048 => (rsa_key().public().as_ref().len(), RSA2048_TEST_KEY.len(), 256),
             Self::Mldsa44 | Self::Mldsa44Vg => unsafe {
                 (
                     bench_mldsa44_pk_bytes(),
@@ -250,6 +282,176 @@ fn lean_message(msg: &[u8]) -> [u8; 32] {
     let mut out = [0u8; 32];
     h.finalize(&mut out);
     out
+}
+
+/// A fixed RSA-2048 key made once with `openssl genpkey`. ring signs with a key it is given and
+/// has no RSA key generation, so RSA-2048 has no keygen row. A test key: never use it for anything.
+static RSA2048_TEST_KEY: &[u8] = include_bytes!("rsa2048-test-key.pk8");
+
+fn rsa_key() -> ring::signature::RsaKeyPair {
+    ring::signature::RsaKeyPair::from_pkcs8(RSA2048_TEST_KEY).unwrap()
+}
+
+/// libsecp256k1 signs a 32-byte digest; the harness takes SHA-256 of the message (ring's, with the
+/// CPU's SHA instructions where it has them) inside every timed sign and verify.
+fn sha256(msg: &[u8]) -> [u8; 32] {
+    ring::digest::digest(&ring::digest::SHA256, msg).as_ref().try_into().unwrap()
+}
+
+/// One pre-quantum scheme behind three closures over a pool of keys.
+struct Pooled<'a> {
+    kpool: usize,
+    keygen: Option<&'a dyn Fn(usize)>,
+    sign: &'a dyn Fn(usize, &[u8]) -> Vec<u8>,
+    verify: &'a dyn Fn(usize, &[u8], &[u8]) -> bool,
+}
+
+fn run_pooled(key: &str, s: &Pooled, batches: usize, batch_ns: u64, idle_batches: usize, sizes: &[(&str, usize)], sk_bytes: usize) {
+    {
+        let sig = (s.sign)(0, b"warmup");
+        assert!((s.verify)(0, b"warmup", &sig));
+    }
+    if let Some(keygen) = s.keygen {
+        let mut ki = 0usize;
+        let b = clocks::measure(batches, batch_ns, || {
+            keygen(ki % POOL_SIZE);
+            ki += 1;
+        });
+        emit_batches(key, "keygen", "seed", sk_bytes, &b);
+    }
+    for &(label, len) in sizes {
+        let msg = make_msg(len);
+        let sigs: Vec<Vec<u8>> = (0..s.kpool).map(|i| (s.sign)(i, &msg)).collect();
+        for (i, sig) in sigs.iter().enumerate() {
+            assert!((s.verify)(i, &msg, sig));
+        }
+        let mut si = 0usize;
+        let sb = clocks::measure(batches, batch_ns, || {
+            black_box((s.sign)(si % s.kpool, black_box(&msg)));
+            si += 1;
+        });
+        emit_batches(key, "sign", label, len, &sb);
+
+        let mut vi = 0usize;
+        let vb = clocks::measure(batches, batch_ns, || {
+            let idx = vi % s.kpool;
+            vi += 1;
+            assert!(black_box((s.verify)(idx, black_box(&msg), black_box(&sigs[idx]))));
+        });
+        emit_batches(key, "verify", label, len, &vb);
+
+        if len == 64 && idle_batches > 0 {
+            let mut isi = 0usize;
+            let mut idx_slot = 0usize;
+            let isb: Vec<clocks::PreparedBatch> = (0..idle_batches.min(4))
+                .map(|_| {
+                    clocks::measure_after_gaps_prepared(
+                        1,
+                        clocks::Gap::Idle,
+                        5_000_000,
+                        &mut idx_slot,
+                        |slot| {
+                            *slot = isi % s.kpool;
+                            isi += 1;
+                        },
+                        |idx| {
+                            black_box((s.sign)(*idx, black_box(&msg)));
+                        },
+                    )
+                })
+                .collect();
+            emit_prepared(key, "sign_idle", label, len, &isb);
+
+            let mut ivi = 0usize;
+            let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                .map(|_| {
+                    clocks::measure_after_gaps_prepared(
+                        1,
+                        clocks::Gap::Idle,
+                        5_000_000,
+                        &mut idx_slot,
+                        |slot| {
+                            *slot = ivi % s.kpool;
+                            ivi += 1;
+                        },
+                        |idx| {
+                            assert!(black_box((s.verify)(*idx, black_box(&msg), black_box(&sigs[*idx]))));
+                        },
+                    )
+                })
+                .collect();
+            emit_prepared(key, "verify_idle", label, len, &ivb);
+        }
+    }
+}
+
+/// Builds the pool for one pre-quantum contender and hands its three closures to `f`.
+fn with_pooled(c: Contender, f: &mut dyn FnMut(&Pooled)) {
+    use ring::signature as rs;
+    let seeds: Vec<[u8; 32]> = (0..POOL_SIZE).map(make_seed).collect();
+    let rng = ring::rand::SystemRandom::new();
+    let kpool = 4usize;
+    match c {
+        Contender::Ed25519 => {
+            let kps: Vec<rs::Ed25519KeyPair> = seeds[..kpool].iter().map(|s| rs::Ed25519KeyPair::from_seed_unchecked(s).unwrap()).collect();
+            let pks: Vec<Vec<u8>> = kps.iter().map(|k| k.public_key().as_ref().to_vec()).collect();
+            f(&Pooled {
+                kpool,
+                keygen: Some(&|i| {
+                    black_box(rs::Ed25519KeyPair::from_seed_unchecked(black_box(&seeds[i])).unwrap());
+                }),
+                sign: &|i, m| kps[i].sign(m).as_ref().to_vec(),
+                verify: &|i, m, sig| rs::UnparsedPublicKey::new(&rs::ED25519, &pks[i]).verify(m, sig).is_ok(),
+            });
+        }
+        Contender::EcdsaP256 => {
+            let alg = &rs::ECDSA_P256_SHA256_FIXED_SIGNING;
+            let kps: Vec<rs::EcdsaKeyPair> = (0..kpool)
+                .map(|_| rs::EcdsaKeyPair::from_pkcs8(alg, rs::EcdsaKeyPair::generate_pkcs8(alg, &rng).unwrap().as_ref(), &rng).unwrap())
+                .collect();
+            let pks: Vec<Vec<u8>> = kps.iter().map(|k| k.public_key().as_ref().to_vec()).collect();
+            f(&Pooled {
+                kpool,
+                keygen: Some(&|_| {
+                    black_box(rs::EcdsaKeyPair::generate_pkcs8(alg, &rng).unwrap());
+                }),
+                sign: &|i, m| kps[i].sign(&rng, m).unwrap().as_ref().to_vec(),
+                verify: &|i, m, sig| rs::UnparsedPublicKey::new(&rs::ECDSA_P256_SHA256_FIXED, &pks[i]).verify(m, sig).is_ok(),
+            });
+        }
+        Contender::EcdsaSecp256k1 => {
+            let sks: Vec<secp256k1::SecretKey> = seeds[..kpool].iter().map(|s| secp256k1::SecretKey::from_secret_bytes(*s).unwrap()).collect();
+            let pks: Vec<[u8; 33]> = sks.iter().map(|sk| secp256k1::PublicKey::from_secret_key(sk).serialize()).collect();
+            f(&Pooled {
+                kpool,
+                keygen: Some(&|i| {
+                    let sk = secp256k1::SecretKey::from_secret_bytes(black_box(seeds[i])).unwrap();
+                    black_box(secp256k1::PublicKey::from_secret_key(&sk).serialize());
+                }),
+                sign: &|i, m| secp256k1::ecdsa::sign(secp256k1::Message::from_digest(sha256(m)), &sks[i]).serialize_compact().to_vec(),
+                verify: &|i, m, sig| {
+                    let pk = secp256k1::PublicKey::from_byte_array_compressed(pks[i]).unwrap();
+                    let sig = secp256k1::ecdsa::Signature::from_compact(sig).unwrap();
+                    secp256k1::ecdsa::verify(&sig, secp256k1::Message::from_digest(sha256(m)), &pk).is_ok()
+                },
+            });
+        }
+        Contender::Rsa2048 => {
+            let kp = rsa_key();
+            let pk = kp.public().as_ref().to_vec();
+            f(&Pooled {
+                kpool: 1,
+                keygen: None,
+                sign: &|_, m| {
+                    let mut sig = vec![0u8; kp.public().modulus_len()];
+                    kp.sign(&rs::RSA_PKCS1_SHA256, &rng, m, &mut sig).unwrap();
+                    sig
+                },
+                verify: &|_, m, sig| rs::UnparsedPublicKey::new(&rs::RSA_PKCS1_2048_8192_SHA256, &pk).verify(m, sig).is_ok(),
+            });
+        }
+        _ => unreachable!("with_pooled is for the pre-quantum contenders"),
+    }
 }
 
 fn make_msg(len: usize) -> Vec<u8> {
@@ -509,6 +711,20 @@ fn self_test_all() {
             "SELF-TEST PASS: leansphincs (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)",
             pk_b + sig_b
         );
+    }
+
+    // Pre-quantum baselines
+    for c in [Contender::Ed25519, Contender::EcdsaP256, Contender::EcdsaSecp256k1, Contender::Rsa2048] {
+        let (pk_b, sk_b, sig_b) = c.sizes();
+        with_pooled(c, &mut |s| {
+            let mut sig = (s.sign)(0, &msg);
+            assert_eq!(sig.len(), sig_b, "{} signature size", c.key());
+            assert!((s.verify)(0, &msg, &sig), "{} verify ok", c.key());
+            assert!(!(s.verify)(0, &bad_msg, &sig), "{} bad msg rejected", c.key());
+            sig[5] ^= 1;
+            assert!(!(s.verify)(0, &msg, &sig), "{} bad sig rejected", c.key());
+        });
+        eprintln!("SELF-TEST PASS: {} (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)", c.key(), pk_b + sig_b);
     }
 
     // 7. SLH-DSA-SHA2-128f
@@ -1390,6 +1606,9 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 }
             }
         }
+        Contender::Ed25519 | Contender::EcdsaP256 | Contender::EcdsaSecp256k1 | Contender::Rsa2048 => {
+            with_pooled(c, &mut |s| run_pooled(c.key(), s, batches, batch_ns, idle_batches, sizes, sk_b));
+        }
         Contender::LeanSphincs => {
             let kpool = 4usize;
             let sks: Vec<LeanSigner> = seeds[..kpool].iter().map(|s| LeanSigner::from_seed(s).unwrap()).collect();
@@ -1826,7 +2045,7 @@ fn main() {
     }
 
     let c = contender.expect(
-        "pass --contender signet|bonsai_regular|bonsai_custody|leansphincs|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
+        "pass --contender signet|bonsai_regular|bonsai_custody|leansphincs|ed25519|ecdsa_p256|ecdsa_secp256k1|rsa2048|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
     );
     if when_quiet {
         clocks::load::wait_until_quiet().expect("machine did not become quiet");
