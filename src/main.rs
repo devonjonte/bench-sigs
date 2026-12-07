@@ -328,7 +328,7 @@ impl Contender {
             Self::Blincs0x60 | Self::Blincs0x60Stream => (
                 "https://github.com/devonjonte/signet",
                 "0.1.0 (BLINCS-128-0x60, feat/blincs-128-0x60)",
-                "15dff53f838c5ec61e90725989c02c3c48ff80fd",
+                "f6aa80633632e1d3eaacc6c41f99f6f7fcfa5d6a",
                 "0000000000000000000000000000000000000000000000000000000000000000",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
