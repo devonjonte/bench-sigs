@@ -12,8 +12,8 @@ use blincs_bt::scheme_chunk::{
 };
 use blincs_bt::scheme_split::{
     Keypair5fSplit, SIG_5F_SPLIT_LEN, SignScratch5fSplit, TURBO_S_D4_FAST, TURBO_S_FORS18,
-    TURBO_S_Q30, TURBO_S_Q30_S64, TurboSplitKeypair, TurboSplitParams, TurboSplitScratch,
-    verify_5f_split, verify_turbo_split,
+    TURBO_S_FORS18_S64_W0, TURBO_S_Q30, TURBO_S_Q30_S64, TURBO_S_Q30_S64_W0, TurboSplitKeypair,
+    TurboSplitParams, TurboSplitScratch, verify_5f_split, verify_turbo_split,
 };
 use blincs_bt::scheme_turbo::{
     TURBO_D3_FORS16_S66, TURBO_D3_FORS18_S66, TURBO_D3_Q30, TURBO_D3_Q30_FAST, TURBO_D4_FAST,
@@ -115,6 +115,8 @@ enum Contender {
     BlincsTsFors18,
     BlincsTsQ30,
     BlincsTsQ30S64,
+    BlincsTsQ30W0,
+    BlincsTsF18W0,
     BlincsTsD4Fast,
     BonsaiRegular,
     BonsaiCustody,
@@ -156,6 +158,8 @@ impl Contender {
             "blincs_ts_fors18" => Self::BlincsTsFors18,
             "blincs_ts_q30" => Self::BlincsTsQ30,
             "blincs_ts_q30_s64" => Self::BlincsTsQ30S64,
+            "blincs_ts_q30_w0" => Self::BlincsTsQ30W0,
+            "blincs_ts_f18_w0" => Self::BlincsTsF18W0,
             "blincs_ts_d4_fast" => Self::BlincsTsD4Fast,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
@@ -198,6 +202,8 @@ impl Contender {
             Self::BlincsTsFors18 => "blincs_ts_fors18",
             Self::BlincsTsQ30 => "blincs_ts_q30",
             Self::BlincsTsQ30S64 => "blincs_ts_q30_s64",
+            Self::BlincsTsQ30W0 => "blincs_ts_q30_w0",
+            Self::BlincsTsF18W0 => "blincs_ts_f18_w0",
             Self::BlincsTsD4Fast => "blincs_ts_d4_fast",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
@@ -245,6 +251,8 @@ impl Contender {
             | Self::BlincsTsFors18
             | Self::BlincsTsQ30
             | Self::BlincsTsQ30S64
+            | Self::BlincsTsQ30W0
+            | Self::BlincsTsF18W0
             | Self::BlincsTsD4Fast => (
                 "https://github.com/devonjonte/bench-sigs",
                 "exp/blincs-breakthrough (pure upstream BLAKE3 8288b84a)",
@@ -333,6 +341,8 @@ impl Contender {
             Self::BlincsTsFors18 => (32, 32, TURBO_S_FORS18.sig_bytes()),
             Self::BlincsTsQ30 => (32, 32, TURBO_S_Q30.sig_bytes()),
             Self::BlincsTsQ30S64 => (32, 32, TURBO_S_Q30_S64.sig_bytes()),
+            Self::BlincsTsQ30W0 => (32, 32, TURBO_S_Q30_S64_W0.sig_bytes()),
+            Self::BlincsTsF18W0 => (32, 32, TURBO_S_FORS18_S64_W0.sig_bytes()),
             Self::BlincsTsD4Fast => (32, 32, TURBO_S_D4_FAST.sig_bytes()),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
@@ -811,7 +821,7 @@ fn self_test_all() {
         eprintln!("SELF-TEST PASS: blincs_0x5f_split (pk=32 B, sig={SIG_5F_SPLIT_LEN} B)");
 
         let mut scts = TurboSplitScratch::new();
-        for p in [TURBO_S_FORS18, TURBO_S_Q30, TURBO_S_Q30_S64, TURBO_S_D4_FAST] {
+        for p in [TURBO_S_FORS18, TURBO_S_Q30, TURBO_S_Q30_S64, TURBO_S_Q30_S64_W0, TURBO_S_FORS18_S64_W0, TURBO_S_D4_FAST] {
             let kp = TurboSplitKeypair::from_seed(p, &seed);
             let sig = kp.sign(&msg, &rnd, &mut scts);
             assert_eq!(sig.len(), p.sig_bytes());
@@ -1551,6 +1561,8 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
         Contender::BlincsTsFors18
         | Contender::BlincsTsQ30
         | Contender::BlincsTsQ30S64
+        | Contender::BlincsTsQ30W0
+        | Contender::BlincsTsF18W0
         | Contender::BlincsTsD4Fast => {
             blake3_servil_core::initialize();
             let pad = blincs_bt::has_avx512();
@@ -1558,6 +1570,8 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 Contender::BlincsTsFors18 => TURBO_S_FORS18,
                 Contender::BlincsTsQ30 => TURBO_S_Q30,
                 Contender::BlincsTsQ30S64 => TURBO_S_Q30_S64,
+                Contender::BlincsTsQ30W0 => TURBO_S_Q30_S64_W0,
+                Contender::BlincsTsF18W0 => TURBO_S_FORS18_S64_W0,
                 Contender::BlincsTsD4Fast => TURBO_S_D4_FAST,
                 _ => unreachable!(),
             };

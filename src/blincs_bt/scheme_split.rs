@@ -658,6 +658,28 @@ pub const TURBO_S_Q30_S64: TurboSplitParams = TurboSplitParams {
     wots_sigma: 64,
 };
 
+/// q=2^30 (~1B), 137.9b classical, 6,544 B (+64 B = +1.0%!), S=64 + Wave-0 64B fused wpk!
+pub const TURBO_S_Q30_S64_W0: TurboSplitParams = TurboSplitParams {
+    name: "turbo_s_q30_w0",
+    pid: 0x85,
+    d: 3,
+    heights: [8, 8, 14, 0],
+    ft: FewTimeS::Fors { k: 18, a: 9 },
+    grind_f: 15,
+    wots_sigma: 64,
+};
+
+/// Full q=10^10, 135.8b classical, 6,848 B (+5.7%), S=64 + Wave-0 64B fused wpk!
+pub const TURBO_S_FORS18_S64_W0: TurboSplitParams = TurboSplitParams {
+    name: "turbo_s_f18_w0",
+    pid: 0x86,
+    d: 3,
+    heights: [8, 8, 15, 0],
+    ft: FewTimeS::Fors { k: 18, a: 10 },
+    grind_f: 15,
+    wots_sigma: 64,
+};
+
 /// Full q=10^10, 138.5b classical (> 0x5F!), -38% SIGN, 7,380 B, 12 lanes x 6 blocks!
 pub const TURBO_S_D4_FAST: TurboSplitParams = TurboSplitParams {
     name: "turbo_s_d4_fast",
@@ -870,6 +892,26 @@ pub struct TurboSplitKeypair {
     pub top_levels: Vec<Vec<[u8; 16]>>,
 }
 
+#[inline(always)]
+fn is_w0_64(pid: u8) -> bool { pid == 0x85 || pid == 0x86 }
+
+fn hash_pairs_64_pad(th: &TreeHasher, pfx: &[u8; 12], children: &[[u8; 16]], out: &mut [[u8; 16]]) {
+    let mut blk = [[0u8; 64]; 256];
+    for (ci, (ch, dst)) in children.chunks(512).zip(out.chunks_mut(256)).enumerate() {
+        let base_u = (ci * 256) as u32;
+        let n = dst.len();
+        for i in 0..n {
+            let b = &mut blk[i];
+            b[..12].copy_from_slice(pfx);
+            b[12..16].copy_from_slice(&(base_u + i as u32).to_le_bytes());
+            b[16..32].copy_from_slice(&ch[2 * i]);
+            b[32..48].copy_from_slice(&ch[2 * i + 1]);
+            b[48..64].fill(0);
+        }
+        th.hash_many_trunc16(&blk[..n], dst);
+    }
+}
+
 impl TurboSplitKeypair {
     pub fn from_seed(p: TurboSplitParams, seed: &[u8; 32]) -> Self {
         let sk_key = *convenience::hash_with(Mode::DeriveKey(p.name), seed).as_bytes();
@@ -891,11 +933,16 @@ impl TurboSplitKeypair {
         }
         let mut top_levels = Vec::with_capacity(top_h + 1);
         top_levels.push(leaves);
+        let split = p.top_split();
         for h in 0..top_h {
             let prev = &top_levels[h];
             let mut next = vec![[0u8; 16]; prev.len() / 2];
             let pfx = pfx12(p.pid, 0x09, top_l, h as u8, 0);
-            pub_th.hash_pairs_16_trunc16(&pfx, 0, prev, &mut next);
+            if is_w0_64(p.pid) && h == split {
+                hash_pairs_64_pad(&pub_th, &pfx, prev, &mut next);
+            } else {
+                pub_th.hash_pairs_16_trunc16(&pfx, 0, prev, &mut next);
+            }
             top_levels.push(next);
         }
         let root = top_levels[top_h][0];
@@ -1003,7 +1050,11 @@ impl TurboSplitKeypair {
                             let sidx = r * width + ((usize::from(ft_indices[r]) >> h) ^ 1);
                             sig[soff + r * 16..soff + (r + 1) * 16].copy_from_slice(&sc.cur[sidx]);
                         }
-                        pub_th.hash_pairs_16_trunc16(&npfx, 0, &sc.cur[..parents * 2], &mut sc.next[..parents]);
+                        if is_w0_64(p.pid) && h == 0 {
+                            hash_pairs_64_pad(&pub_th, &npfx, &sc.cur[..parents * 2], &mut sc.next[..parents]);
+                        } else {
+                            pub_th.hash_pairs_16_trunc16(&npfx, 0, &sc.cur[..parents * 2], &mut sc.next[..parents]);
+                        }
                     } else {
                         for r in 0..k {
                             let sidx = r * width + ((usize::from(ft_indices[r]) >> h) ^ 1);
@@ -1323,15 +1374,18 @@ pub fn verify_turbo_split(p: &TurboSplitParams, pk_bytes: &[u8; 32], msg: &[u8],
     let batch = Batch::from_blocks(&otk_blocks[..p.d * 3 * 6], 384);
     pub_core.hash_many(&batch, &mut otk_mid[..p.d * 3]);
 
-    let mut m64 = [[0u8; 64]; 16];
-    let mut wpks = [[0u8; 16]; 16];
-    for l in 0..p.d {
-        let c0: &[u8; 16] = otk_mid[l * 3][..16].try_into().unwrap();
-        let c1: &[u8; 16] = otk_mid[l * 3 + 1][..16].try_into().unwrap();
-        let c2: &[u8; 16] = otk_mid[l * 3 + 2][..16].try_into().unwrap();
-        pack64(&mut m64[l], hdr16(p.pid, 0x08, l as u8, 1, coords[l].0, 0), c0, c1, c2);
+    let mut m64 = [[0u8; 64]; 32];
+    let mut wpks = [[0u8; 16]; 32];
+    let w0_fused = is_w0_64(p.pid) && matches!(p.ft, FewTimeS::Fors { .. });
+    if !w0_fused {
+        for l in 0..p.d {
+            let c0: &[u8; 16] = otk_mid[l * 3][..16].try_into().unwrap();
+            let c1: &[u8; 16] = otk_mid[l * 3 + 1][..16].try_into().unwrap();
+            let c2: &[u8; 16] = otk_mid[l * 3 + 2][..16].try_into().unwrap();
+            pack64(&mut m64[l], hdr16(p.pid, 0x08, l as u8, 1, coords[l].0, 0), c0, c1, c2);
+        }
+        hash64_opt(&pub_core, &m64, p.d, &mut wpks, pad_avx512);
     }
-    hash64_opt(&pub_core, &m64, p.d, &mut wpks, pad_avx512);
 
     // 4. HT segment descriptors (d + 1 segments, ALL ready at Wave 0!)
     let mut seg_layer = [0usize; 5];
@@ -1381,6 +1435,55 @@ pub fn verify_turbo_split(p: &TurboSplitParams, pk_bytes: &[u8; 32], msg: &[u8],
             for r in 0..k { b48[r][..12].copy_from_slice(&fors_npfx); }
 
             let mut fh = 0usize;
+            if w0_fused {
+                // WAVE 0 FUSED 64B: k FORS h=0 (64B zero-padded) | d WOTS_OTK 64B parents -> wpk[0..d] | top_seg h=split (64B zero-padded)!
+                // 18 + 3 + 1 = 22 lanes = 2x p11 EXACT on NEON, 1x x32 on AVX-512 — ZERO separate wpk call!
+                for r in 0..k {
+                    let xl = usize::from(ft_indices[r]);
+                    let u = (((r << a) | xl) >> 1) as u32;
+                    let sib = ft_chunks[k + r];
+                    let dst = &mut m64[r];
+                    dst[..12].copy_from_slice(&fors_npfx);
+                    dst[3] = 0;
+                    dst[12..16].copy_from_slice(&u.to_le_bytes());
+                    let mask = 0u128.wrapping_sub((xl & 1) as u128);
+                    let cw = u128::from_ne_bytes(ft_cur[r]);
+                    let sw = u128::from_ne_bytes(sib);
+                    dst[16..32].copy_from_slice(&((cw & !mask) | (sw & mask)).to_ne_bytes());
+                    dst[32..48].copy_from_slice(&((sw & !mask) | (cw & mask)).to_ne_bytes());
+                    dst[48..64].fill(0);
+                }
+                for l in 0..p.d {
+                    let c0: &[u8; 16] = otk_mid[l * 3][..16].try_into().unwrap();
+                    let c1: &[u8; 16] = otk_mid[l * 3 + 1][..16].try_into().unwrap();
+                    let c2: &[u8; 16] = otk_mid[l * 3 + 2][..16].try_into().unwrap();
+                    pack64(&mut m64[k + l], hdr16(p.pid, 0x08, l as u8, 1, coords[l].0, 0), c0, c1, c2);
+                }
+                let w0_has_top = seg_h[p.d] < seg_end_h[p.d];
+                let mut w0_n = k + p.d;
+                if w0_has_top {
+                    let (_, tree, local) = coords[top_l];
+                    let h = seg_h[p.d];
+                    let pfx = pfx12(p.pid, 0x09, top_l as u8, h as u8, tree);
+                    let u = (local >> (h + 1)) as u32;
+                    let sib = ht_chunks[seg_sib_base[p.d] + (h - seg_start_h[p.d])];
+                    let dst = &mut m64[w0_n];
+                    dst[..12].copy_from_slice(&pfx);
+                    dst[12..16].copy_from_slice(&u.to_le_bytes());
+                    let mask = 0u128.wrapping_sub(((local >> h) & 1) as u128);
+                    let cw = u128::from_ne_bytes(seg_cur[p.d]);
+                    let sw = u128::from_ne_bytes(sib);
+                    dst[16..32].copy_from_slice(&((cw & !mask) | (sw & mask)).to_ne_bytes());
+                    dst[32..48].copy_from_slice(&((sw & !mask) | (cw & mask)).to_ne_bytes());
+                    dst[48..64].fill(0);
+                    w0_n += 1;
+                }
+                hash64_opt(&pub_core, &m64, w0_n, &mut wpks, pad_avx512);
+                ft_cur[..k].copy_from_slice(&wpks[..k]);
+                for l in 0..p.d { seg_cur[l] = wpks[k + l]; }
+                if w0_has_top { seg_cur[p.d] = wpks[k + p.d]; seg_h[p.d] += 1; }
+                fh = 1;
+            }
             loop {
                 let mut n = 0usize;
                 let has_f = fh < a;
