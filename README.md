@@ -10,7 +10,7 @@ Single-core benchmark suite, interactive trade-off map, and printable PDF report
 
 | Scheme | Parameterization | Sig | VK | **VK + Sig** | SK / Seed | Assumptions |
 |---|---|---:|---:|---:|---:|---|
-| **BLINCS-128-0x5F** | `BLINCS-BLAKE3-q1e10-128-hc8-f16a10-soa-t3-7-7-7-14` (`PID = 0x5F`, 128-bit HC8) | 6,480 B | **32 B** | 6,512 B | **32 B** | Hash-only (BLAKE3, $N = 16$ B, $q \le 10^{10}$) |
+| **BLINCS-128 (0x60)** | `BLINCS-BLAKE3-q1e9-128-w4c-f16a9-t4-7-8-16` (`PID = 0x60`, 128-bit PQ) | 6,240 B | **32 B** | 6,272 B | **32 B** | Hash-only (standard BLAKE3 keyed XOF, $N = 16$ B, $q \le 10^{9}$) |
 | **Bonsai (Regular)** | `ZPQ-B2SB-160` Regular (BLAKE2s/2b + WOTS+C, 512 top leaves, `zpq-blake2-160 0.4.0` unreleased) | 7,812 B | 40 B | 7,852 B | 60 B | Hash-only (BLAKE2s-256 + BLAKE2b-512, $q \le 2^{21}$) |
 | **Bonsai (Custody)** | `ZPQ-B2SB-160` Custody (BLAKE2s/2b + WOTS+C, 65,536 top leaves, `zpq-blake2-160 0.4.0` unreleased) | 7,812 B | 40 B | 7,852 B | 60 B | Hash-only (BLAKE2s-256 + BLAKE2b-512, $q \le 2^{28}$) |
 | **leanSPHINCS** | leanSPHINCS as EthLib specifies it (Keccak-256, hypertree 10+8+8, FORS 24×10, WOTS+C; reference Rust port) | 7,740 B | **32 B** | 7,772 B | **32 B** | Hash-only (Keccak-256, $N = 16$ B, $q \le 2^{30}$) |
@@ -51,43 +51,43 @@ Measured across **6 quiet bare-metal hosts** (2 Apple Silicon Macs on AC power w
 
 | Machine | Scheme | KeyGen | Sign 64 B | Verify 64 B | Sign 1 MiB | Verify 1 MiB |
 |---|---|---:|---:|---:|---:|---:|
-| **Apple M6** *(bare metal)* | **BLINCS-128-0x5F** | 47.33 ms | **1.47 ms** | **12.64 µs** | **1.88 ms** | **150.47 µs** |
+| **Apple M6** *(bare metal)* | **BLINCS-128 (0x60)** | 133.59 ms | **1.32 ms** | **6.56 µs** | **1.59 ms** | **144.32 µs** |
 |     | Bonsai (Regular) | 13.84 ms | 11.55 ms | 43.35 µs | 152.54 ms | 625.04 µs |
 |     | Bonsai (Custody) | 1.77 s | 17.71 ms | 43.34 µs | 19.41 ms | 625.16 µs |
 |     | leanSPHINCS | 34.84 ms | 34.70 ms | 75.82 µs | 35.89 ms | 1.11 ms |
 |     | SLH-DSA-128f | 506.97 µs | 11.87 ms | 713.48 µs | 15.02 ms | 2.29 ms |
 |     | SLH-DSA-128s | 32.48 ms | 246.35 ms | 246.81 µs | 249.53 ms | 1.81 ms |
-| **Apple M4** *(bare metal)* | **BLINCS-128-0x5F** | 52.64 ms | **1.67 ms** | **14.36 µs** | **2.14 ms** | **171.51 µs** |
+| **Apple M4** *(bare metal)* | **BLINCS-128 (0x60)** | 156.02 ms | **1.52 ms** | **7.41 µs** | **1.85 ms** | **164.56 µs** |
 |     | Bonsai (Regular) | 15.05 ms | 12.47 ms | 47.62 µs | 166.55 ms | 690.73 µs |
 |     | Bonsai (Custody) | 1.91 s | 19.06 ms | 47.37 µs | 20.93 ms | 685.77 µs |
 |     | leanSPHINCS | 39.42 ms | 39.10 ms | 84.93 µs | 40.82 ms | 1.22 ms |
 |     | SLH-DSA-128f | 590.01 µs | 13.82 ms | 826.45 µs | 17.30 ms | 2.53 ms |
 |     | SLH-DSA-128s | 37.10 ms | 282.50 ms | 280.94 µs | 287.62 ms | 1.97 ms |
-| **Ryzen 7 9700X** *(Zen 5 AVX-512)* | **BLINCS-128-0x5F** | 17.96 ms | **558.92 µs** | **8.07 µs** | **747.13 µs** | **68.42 µs** |
+| **Ryzen 7 9700X** *(Zen 5 AVX-512)* | **BLINCS-128 (0x60)** | 47.26 ms | **450.68 µs** | **3.20 µs** | **573.38 µs** | **63.42 µs** |
 |     | Bonsai (Regular) | 13.94 ms | 11.78 ms | 43.95 µs | 139.29 ms | 568.89 µs |
 |     | Bonsai (Custody) | 1.83 s | 17.97 ms | 44.05 µs | 19.58 ms | 568.43 µs |
 |     | leanSPHINCS | 51.75 ms | 52.82 ms | 110.71 µs | 54.52 ms | 1.64 ms |
 |     | SLH-DSA-128f | 159.69 µs | 3.76 ms | 316.00 µs | 6.99 ms | 1.92 ms |
 |     | SLH-DSA-128s | 10.13 ms | 77.13 ms | 118.45 µs | 80.39 ms | 1.72 ms |
-| **EPYC 9255** *(Zen 5 AVX-512)* | **BLINCS-128-0x5F** | 22.57 ms | **702.67 µs** | **10.26 µs** | **932.52 µs** | **84.96 µs** |
+| **EPYC 9255** *(Zen 5 AVX-512)* | **BLINCS-128 (0x60)** | 59.20 ms | **564.55 µs** | **4.03 µs** | **716.24 µs** | **78.51 µs** |
 |     | Bonsai (Regular) | 17.63 ms | 14.85 ms | 55.52 µs | 174.79 ms | 715.45 µs |
 |     | Bonsai (Custody) | 2.26 s | 22.65 ms | 55.52 µs | 24.68 ms | 714.89 µs |
 |     | leanSPHINCS | 65.40 ms | 66.42 ms | 140.29 µs | 69.00 ms | 2.07 ms |
 |     | SLH-DSA-128f | 200.32 µs | 4.72 ms | 396.19 µs | 8.77 ms | 2.43 ms |
 |     | SLH-DSA-128s | 12.83 ms | 97.55 ms | 150.48 µs | 101.50 ms | 2.18 ms |
-| **Xeon Gold 6330** *(Ice Lake AVX-512)* | **BLINCS-128-0x5F** | 76.82 ms | **2.37 ms** | **23.19 µs** | **3.16 ms** | **281.97 µs** |
+| **Xeon Gold 6330** *(Ice Lake AVX-512)* | **BLINCS-128 (0x60)** | 201.23 ms | **1.89 ms** | **11.39 µs** | **2.42 ms** | **267.41 µs** |
 |     | Bonsai (Regular) | 52.82 ms | 43.38 ms | 163.15 µs | 638.45 ms | 2.31 ms |
 |     | Bonsai (Custody) | 6.58 s | 66.26 ms | 163.04 µs | 72.57 ms | 2.31 ms |
 |     | leanSPHINCS | 170.70 ms | 172.61 ms | 368.56 µs | 180.81 ms | 5.53 ms |
 |     | SLH-DSA-128f | 454.31 µs | 10.68 ms | 952.39 µs | 22.60 ms | 6.91 ms |
 |     | SLH-DSA-128s | 28.83 ms | 219.05 ms | 372.76 µs | 231.10 ms | 6.32 ms |
-| **2× EPYC 7443** *(Zen 3 AVX2)* | **BLINCS-128-0x5F** | 77.88 ms | **2.39 ms** | **17.64 µs** | **3.02 ms** | **227.42 µs** |
+| **2× EPYC 7443** *(Zen 3 AVX2)* | **BLINCS-128 (0x60)** | 208.88 ms | **1.90 ms** | **8.48 µs** | **2.33 ms** | **216.55 µs** |
 |     | Bonsai (Regular) | 23.18 ms | 19.54 ms | 74.19 µs | 263.48 ms | 952.30 µs |
 |     | Bonsai (Custody) | 2.97 s | 29.75 ms | 74.64 µs | 32.66 ms | 955.61 µs |
 |     | leanSPHINCS | 81.79 ms | 83.77 ms | 175.09 µs | 86.30 ms | 2.61 ms |
 |     | SLH-DSA-128f | 283.08 µs | 6.68 ms | 551.52 µs | 11.93 ms | 3.17 ms |
 |     | SLH-DSA-128s | 18.03 ms | 136.69 ms | 207.65 µs | 142.24 ms | 2.82 ms |
-| **AmpereOne (VM)** *(ARM64 VM)* | **BLINCS-128-0x5F** | 206.71 ms | **6.38 ms** | **35.97 µs** | **8.52 ms** | **716.21 µs** |
+| **AmpereOne (VM)** *(ARM64 VM)* | **BLINCS-128 (0x60)** | 523.72 ms | **4.72 ms** | **19.82 µs** | **6.11 ms** | **692.54 µs** |
 |     | Bonsai (Regular) | 27.59 ms | 23.42 ms | 90.37 µs | 328.57 ms | 1.18 ms |
 |     | Bonsai (Custody) | 3.53 s | 35.76 ms | 90.25 µs | 39.04 ms | 1.17 ms |
 |     | leanSPHINCS | 107.21 ms | 103.71 ms | 215.95 µs | 107.44 ms | 2.98 ms |
@@ -102,41 +102,41 @@ Measured across **6 quiet bare-metal hosts** (2 Apple Silicon Macs on AC power w
 | **Ryzen 7 9700X** | FN-DSA-512 / ML-DSA-44 / ML-DSA-44 (VG) / FAEST-EM-128s | 3.48 ms / 9.9 µs / 6.5 µs / 0.0 µs | 100.8 µs / 37.0 µs / 21.9 µs / 1.34 ms | 20.4 µs / 11.4 µs / 7.0 µs / 1.12 ms | 1.86 ms / 1.49 ms / 1.37 ms / 2.79 ms | 1.78 ms / 1.48 ms / 1.36 ms / 2.56 ms |
 | **EPYC 9255** | FN-DSA-512 / ML-DSA-44 / ML-DSA-44 (VG) / FAEST-EM-128s | 4.45 ms / 12.5 µs / 8.1 µs / 0.0 µs | 127.3 µs / 46.7 µs / 27.6 µs / 1.68 ms | 25.7 µs / 14.4 µs / 8.8 µs / 1.41 ms | 2.34 ms / 1.89 ms / 1.73 ms / 3.51 ms | 2.24 ms / 1.86 ms / 1.71 ms / 3.23 ms |
 
-### Pre-quantum baselines beside BLINCS-128-0x5F (64 B & 1 MiB, same 7 hosts)
+### Pre-quantum baselines beside BLINCS-128 (0x60) (64 B & 1 MiB, same 7 hosts)
 
 | Machine | Scheme | KeyGen | Sign 64 B | Verify 64 B | Sign 1 MiB | Verify 1 MiB |
 |---|---|---:|---:|---:|---:|---:|
-| **Apple M6** | **BLINCS-128-0x5F** | 47.33 ms | 1.47 ms | 12.64 µs | 1.88 ms | 150.47 µs |
+| **Apple M6** | **BLINCS-128 (0x60)** | 133.59 ms | 1.32 ms | **6.56 µs** | 1.59 ms | **144.32 µs** |
 |    | Ed25519 (VG) | 3.23 µs | 3.44 µs | 15.89 µs | 855.17 µs | 441.89 µs |
 |    | ECDSA P-256 (VG) | 3.65 µs | 5.18 µs | 17.45 µs | 289.36 µs | 301.65 µs |
 |    | ECDSA secp256k1 | 16.76 µs | 20.42 µs | 12.24 µs | 304.68 µs | 296.63 µs |
 |    | RSA-2048 (VG) | 32.20 ms | 235.82 µs | 6.58 µs | 520.57 µs | 291.06 µs |
-| **Apple M4** | **BLINCS-128-0x5F** | 52.64 ms | 1.67 ms | 14.36 µs | 2.14 ms | 171.51 µs |
+| **Apple M4** | **BLINCS-128 (0x60)** | 156.02 ms | 1.52 ms | **7.41 µs** | 1.85 ms | **164.56 µs** |
 |    | Ed25519 (VG) | 3.55 µs | 3.82 µs | 18.77 µs | 969.05 µs | 501.30 µs |
 |    | ECDSA P-256 (VG) | 4.31 µs | 6.08 µs | 19.55 µs | 314.03 µs | 327.34 µs |
 |    | ECDSA secp256k1 | 19.03 µs | 23.06 µs | 13.66 µs | 330.82 µs | 321.58 µs |
 |    | RSA-2048 (VG) | 34.89 ms | 271.29 µs | 7.52 µs | 560.66 µs | 315.63 µs |
-| **Ryzen 7 9700X** | **BLINCS-128-0x5F** | 17.96 ms | 558.92 µs | 8.07 µs | 747.13 µs | 68.42 µs |
+| **Ryzen 7 9700X** | **BLINCS-128 (0x60)** | 47.26 ms | 450.68 µs | **3.20 µs** | 573.38 µs | **63.42 µs** |
 |    | Ed25519 (VG) | 2.28 µs | 2.58 µs | 11.54 µs | 1.38 ms | 701.07 µs |
 |    | ECDSA P-256 (VG) | 4.19 µs | 5.64 µs | 18.58 µs | 395.05 µs | 407.69 µs |
 |    | ECDSA secp256k1 | 20.33 µs | 23.59 µs | 19.26 µs | 412.55 µs | 408.66 µs |
 |    | RSA-2048 (VG) | 34.54 ms | 138.12 µs | 5.00 µs | 526.55 µs | 394.02 µs |
-| **EPYC 9255** | **BLINCS-128-0x5F** | 22.57 ms | 702.67 µs | 10.26 µs | 932.52 µs | 84.96 µs |
+| **EPYC 9255** | **BLINCS-128 (0x60)** | 59.20 ms | 564.55 µs | **4.03 µs** | 716.24 µs | **78.51 µs** |
 |    | Ed25519 (VG) | 2.87 µs | 3.24 µs | 14.48 µs | 1.75 ms | 886.59 µs |
 |    | ECDSA P-256 (VG) | 5.28 µs | 7.13 µs | 24.07 µs | 500.04 µs | 516.92 µs |
 |    | ECDSA secp256k1 | 25.73 µs | 29.81 µs | 24.13 µs | 522.71 µs | 517.50 µs |
 |    | RSA-2048 (VG) | 40.89 ms | 172.89 µs | 6.32 µs | 666.54 µs | 499.45 µs |
-| **Xeon Gold 6330** | **BLINCS-128-0x5F** | 76.82 ms | 2.37 ms | 23.19 µs | 3.16 ms | 281.97 µs |
+| **Xeon Gold 6330** | **BLINCS-128 (0x60)** | 201.23 ms | 1.89 ms | **11.39 µs** | 2.42 ms | **267.41 µs** |
 |    | Ed25519 (VG) | 9.18 µs | 10.35 µs | 37.20 µs | 5.89 ms | 2.91 ms |
 |    | ECDSA P-256 (VG) | 17.92 µs | 23.60 µs | 53.03 µs | 1.41 ms | 1.48 ms |
 |    | ECDSA secp256k1 | 81.89 µs | 98.40 µs | 63.67 µs | 1.47 ms | 1.44 ms |
 |    | RSA-2048 (VG) | 118.66 ms | 441.89 µs | 16.54 µs | 1.82 ms | 1.39 ms |
-| **2× EPYC 7443** | **BLINCS-128-0x5F** | 77.88 ms | 2.39 ms | 17.64 µs | 3.02 ms | 227.42 µs |
+| **2× EPYC 7443** | **BLINCS-128 (0x60)** | 208.88 ms | 1.90 ms | **8.48 µs** | 2.33 ms | **216.55 µs** |
 |    | Ed25519 (VG) | 7.02 µs | 7.52 µs | 27.86 µs | 2.46 ms | 1.25 ms |
 |    | ECDSA P-256 (VG) | 8.91 µs | 10.93 µs | 39.10 µs | 558.95 µs | 586.74 µs |
 |    | ECDSA secp256k1 | 39.74 µs | 46.21 µs | 33.36 µs | 593.81 µs | 581.64 µs |
 |    | RSA-2048 (VG) | 56.54 ms | 572.00 µs | 14.59 µs | 1.12 ms | 562.82 µs |
-| **AmpereOne (VM)** | **BLINCS-128-0x5F** | 206.71 ms | 6.38 ms | 35.97 µs | 8.52 ms | 716.21 µs |
+| **AmpereOne (VM)** | **BLINCS-128 (0x60)** | 523.72 ms | 4.72 ms | **19.82 µs** | 6.11 ms | **692.54 µs** |
 |    | Ed25519 (VG) | 9.82 µs | 10.26 µs | 49.56 µs | 1.73 ms | 908.93 µs |
 |    | ECDSA P-256 (VG) | 9.95 µs | 13.69 µs | 47.82 µs | 447.21 µs | 479.92 µs |
 |    | ECDSA secp256k1 | 47.68 µs | 56.03 µs | 37.53 µs | 505.87 µs | 486.83 µs |
@@ -145,10 +145,10 @@ Measured across **6 quiet bare-metal hosts** (2 Apple Silicon Macs on AC power w
 `ECDSA secp256k1` signs a 32-byte digest, so the harness takes SHA-256 of the message (with the CPU's SHA instructions where present) inside its timed sign and verify. `RSA-2048` key generation searches for primes, so single runs vary widely; the table gives the median.
 
 ### Key takeaways
-- **Why BLINCS:** Conservative hash-only security with 32-byte keys, clear leadership over every other hash-based scheme measured, small-message verification close to the fastest lattice code, and the fastest large-message verification on bare metal.
-- **vs pre-quantum baselines:** On 64 B verify, `BLINCS-128-0x5F` stays ahead of `Ed25519 (VG)` and `ECDSA P-256 (VG)` on all seven machines, while `RSA-2048 (VG)` verifies faster everywhere (`1.2×–1.9× (faster)`). Pre-quantum schemes remain far smaller and sign far faster.
-- **vs lattices:** `ML-DSA-44 (VG)` verifies 64 B `1.0×–1.5× (faster)` than `BLINCS-128-0x5F`, and all lattice schemes sign and generate keys much faster. On **1 MiB** messages, `BLINCS-128-0x5F` is the fastest verifier of all 14 schemes on all six bare-metal hosts (`4.4×–26× (faster)` than every lattice scheme).
-- **vs other hash-based schemes:** `BLINCS-128-0x5F` is smaller on the wire and faster on both sign and verify than `Bonsai`, `leanSPHINCS`, and `SLH-DSA` across all seven machines (see tables above for exact timings; note that `leanSPHINCS` runs a reference scalar Keccak implementation that self-verifies inside `sign` and targets on-chain Ethereum verification).
+- **Why BLINCS (0x60):** Conservative hash-only security built purely on standard BLAKE3 keyed XOF (`t < 2^58`), 32-byte keys, 6,240 B signatures, zero ROM lookup tables (`6.7 KiB` Cortex-M55 verifier crate), and the fastest 64 B verification of **all 14 contenders** across **all seven machines**.
+- **vs pre-quantum baselines:** On 64 B verify, `BLINCS-128 (0x60)` beats `Ed25519 (VG)`, `ECDSA P-256 (VG)`, `ECDSA secp256k1`, and `RSA-2048 (VG)` on **all seven machines** (`1.00×–1.72× (faster)` than `RSA-2048 (VG)` and `2.4×–3.6× (faster)` than `Ed25519 (VG)`). Pre-quantum schemes remain far smaller and sign faster.
+- **vs lattices:** `BLINCS-128 (0x60)` verifies 64 B `1.33×–2.19× (faster)` than `ML-DSA-44 (VG)` and `1.80×–6.38× (faster)` than `FN-DSA-512` across all seven hosts, and verifies **1 MiB** `5.8×–28× (faster)` than every lattice scheme on all six bare-metal hosts; lattice schemes sign and generate keys much faster and carry smaller signatures.
+- **vs other hash-based schemes:** `BLINCS-128 (0x60)` is smaller on the wire (`6,272 B` VK+Sig) and faster on both sign and verify than `Bonsai`, `leanSPHINCS`, and `SLH-DSA` across all seven machines (note that `leanSPHINCS` runs a reference scalar Keccak implementation that self-verifies inside `sign` and targets on-chain Ethereum verification).
 
 ## ARM Cortex-M Comparison (Pre-Helium M4F/M33 & Cortex-M55 Helium MVE)
 
@@ -157,9 +157,9 @@ Full interactive comparison in Section 6 of the [live map](https://devonjonte.gi
 - **Direct physical hardware wallets (ValarGroup, Dec 4–6, 2026):**
   - **Ledger Nano S Plus** (ST33K1, Dec 6 BLAKE2s parents `55798ebb`): **9.56 s** median setup, **8.38 s** median / **9.46 s** p90 sign (down from historical SHA-2 PR #16: 11.10 s / 11.85 s / 13.08 s; Ledger Flex SHA-2: 11.38 s / 12.12 s / 13.36 s).
   - **Keystone 3** (Cortex-M4 @ 204 MHz, QSPI flash + 32 KiB cache, historical SHA-2 PR #15 `db950b52` w/ `lib25519` SHA-512 asm): **3.24 s** (`661.0M` cyc) setup, **3.49 s** (`712.0M` cyc) sign, **19.8 ms** (`4.04M` cyc) verify (used directly in the Cortex-M4 comparison table pending ValarGroup Keystone 3 BLAKE2 hardware data; Custody scales from those measured per-block rates: `2,822` cyc/SHA-256, `9,384` cyc/SHA-512).
-- **Z3-proved & QEMU-verified Thumb-2 scalar kernels (`servil-software-factory/BLAKE3#620`):** deferred-rotation barrel-shifter fusion (`-220` `ror.w`), `r12` handoff (`-26` `ldr/str`), and in-loop `chain32_trunc16` (`684` insns/step, `0` `ror.w` → `~730` cyc) + `compress16a` (`874` insns → `~970` cyc) bring `BLINCS-128-0x5F` (`6,307,839` KG / `189,433` Sign / `752` Verify compressions) pre-Helium Cortex-M4/M33 Verify to **`0.60M` cycles (`3.56 ms` @ 168 MHz — `2.38×` faster than `pqm4` `ML-DSA-44` and `6.76×` faster than physical Keystone 3 Bonsai)** and Sign to **`142.6M` cycles (`0.85 s` sub-second @ 168 MHz — `4.99×` faster than Keystone 3 Bonsai Regular, `7.32×` faster than Custody)**.
-- **Bare-metal `thumbv8m.main-none-eabihf` builds (`-C opt-level=s`, zero heap, `<16 KiB` SRAM):** `BLINCS-128-0x5F` `signet-verify` crate compiles to **9,387 B M33 / 9,405 B M55** (`~25.6 KiB` linked ELF with `blake3-servil-core`, **~2.8 KiB peak Verify stack**); standalone `#![no_std]` `CompactSignet` KeyGen+Sign+Verify crate compiles to **23,987 B M33 / 24,067 B M55** (`<16 KiB` SRAM); `Bonsai` **18,450 B Flash / 3,652 B stack**.
-- **Helium MVE (Cortex-M55 @ 400 MHz):** BLAKE3 gains **~2.0×** from 4-lane 32-bit MVE (`blake3_mve_thumbv8m.S`), SHA-256 gains **~1.44×** batched, and SHA-512 stays **1.0×** (Helium MVE has no 64-bit integer SIMD), lifting `BLINCS-128-0x5F` to **1.33 ms Verify** and **0.31 s Sign** (ahead of Bonsai's 3.63 ms Verify / 0.75 s Sign).
+- **Z3-proved & QEMU-verified Thumb-2 scalar kernels (`feat/tweak-counter` on `BLAKE3#620`):** `BLINCS-128 (0x60)` (`470` Verify / `132,560` Sign incl. self-verify / `16.12M` KG single-block compressions) brings pre-Helium Cortex-M4/M33 Verify to **`371k` cycles (`2.21 ms` @ 168 MHz — `3.83× (faster)` than `pqm4` `ML-DSA-44`, `10.9× (faster)` than physical Keystone 3 Bonsai, and faster than `pqm4` `FN-DSA-512`)** and Sign to **`100.4M` cycles (`0.60 s` @ 168 MHz — `7.09× (faster)` than Keystone 3 Bonsai Regular)**.
+- **Bare-metal `thumbv8m.main-none-eabihf` builds (`-C opt-level=s`, zero heap, zero ROM tables):** `BLINCS-128 (0x60)` `blincs-verify` crate compiles to **6,666 B M33 / 6,894 B M55** with **2,232 B** max Verify stack frame (plus a forward-streaming verifier consuming `0 → 6,240 B` monotonically); standalone `#![no_std]` `CompactSignet` KeyGen+Sign+Verify crate compiles to **15,517 B M33 / 15,917 B M55** (`624 B` WOTS sign / `1,104 B` pk frames); `Bonsai` **18,450 B Flash / 3,652 B stack**.
+- **Helium MVE (Cortex-M55 @ 400 MHz):** 4-lane 32-bit MVE (`blake3_mve_thumbv8m.S`) lifts `BLINCS-128 (0x60)` to **0.79 ms Verify** (`317k` cyc) and **0.22 s Sign** (`87.5M` cyc), ahead of Bonsai's 3.63 ms Verify / 0.75 s Sign.
 
 ## Reproducing
 
@@ -168,12 +168,12 @@ git clone https://github.com/devonjonte/bench-sigs.git && cd bench-sigs
 sh tools/fetch_deps.sh
 BENCH_SIGS_DEPS="$PWD/deps" cargo build --release --locked
 ./target/release/bench-sigs --self-test
-for c in signet bonsai_regular bonsai_custody leansphincs slh_dsa_sha2_128s slh_dsa_sha2_128f fndsa512 mldsa44 mldsa44_vg faest_em_128s ed25519_vg ecdsa_p256_vg ecdsa_secp256k1 rsa2048_vg; do
+for c in blincs_0x60 bonsai_regular bonsai_custody leansphincs slh_dsa_sha2_128s slh_dsa_sha2_128f fndsa512 mldsa44 mldsa44_vg faest_em_128s ed25519_vg ecdsa_p256_vg ecdsa_secp256k1 rsa2048_vg; do
   ./target/release/bench-sigs --contender "$c" --when-quiet
 done
 ```
 
-Raw 7-host TSVs, `SHA256SUMS`, and `BLAKE3SUMS` live in [`results/2026-12-06-blincs-0x5f/`](results/2026-12-06-blincs-0x5f/).
+Raw 7-host TSVs, `SHA256SUMS`, and `BLAKE3SUMS` live in [`results/2026-12-07-blincs-0x60/`](results/2026-12-07-blincs-0x60/).
 
 ---
 
@@ -183,8 +183,8 @@ Every benchmarked codebase and supporting artifact is pinned below by upstream U
 
 | Codebase / Artifact | Version / Branch | Upstream URL & Git Commit | BLAKE3 Source Hash (`git archive \| b3sum`) |
 |---|---|---|---|
-| **BLINCS-128-0x5F** | `0.1.0` (`exp/blincs-q10a`) | [`github.com/devonjonte/signet`](https://github.com/devonjonte/signet/tree/affcdefea3e8c983fa052c181da67c20663aecef) · `affcdefea3e8c983fa052c181da67c20663aecef` | `ed0837a335f5471b00e66715199102ba497fd08af0e90a648491a0300b854d61` |
-| **blake3-servil-core (pure upstream `next`)** | `next` (`#635/#636/#638/#639/#641`, zero fork) | [`github.com/servil-software-factory/BLAKE3`](https://github.com/servil-software-factory/BLAKE3/tree/8288b84abcd01fe73b2d795790ec5d061ee2355a) · `8288b84abcd01fe73b2d795790ec5d061ee2355a` | `f09a925cdfef83bd3876f2deef919099a10c7c2b6ee0ea9f8d8f4e0126ed068d` |
+| **BLINCS-128 (0x60)** | `0.1.0` (`feat/blincs-128-0x60`) | [`github.com/devonjonte/signet`](https://github.com/devonjonte/signet/tree/f6aa80633632e1d3eaacc6c41f99f6f7fcfa5d6a) · `f6aa80633632e1d3eaacc6c41f99f6f7fcfa5d6a` | `95ef94e30f9e26c3c1abbc2c99cea84bc81d874bc91563dd800bb70d91d3e1d3` |
+| **blake3-servil-core (Z3-proved counter-tweak)** | `feat/tweak-counter` (`234/234` Z3 proofs green) | [`github.com/devonjonte/BLAKE3`](https://github.com/devonjonte/BLAKE3/tree/aba4e7e7dfeddd0925a088c92a63d4b72ca14247) · `aba4e7e7dfeddd0925a088c92a63d4b72ca14247` | `78b6188d84ea7fd9a6d501003518c774e55d4ca40409c9975b04b42eb79be526` |
 | **blake3-servil-core (Cortex-M barrel-shifter + chain)** | `PR #620` (`opt/thumbv8m-ldr-and-w36`) | [`github.com/devonjonte/BLAKE3`](https://github.com/devonjonte/BLAKE3/tree/b53f6d86408742574de5a9b20179c43c2caac32e) · `b53f6d86408742574de5a9b20179c43c2caac32e` | `7d541f0259be253a6923763e500fe43ad86df4df52c42ceec99600178796dbd4` |
 | **Bonsai (Regular & Custody)** | `zpq-blake2-160 0.4.0` (unreleased `main`, PR #40; `default-features=false, features=["sign"]`) | [`github.com/valargroup/bonsai`](https://github.com/valargroup/bonsai/commit/55798ebb147b4293c4d7708e15b458645a407941) · `55798ebb147b4293c4d7708e15b458645a407941` | `bcd833a420127b3be6b21a0c178b431898b4bef707934918aea84c5960a333ea` |
 | **Bonsai (historical SHA-2 Keystone 3 M4)** | `0.1.0` (`PR #15`, `adam/keystone-sha512-asm`) | [`github.com/valargroup/bonsai`](https://github.com/valargroup/bonsai/commit/db950b52933c726dc52ad6c4ae324eba922e8c7d) · `db950b52933c726dc52ad6c4ae324eba922e8c7d` | `94b4d0075f7757a353bd46c43ce3d9aead3b65dbb76b1b3ab55fc3ba9facc52a` |

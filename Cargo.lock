@@ -6,13 +6,14 @@ version = 4
 name = "bench-sigs"
 version = "0.1.0"
 dependencies = [
+ "blincs",
+ "blincs-verify",
  "cc",
  "clocks",
  "leansphincs-layered",
  "openssl",
  "ring",
  "secp256k1",
- "signet",
  "tiny-keccak",
  "verified-garbage",
  "zpq-blake2-160",
@@ -36,7 +37,7 @@ dependencies = [
 [[package]]
 name = "blake3-servil-core"
 version = "0.15.0+dev"
-source = "git+https://github.com/servil-software-factory/BLAKE3?rev=8288b84abcd01fe73b2d795790ec5d061ee2355a#8288b84abcd01fe73b2d795790ec5d061ee2355a"
+source = "git+https://github.com/devonjonte/BLAKE3?rev=aba4e7e7dfeddd0925a088c92a63d4b72ca14247#aba4e7e7dfeddd0925a088c92a63d4b72ca14247"
 dependencies = [
  "blake3-servil-version",
 ]
@@ -44,7 +45,23 @@ dependencies = [
 [[package]]
 name = "blake3-servil-version"
 version = "0.15.0+dev"
-source = "git+https://github.com/servil-software-factory/BLAKE3?rev=8288b84abcd01fe73b2d795790ec5d061ee2355a#8288b84abcd01fe73b2d795790ec5d061ee2355a"
+source = "git+https://github.com/devonjonte/BLAKE3?rev=aba4e7e7dfeddd0925a088c92a63d4b72ca14247#aba4e7e7dfeddd0925a088c92a63d4b72ca14247"
+
+[[package]]
+name = "blincs"
+version = "0.1.0"
+source = "git+https://github.com/devonjonte/signet?rev=f6aa80633632e1d3eaacc6c41f99f6f7fcfa5d6a#f6aa80633632e1d3eaacc6c41f99f6f7fcfa5d6a"
+dependencies = [
+ "blake3-servil-core",
+]
+
+[[package]]
+name = "blincs-verify"
+version = "0.1.0"
+source = "git+https://github.com/devonjonte/signet?rev=f6aa80633632e1d3eaacc6c41f99f6f7fcfa5d6a#f6aa80633632e1d3eaacc6c41f99f6f7fcfa5d6a"
+dependencies = [
+ "blake3-servil-core",
+]
 
 [[package]]
 name = "block-buffer"
@@ -341,14 +358,6 @@ name = "shlex"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
-
-[[package]]
-name = "signet"
-version = "0.1.0"
-source = "git+https://github.com/devonjonte/signet?rev=affcdefea3e8c983fa052c181da67c20663aecef#affcdefea3e8c983fa052c181da67c20663aecef"
-dependencies = [
- "blake3-servil-core",
-]
 
 [[package]]
 name = "subtle"
