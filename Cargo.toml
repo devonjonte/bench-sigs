@@ -17,7 +17,7 @@ ring = "=0.17.14"
 openssl = { version = "=0.10.82", features = ["vendored"] }
 secp256k1 = { version = "=0.33.1", default-features = false, features = ["std"] }
 clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev = "523e5c96126cf9cc2767e50095bf9e2abbf27abf" }
-verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "4d377d816f6d2920de6ba09db61921c40b7a46cc" }
+verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "ca960e35dc7d360654daab8d593d1396a9f6dfcb" }
 
 [patch.crates-io]
 # Pure upstream servil-software-factory/BLAKE3:next (includes #635, #636, #638, #639, and #641).

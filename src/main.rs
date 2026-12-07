@@ -87,6 +87,10 @@ enum Contender {
     EcdsaP256,
     EcdsaSecp256k1,
     Rsa2048,
+    Ed25519Vg,
+    EcdsaP256Vg,
+    EcdsaSecp256k1Vg,
+    Rsa2048Vg,
     Mldsa44,
     Mldsa44Vg,
     FnDsa512,
@@ -106,6 +110,10 @@ impl Contender {
             "ecdsa_p256" => Self::EcdsaP256,
             "ecdsa_secp256k1" => Self::EcdsaSecp256k1,
             "rsa2048" => Self::Rsa2048,
+            "ed25519_vg" => Self::Ed25519Vg,
+            "ecdsa_p256_vg" => Self::EcdsaP256Vg,
+            "ecdsa_secp256k1_vg" => Self::EcdsaSecp256k1Vg,
+            "rsa2048_vg" => Self::Rsa2048Vg,
             "mldsa44" => Self::Mldsa44,
             "mldsa44_vg" => Self::Mldsa44Vg,
             "fndsa512" => Self::FnDsa512,
@@ -126,6 +134,10 @@ impl Contender {
             Self::EcdsaP256 => "ecdsa_p256",
             Self::EcdsaSecp256k1 => "ecdsa_secp256k1",
             Self::Rsa2048 => "rsa2048",
+            Self::Ed25519Vg => "ed25519_vg",
+            Self::EcdsaP256Vg => "ecdsa_p256_vg",
+            Self::EcdsaSecp256k1Vg => "ecdsa_secp256k1_vg",
+            Self::Rsa2048Vg => "rsa2048_vg",
             Self::Mldsa44 => "mldsa44",
             Self::Mldsa44Vg => "mldsa44_vg",
             Self::FnDsa512 => "fndsa512",
@@ -180,11 +192,11 @@ impl Contender {
                 "c9999d77599a9f0f0281ad745ad59a83f177b22c",
                 "1ecc48438eab906b00f808196fb90400ff9a4435d251b5a417f14f9f4bd09985",
             ),
-            Self::Mldsa44Vg => (
+            Self::Mldsa44Vg | Self::Ed25519Vg | Self::EcdsaP256Vg | Self::EcdsaSecp256k1Vg | Self::Rsa2048Vg => (
                 "https://github.com/pyca/verified-garbage",
-                "main (4d377d81)",
-                "4d377d816f6d2920de6ba09db61921c40b7a46cc",
-                "91077fb389111f59b08a4bd450ac21be901092401b88f927422063abf081827e",
+                "verified-garbage 0.1.0 (main)",
+                "ca960e35dc7d360654daab8d593d1396a9f6dfcb",
+                "cd52d03c1224202715f474134a83d8654595293bca78dbaf3f2356bee06b9412",
             ),
             Self::FnDsa512 => (
                 "https://github.com/PQClean/PQClean",
@@ -212,14 +224,14 @@ impl Contender {
             Self::Signet => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
-            Self::Ed25519 => (32, 32, 64),
+            Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
             // P-256: uncompressed point, as ring and TLS carry it; fixed-width r ‖ s.
-            Self::EcdsaP256 => (65, 32, 64),
+            Self::EcdsaP256 | Self::EcdsaP256Vg => (65, 32, 64),
             // secp256k1: compressed point and compact r ‖ s, as Bitcoin carries them.
-            Self::EcdsaSecp256k1 => (33, 32, 64),
+            Self::EcdsaSecp256k1 | Self::EcdsaSecp256k1Vg => (33, 32, 64),
             // RSA-2048: the DER RSAPublicKey (modulus and exponent); the PKCS#8 private key is
             // about this long (its length moves a few bytes from key to key).
-            Self::Rsa2048 => (270, 1218, 256),
+            Self::Rsa2048 | Self::Rsa2048Vg => (270, 1218, 256),
             Self::Mldsa44 | Self::Mldsa44Vg => unsafe {
                 (
                     bench_mldsa44_pk_bytes(),
@@ -460,6 +472,75 @@ fn with_pooled(c: Contender, f: &mut dyn FnMut(&Pooled)) {
                     let pk = PKey::from_rsa(Rsa::public_key_from_der_pkcs1(&pks[i]).unwrap()).unwrap();
                     let mut v = Verifier::new(MessageDigest::sha256(), &pk).unwrap();
                     v.verify_oneshot(sig, m).unwrap_or(false)
+                },
+            });
+        }
+        Contender::Ed25519Vg => {
+            use verified_garbage::ed25519::{SigningKey, VerifyingKey};
+            let sks: Vec<SigningKey> = seeds[..kpool].iter().map(SigningKey::from_seed).collect();
+            let pks: Vec<[u8; 32]> = sks.iter().map(|k| *k.verifying_key().as_bytes()).collect();
+            f(&Pooled {
+                kpool,
+                keygen: Some(&|i| {
+                    black_box(SigningKey::from_seed(black_box(&seeds[i])));
+                }),
+                sign: &|i, m| sks[i].sign(m).to_vec(),
+                verify: &|i, m, sig| VerifyingKey::from_bytes(&pks[i]).verify(m, sig).is_ok(),
+            });
+        }
+        Contender::EcdsaP256Vg => {
+            use verified_garbage::ec::{P256, PrivateKey, PublicKey};
+            use verified_garbage::hashes::sha256::Sha256;
+            let sks: Vec<PrivateKey<P256>> = seeds[..kpool].iter().map(PrivateKey::<P256>::from_bytes).collect();
+            let pks: Vec<[u8; 65]> = sks.iter().map(|k| *k.public_key().unwrap().as_bytes()).collect();
+            f(&Pooled {
+                kpool,
+                keygen: Some(&|i| {
+                    black_box(PrivateKey::<P256>::from_bytes(black_box(&seeds[i])).public_key().unwrap());
+                }),
+                sign: &|i, m| sks[i].sign::<Sha256>(m).unwrap().to_vec(),
+                verify: &|i, m, sig| match <&[u8; 64]>::try_from(sig) {
+                    Ok(sig) => PublicKey::<P256>::from_bytes(&pks[i]).verify::<Sha256>(m, sig).is_ok(),
+                    Err(_) => false,
+                },
+            });
+        }
+        Contender::EcdsaSecp256k1Vg => {
+            use verified_garbage::ec::{PrivateKey, PublicKey, Secp256k1};
+            use verified_garbage::hashes::sha256::Sha256;
+            let sks: Vec<PrivateKey<Secp256k1>> = seeds[..kpool].iter().map(PrivateKey::<Secp256k1>::from_bytes).collect();
+            // The compressed point, 33 bytes, as the libsecp256k1 contender carries it.
+            let pks: Vec<[u8; 33]> = sks.iter().map(|k| Secp256k1::compress_public_key(k.public_key().unwrap().as_bytes()).unwrap()).collect();
+            f(&Pooled {
+                kpool,
+                keygen: Some(&|i| {
+                    let pk = PrivateKey::<Secp256k1>::from_bytes(black_box(&seeds[i])).public_key().unwrap();
+                    black_box(Secp256k1::compress_public_key(pk.as_bytes()).unwrap());
+                }),
+                sign: &|i, m| sks[i].sign::<Sha256>(m).unwrap().to_vec(),
+                verify: &|i, m, sig| match (<&[u8; 64]>::try_from(sig), Secp256k1::decompress_public_key(&pks[i])) {
+                    (Ok(sig), Some(q)) => PublicKey::<Secp256k1>::from_bytes(&q).verify::<Sha256>(m, sig).is_ok(),
+                    _ => false,
+                },
+            });
+        }
+        Contender::Rsa2048Vg => {
+            use verified_garbage::hashes::sha256::Sha256;
+            use verified_garbage::rsa::{BigUint, PrivateKey, PublicKey, keygen, pkcs1_sig::Hash};
+            let e = [1u8, 0, 1];
+            let kpool = 2usize;
+            let keys: Vec<PrivateKey> = (0..kpool).map(|_| keygen::generate(2048, BigUint::from_be_bytes(&e)).unwrap()).collect();
+            // The verifier starts from the modulus and exponent bytes, as the OpenSSL contender starts from DER.
+            let pks: Vec<(Vec<u8>, Vec<u8>)> = keys.iter().map(|k| { let c = k.components(); (c[0].as_be_bytes().to_vec(), c[1].as_be_bytes().to_vec()) }).collect();
+            f(&Pooled {
+                kpool,
+                keygen: Some(&|_| {
+                    black_box(keygen::generate(2048, BigUint::from_be_bytes(&e)).unwrap());
+                }),
+                sign: &|i, m| keys[i].sign_pkcs1v15(&Sha256::digest(m), Hash::Sha256).unwrap(),
+                verify: &|i, m, sig| match PublicKey::new(BigUint::from_be_bytes(&pks[i].0), BigUint::from_be_bytes(&pks[i].1)) {
+                    Ok(pk) => pk.verify_pkcs1v15(sig, &Sha256::digest(m), Hash::Sha256).is_ok(),
+                    Err(_) => false,
                 },
             });
         }
@@ -730,7 +811,16 @@ fn self_test_all() {
     }
 
     // Pre-quantum baselines
-    for c in [Contender::Ed25519, Contender::EcdsaP256, Contender::EcdsaSecp256k1, Contender::Rsa2048] {
+    for c in [
+        Contender::Ed25519,
+        Contender::EcdsaP256,
+        Contender::EcdsaSecp256k1,
+        Contender::Rsa2048,
+        Contender::Ed25519Vg,
+        Contender::EcdsaP256Vg,
+        Contender::EcdsaSecp256k1Vg,
+        Contender::Rsa2048Vg,
+    ] {
         let (pk_b, sk_b, sig_b) = c.sizes();
         with_pooled(c, &mut |s| {
             let mut sig = (s.sign)(0, &msg);
@@ -741,6 +831,38 @@ fn self_test_all() {
             assert!(!(s.verify)(0, &msg, &sig), "{} bad sig rejected", c.key());
         });
         eprintln!("SELF-TEST PASS: {} (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)", c.key(), pk_b + sig_b);
+    }
+
+    // Verified Garbage's pre-quantum signatures are accepted by the other library for the same scheme.
+    {
+        use ring::signature as rs;
+        use verified_garbage::hashes::sha256::Sha256;
+        let ed = verified_garbage::ed25519::SigningKey::from_seed(&seed);
+        assert_eq!(ed.verifying_key().as_bytes(), rs::Ed25519KeyPair::from_seed_unchecked(&seed).unwrap().public_key().as_ref());
+        assert!(rs::UnparsedPublicKey::new(&rs::ED25519, ed.verifying_key().as_bytes()).verify(&msg, &ed.sign(&msg)).is_ok());
+
+        let p = verified_garbage::ec::PrivateKey::<verified_garbage::ec::P256>::from_bytes(&seed);
+        let sig = p.sign::<Sha256>(&msg).unwrap();
+        assert!(rs::UnparsedPublicKey::new(&rs::ECDSA_P256_SHA256_FIXED, p.public_key().unwrap().as_bytes()).verify(&msg, &sig).is_ok());
+
+        let k = verified_garbage::ec::PrivateKey::<verified_garbage::ec::Secp256k1>::from_bytes(&seed);
+        let q = verified_garbage::ec::Secp256k1::compress_public_key(k.public_key().unwrap().as_bytes()).unwrap();
+        assert_eq!(q, secp256k1::PublicKey::from_secret_key(&secp256k1::SecretKey::from_secret_bytes(seed).unwrap()).serialize());
+        let mut sig = secp256k1::ecdsa::Signature::from_compact(&k.sign::<Sha256>(&msg).unwrap()).unwrap();
+        sig.normalize_s();
+        let pk = secp256k1::PublicKey::from_byte_array_compressed(q).unwrap();
+        assert!(secp256k1::ecdsa::verify(&sig, secp256k1::Message::from_digest(sha256(&msg)), &pk).is_ok());
+
+        use verified_garbage::rsa::{BigUint, keygen, pkcs1_sig::Hash};
+        let r = keygen::generate(2048, BigUint::from_be_bytes(&[1, 0, 1])).unwrap();
+        let sig = r.sign_pkcs1v15(&Sha256::digest(&msg), Hash::Sha256).unwrap();
+        let c = r.components();
+        let n = openssl::bn::BigNum::from_slice(c[0].as_be_bytes()).unwrap();
+        let e = openssl::bn::BigNum::from_slice(c[1].as_be_bytes()).unwrap();
+        let pk = openssl::pkey::PKey::from_rsa(openssl::rsa::Rsa::from_public_components(n, e).unwrap()).unwrap();
+        let mut v = openssl::sign::Verifier::new(openssl::hash::MessageDigest::sha256(), &pk).unwrap();
+        assert!(v.verify_oneshot(&sig, &msg).unwrap());
+        eprintln!("SELF-TEST PASS: Verified Garbage Ed25519, ECDSA P-256, ECDSA secp256k1 and RSA-2048 signatures verify under ring, libsecp256k1 and OpenSSL");
     }
 
     // 7. SLH-DSA-SHA2-128f
@@ -1622,7 +1744,14 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 }
             }
         }
-        Contender::Ed25519 | Contender::EcdsaP256 | Contender::EcdsaSecp256k1 | Contender::Rsa2048 => {
+        Contender::Ed25519
+        | Contender::EcdsaP256
+        | Contender::EcdsaSecp256k1
+        | Contender::Rsa2048
+        | Contender::Ed25519Vg
+        | Contender::EcdsaP256Vg
+        | Contender::EcdsaSecp256k1Vg
+        | Contender::Rsa2048Vg => {
             with_pooled(c, &mut |s| run_pooled(c.key(), s, batches, batch_ns, idle_batches, sizes, sk_b));
         }
         Contender::LeanSphincs => {
@@ -2061,7 +2190,7 @@ fn main() {
     }
 
     let c = contender.expect(
-        "pass --contender signet|bonsai_regular|bonsai_custody|leansphincs|ed25519|ecdsa_p256|ecdsa_secp256k1|rsa2048|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
+        "pass --contender signet|bonsai_regular|bonsai_custody|leansphincs|ed25519|ecdsa_p256|ecdsa_secp256k1|rsa2048|ed25519_vg|ecdsa_p256_vg|ecdsa_secp256k1_vg|rsa2048_vg|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
     );
     if when_quiet {
         clocks::load::wait_until_quiet().expect("machine did not become quiet");
