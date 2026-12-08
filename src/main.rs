@@ -2758,7 +2758,7 @@ fn main() {
     let mut batch_ms = 120u64;
     let mut idle_batches = 12usize;
     let mut layout_pad = 0usize;
-    let mut sign_p99_n = 0usize;
+    let mut sign_p99_n = 250usize;
     let mut fast_sizes = false;
 
     let mut i = 1;
