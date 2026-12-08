@@ -10,6 +10,8 @@ blincs = { git = "https://github.com/servil-software-factory/blincs", rev = "bfa
 blincs-verify = { git = "https://github.com/servil-software-factory/blincs", rev = "bfad6aa336f9af320afc4be61db58f49643cc000" }
 blincs_0x62 = { package = "blincs", git = "https://github.com/devonjonte/signet", rev = "c9cf39a9fc46bb8685dbf5e7639ff26356e5b1ab" }
 blincs_verify_0x62 = { package = "blincs-verify", git = "https://github.com/devonjonte/signet", rev = "c9cf39a9fc46bb8685dbf5e7639ff26356e5b1ab" }
+blincs_0x63 = { package = "blincs", git = "https://github.com/devonjonte/signet", rev = "54f5d4d6967d558b13bb0b049ad754b5d225e58e" }
+blincs_verify_0x63 = { package = "blincs-verify", git = "https://github.com/devonjonte/signet", rev = "54f5d4d6967d558b13bb0b049ad754b5d225e58e" }
 zpq-blake2-160 = { git = "https://github.com/valargroup/bonsai", rev = "55798ebb147b4293c4d7708e15b458645a407941", default-features = false, features = ["sign"] }
 # leanSPHINCS as EthLib specifies it (layered 10+8+8). default-features = false leaves out rayon: one core, like every contender.
 leansphincs-layered = { git = "https://github.com/partylikeits1983/leanSPHINCS", rev = "8c06e0dd19b6025b3a98ad159099a4dd7d089905", default-features = false }
