@@ -5,8 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
-blincs = { git = "https://github.com/devonjonte/signet", rev = "67506dcfa73acb871422fa6ab799675ee161d758" }
-blincs-verify = { git = "https://github.com/devonjonte/signet", rev = "67506dcfa73acb871422fa6ab799675ee161d758" }
+blincs = { git = "https://github.com/servil-software-factory/blincs", rev = "bfad6aa336f9af320afc4be61db58f49643cc000" }
+blincs-verify = { git = "https://github.com/servil-software-factory/blincs", rev = "bfad6aa336f9af320afc4be61db58f49643cc000" }
 zpq-blake2-160 = { git = "https://github.com/valargroup/bonsai", rev = "55798ebb147b4293c4d7708e15b458645a407941", default-features = false, features = ["sign"] }
 # leanSPHINCS as EthLib specifies it (layered 10+8+8). default-features = false leaves out rayon: one core, like every contender.
 leansphincs-layered = { git = "https://github.com/partylikeits1983/leanSPHINCS", rev = "8c06e0dd19b6025b3a98ad159099a4dd7d089905", default-features = false }
@@ -19,10 +19,6 @@ openssl = { version = "=0.10.82", features = ["vendored"] }
 secp256k1 = { version = "=0.33.1", default-features = false, features = ["std"] }
 clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev = "523e5c96126cf9cc2767e50095bf9e2abbf27abf" }
 verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "ca960e35dc7d360654daab8d593d1396a9f6dfcb" }
-
-[patch.crates-io]
-# Z3-proved 64-bit counter-tweak single-block API (feat/tweak-counter on servil-software-factory/BLAKE3:next).
-blake3-servil-core = { git = "https://github.com/devonjonte/BLAKE3", rev = "f05f016b57ca98661f9c14ca29e744747b8db614" }
 
 [build-dependencies]
 cc = "1"

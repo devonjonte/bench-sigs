@@ -151,10 +151,10 @@ impl Contender {
     fn provenance(self) -> (&'static str, &'static str, &'static str, &'static str) {
         match self {
             Self::Blincs0x60 => (
-                "https://github.com/devonjonte/signet",
-                "0.1.0 (BLINCS-128 0x60, feat/blincs-128-0x60)",
-                "67506dcfa73acb871422fa6ab799675ee161d758",
-                "abd00ebd0e603658771c3ef84f940dc8253655bc11c4cdbe959cead2d26a262a",
+                "https://github.com/servil-software-factory/blincs",
+                "0.1.0 (BLINCS-128 0x60, main)",
+                "bfad6aa336f9af320afc4be61db58f49643cc000",
+                "edb92df07c6318079575f49e6a22515bf4a677049a312f62cf3117147a5c16fa",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
                 "https://github.com/valargroup/bonsai",
