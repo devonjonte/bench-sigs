@@ -5,8 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
-blincs = { git = "https://github.com/servil-software-factory/blincs", rev = "bfad6aa336f9af320afc4be61db58f49643cc000" }
-blincs-verify = { git = "https://github.com/servil-software-factory/blincs", rev = "bfad6aa336f9af320afc4be61db58f49643cc000" }
+blincs = { git = "https://github.com/devonjonte/signet", rev = "b7630560baad36f24304e7f7589f1fdf6270330b" }
+blincs-verify = { git = "https://github.com/devonjonte/signet", rev = "b7630560baad36f24304e7f7589f1fdf6270330b" }
 zpq-blake2-160 = { git = "https://github.com/valargroup/bonsai", rev = "55798ebb147b4293c4d7708e15b458645a407941", default-features = false, features = ["sign"] }
 # leanSPHINCS as EthLib specifies it (layered 10+8+8). default-features = false leaves out rayon: one core, like every contender.
 leansphincs-layered = { git = "https://github.com/partylikeits1983/leanSPHINCS", rev = "8c06e0dd19b6025b3a98ad159099a4dd7d089905", default-features = false }
@@ -27,4 +27,11 @@ cc = "1"
 opt-level = 3
 lto = "thin"
 codegen-units = 1
+
+# Z3-proved blake3-servil-core PR #654 (servil-software-factory/BLAKE3#654, commit a92b18d9 on `next`,
+# plus version = "0.17.0" Cargo.toml patch for crates.io resolution until 0.18.0 publishes):
+# adds 5 xof0 kernels (AVX-512 x32/x16, AVX2, SME2, NEON p11) + AVX2 hybrid chain16 p9 + #652 + MaybeUninit tails.
+[patch.crates-io]
+blake3-servil-core = { git = "https://github.com/devonjonte/BLAKE3", rev = "7e5dd78bf95cc36453011fa64edc492fc89374c7" }
+blake3-servil-version = { git = "https://github.com/devonjonte/BLAKE3", rev = "7e5dd78bf95cc36453011fa64edc492fc89374c7" }
 

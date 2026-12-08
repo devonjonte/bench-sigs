@@ -1,4 +1,4 @@
-//! Head-to-head single-core benchmark: BLINCS-128 (0x60) vs Bonsai (Regular & Custody) vs leanSPHINCS vs pre-quantum Ed25519, ECDSA and RSA-2048 vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
+//! Head-to-head single-core benchmark: BLINCS-128 (0x63) vs Bonsai (Regular & Custody) vs leanSPHINCS vs pre-quantum Ed25519, ECDSA and RSA-2048 vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
 //! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
 
 use blincs::{IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet};
@@ -79,7 +79,7 @@ unsafe extern "C" {
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Contender {
-    Blincs0x60,
+    Blincs0x63,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -102,7 +102,7 @@ enum Contender {
 impl Contender {
     fn from_str(s: &str) -> Self {
         match s {
-            "blincs_0x60" => Self::Blincs0x60,
+            "blincs_0x63" => Self::Blincs0x63,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -126,7 +126,7 @@ impl Contender {
 
     fn key(self) -> &'static str {
         match self {
-            Self::Blincs0x60 => "blincs_0x60",
+            Self::Blincs0x63 => "blincs_0x63",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -150,11 +150,11 @@ impl Contender {
     /// (repo_url, version_or_branch, commit_40hex, b3_git_archive_tar)
     fn provenance(self) -> (&'static str, &'static str, &'static str, &'static str) {
         match self {
-            Self::Blincs0x60 => (
+            Self::Blincs0x63 => (
                 "https://github.com/servil-software-factory/blincs",
-                "0.1.0 (BLINCS-128 0x60, main)",
-                "bfad6aa336f9af320afc4be61db58f49643cc000",
-                "edb92df07c6318079575f49e6a22515bf4a677049a312f62cf3117147a5c16fa",
+                "0.1.0 (BLINCS-128 0x63, PR #25 + blake3-servil-core PR #654)",
+                "b7630560baad36f24304e7f7589f1fdf6270330b",
+                "e62ff7e8c4ab1142771ac807fa8a15a9d528d9aec567b72626c65b9909de94e9",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
                 "https://github.com/valargroup/bonsai",
@@ -221,7 +221,7 @@ impl Contender {
 
     fn sizes(self) -> (usize, usize, usize) {
         match self {
-            Self::Blincs0x60 => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
+            Self::Blincs0x63 => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -626,18 +626,18 @@ fn self_test_all() {
     let seed = make_seed(0);
     let rnd = make_seed(99);
 
-    // 1. BLINCS-128 (0x60)
+    // 1. BLINCS-128 (0x63)
     {
-        let (pk_b, sk_b, sig_b) = Contender::Blincs0x60.sizes();
+        let (pk_b, sk_b, sig_b) = Contender::Blincs0x63.sizes();
         let sk = Signet::from_seed(&seed);
         let vk = VerifySignetId::from_bytes(sk.id().as_bytes());
         let sig = sk.imprint(&rng, &msg);
-        vk.verify(&msg, sig.as_bytes()).expect("blincs_0x60 verify ok");
-        assert!(vk.verify(&bad_msg, sig.as_bytes()).is_err(), "blincs_0x60 bad msg rejected");
+        vk.verify(&msg, sig.as_bytes()).expect("blincs_0x63 verify ok");
+        assert!(vk.verify(&bad_msg, sig.as_bytes()).is_err(), "blincs_0x63 bad msg rejected");
         let mut bad_bytes = *sig.as_bytes();
         bad_bytes[0] ^= 1;
-        assert!(vk.verify(&msg, &bad_bytes).is_err(), "blincs_0x60 bad sig rejected");
-        eprintln!("SELF-TEST PASS: blincs_0x60 (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)", pk_b + sig_b);
+        assert!(vk.verify(&msg, &bad_bytes).is_err(), "blincs_0x63 bad sig rejected");
+        eprintln!("SELF-TEST PASS: blincs_0x63 (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)", pk_b + sig_b);
     }
 
     // 2. ML-DSA-44
@@ -947,8 +947,8 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
     ];
 
     match c {
-        Contender::Blincs0x60 => {
-            let dir = env::temp_dir().join(format!("bench-sigs-blincs0x60-{}", process::id()));
+        Contender::Blincs0x63 => {
+            let dir = env::temp_dir().join(format!("bench-sigs-blincs0x63-{}", process::id()));
             let _ = fs::remove_dir_all(&dir);
             fs::create_dir_all(&dir).unwrap();
             let state = dir.join("blincs.salt");
@@ -2191,7 +2191,7 @@ fn main() {
     }
 
     let c = contender.expect(
-        "pass --contender blincs_0x60|bonsai_regular|bonsai_custody|leansphincs|ed25519|ecdsa_p256|ecdsa_secp256k1|rsa2048|ed25519_vg|ecdsa_p256_vg|ecdsa_secp256k1_vg|rsa2048_vg|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
+        "pass --contender blincs_0x63|bonsai_regular|bonsai_custody|leansphincs|ed25519|ecdsa_p256|ecdsa_secp256k1|rsa2048|ed25519_vg|ecdsa_p256_vg|ecdsa_secp256k1_vg|rsa2048_vg|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
     );
     if when_quiet {
         clocks::load::wait_until_quiet().expect("machine did not become quiet");
