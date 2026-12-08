@@ -83,13 +83,15 @@ fn expand_pub_key(pk_seed: &[u8; PK_SEED_LEN]) -> [u8; 32] {
 }
 
 #[inline(always)]
+fn order_pair_cmov(dst: &mut [u8; 32], cur: &[u8; N], sib: &[u8; N], is_right: bool) {
+    let (l, r) = if is_right { (sib, cur) } else { (cur, sib) };
+    dst[..N].copy_from_slice(l);
+    dst[N..].copy_from_slice(r);
+}
+
+#[inline(always)]
 fn order_pair_branchless(dst: &mut [u8; 32], cur: &[u8; N], sib: &[u8; N], is_right: bool) {
-    let c = u128::from_ne_bytes(*cur);
-    let s = u128::from_ne_bytes(*sib);
-    let left = if is_right { s } else { c };
-    let right = if is_right { c } else { s };
-    dst[..N].copy_from_slice(&left.to_ne_bytes());
-    dst[N..].copy_from_slice(&right.to_ne_bytes());
+    order_pair_cmov(dst, cur, sib, is_right);
 }
 
 #[inline(always)]
