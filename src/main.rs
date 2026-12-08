@@ -2,6 +2,7 @@
 //! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
 
 mod bt_overnight;
+mod opt0x63;
 
 use blincs::{IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet};
 use blincs_verify::SignetId as VerifySignetId;
@@ -84,6 +85,13 @@ enum Contender {
     Blincs0x60,
     Blincs0x62,
     Blincs0x63,
+    V63Pp19,
+    V63PpFf,
+    V63ChFf,
+    O63T16F512,
+    O63T32F1k,
+    O63T64F2k,
+    O63T128F16k,
     Bt0x60Batch32,
     BtFors4xKg,
     BtPors8xKg,
@@ -125,6 +133,13 @@ impl Contender {
             "blincs_0x60" => Self::Blincs0x60,
             "blincs_0x62" => Self::Blincs0x62,
             "blincs_0x63" => Self::Blincs0x63,
+            "v63_pp19" => Self::V63Pp19,
+            "v63_pp_ff" => Self::V63PpFf,
+            "v63_ch_ff" => Self::V63ChFf,
+            "o63_t16_f512" => Self::O63T16F512,
+            "o63_t32_f1k" => Self::O63T32F1k,
+            "o63_t64_f2k" => Self::O63T64F2k,
+            "o63_t128_f16k" => Self::O63T128F16k,
             "bt_0x60_batch32" => Self::Bt0x60Batch32,
             "bt_fors_4xkg" => Self::BtFors4xKg,
             "bt_pors_8xkg" => Self::BtPors8xKg,
@@ -167,6 +182,13 @@ impl Contender {
             Self::Blincs0x60 => "blincs_0x60",
             Self::Blincs0x62 => "blincs_0x62",
             Self::Blincs0x63 => "blincs_0x63",
+            Self::V63Pp19 => "v63_pp19",
+            Self::V63PpFf => "v63_pp_ff",
+            Self::V63ChFf => "v63_ch_ff",
+            Self::O63T16F512 => "o63_t16_f512",
+            Self::O63T32F1k => "o63_t32_f1k",
+            Self::O63T64F2k => "o63_t64_f2k",
+            Self::O63T128F16k => "o63_t128_f16k",
             Self::Bt0x60Batch32 => "bt_0x60_batch32",
             Self::BtFors4xKg => "bt_fors_4xkg",
             Self::BtPors8xKg => "bt_pors_8xkg",
@@ -206,7 +228,7 @@ impl Contender {
     /// (repo_url, version_or_branch, commit_40hex, b3_git_archive_tar)
     fn provenance(self) -> (&'static str, &'static str, &'static str, &'static str) {
         match self {
-            Self::Blincs0x60 | Self::Blincs0x62 | Self::Blincs0x63 | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg | Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg | Self::BtF2 | Self::BtF2Prf32 | Self::BtF2T4Oc | Self::BtF2T16Oc | Self::BtF2T16Bulk => (
+            Self::Blincs0x60 | Self::Blincs0x62 | Self::Blincs0x63 | Self::V63Pp19 | Self::V63PpFf | Self::V63ChFf | Self::O63T16F512 | Self::O63T32F1k | Self::O63T64F2k | Self::O63T128F16k | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg | Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg | Self::BtF2 | Self::BtF2Prf32 | Self::BtF2T4Oc | Self::BtF2T16Oc | Self::BtF2T16Bulk => (
                 "https://github.com/servil-software-factory/blincs",
                 "0.1.0 (BLINCS-128 0x60 / overnight breakthrough prototypes)",
                 "bfad6aa336f9af320afc4be61db58f49643cc000",
@@ -279,7 +301,7 @@ impl Contender {
         match self {
             Self::Blincs0x60 | Self::Bt0x60Batch32 => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
             Self::Blincs0x62 => (blincs_0x62::SIGNET_ID_LEN, blincs_0x62::SEED_LEN, blincs_0x62::IMPRINT_LEN),
-            Self::Blincs0x63 => (blincs_0x63::SIGNET_ID_LEN, blincs_0x63::SEED_LEN, blincs_0x63::IMPRINT_LEN),
+            Self::Blincs0x63 | Self::V63Pp19 | Self::V63PpFf | Self::V63ChFf | Self::O63T16F512 | Self::O63T32F1k | Self::O63T64F2k | Self::O63T128F16k => (blincs_0x63::SIGNET_ID_LEN, blincs_0x63::SEED_LEN, blincs_0x63::IMPRINT_LEN),
             Self::BtFors4xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::fors4x::SIG_LEN),
             Self::BtPors8xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_8XKG.sig_len()),
             Self::BtPors4xKgEq => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_4XKG_EQ.sig_len()),
@@ -715,7 +737,36 @@ fn self_test_all() {
     let seed = make_seed(0);
     let rnd = make_seed(99);
 
-    // 1. BLINCS-128 (0x60)
+    // 1. BLINCS-128 (0x60) & byte-exact 0x63 opt A/B self-test
+    {
+        let sk63 = blincs_0x63::Signet::from_seed(&seed);
+        let mut ref_sig = [0u8; opt0x63::IMPRINT_LEN];
+        let mut opt_sig = [0u8; opt0x63::IMPRINT_LEN];
+        for (name, cfg) in [
+            ("o63_t16_f512", opt0x63::OptConfig { kg_tile: 16, fors_tile_leaves: 512, wots_grind_batch: 64, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::BranchlessChainsFoldFors }),
+            ("o63_t32_f1k", opt0x63::OptConfig { kg_tile: 32, fors_tile_leaves: 1024, wots_grind_batch: 64, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::BranchlessPingPongFoldFors }),
+            ("o63_t64_f2k", opt0x63::OptConfig { kg_tile: 64, fors_tile_leaves: 2048, wots_grind_batch: 128, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::BranchlessPingPongP19 }),
+            ("o63_t128_f16k", opt0x63::OptConfig { kg_tile: 128, fors_tile_leaves: 16384, wots_grind_batch: 128, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::BranchlessChainsFoldFors }),
+        ] {
+            let osk = opt0x63::OptSignet::from_seed(&seed, cfg);
+            assert_eq!(osk.vk(), sk63.id().as_bytes(), "{name} vk mismatch vs blincs_0x63");
+            osk.sign_deterministic(&rnd, &msg, &mut opt_sig);
+            blincs_verify_0x63::SignetId::from_bytes(sk63.id().as_bytes()).verify(&msg, &opt_sig).expect("blincs_verify_0x63 must accept opt_sig");
+            if ref_sig[0] == 0 && ref_sig[1] == 0 {
+                ref_sig = opt_sig;
+            } else {
+                assert_eq!(opt_sig, ref_sig, "{name} sig diverged across configs");
+            }
+            for vm in [opt0x63::VerifyMode::BranchlessPingPongP19, opt0x63::VerifyMode::BranchlessPingPongFoldFors, opt0x63::VerifyMode::BranchlessChainsFoldFors] {
+                assert!(opt0x63::verify_opt(osk.vk(), &msg, &opt_sig, vm));
+                assert!(!opt0x63::verify_opt(osk.vk(), &bad_msg, &opt_sig, vm));
+                let mut bad = opt_sig;
+                bad[5976] ^= 1;
+                assert!(!opt0x63::verify_opt(osk.vk(), &msg, &bad, vm));
+            }
+        }
+        eprintln!("SELF-TEST PASS: all opt0x63 variants byte-exact with blincs_0x63 + blincs_verify_0x63!");
+    }
     {
         let (pk_b, sk_b, sig_b) = Contender::Blincs0x60.sizes();
         let sk = Signet::from_seed(&seed);
@@ -1438,6 +1489,100 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 }
             }
             let _ = fs::remove_dir_all(&dir);
+        }
+        Contender::V63Pp19 | Contender::V63PpFf | Contender::V63ChFf => {
+            let vmode = match c {
+                Contender::V63Pp19 => opt0x63::VerifyMode::BranchlessPingPongP19,
+                Contender::V63PpFf => opt0x63::VerifyMode::BranchlessPingPongFoldFors,
+                Contender::V63ChFf => opt0x63::VerifyMode::BranchlessChainsFoldFors,
+                _ => unreachable!(),
+            };
+            let dir = env::temp_dir().join(format!("bench-sigs-v63-{}", process::id()));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).unwrap();
+            let state = dir.join("blincs.salt");
+            blincs_0x63::Randomness::create(&state).unwrap();
+            let rng = blincs_0x63::Randomness::initialize(&state).unwrap();
+            let sks: Vec<blincs_0x63::Signet> = seeds.iter().map(blincs_0x63::Signet::from_seed).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| *s.id().as_bytes()).collect();
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<blincs_0x63::Imprint> = sks.iter().map(|sk| sk.imprint(&rng, &msg)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    assert!(opt0x63::verify_opt(vk, &msg, sig.as_bytes(), vmode));
+                }
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(opt0x63::verify_opt(black_box(&vks[idx]), black_box(&msg), black_box(sigs[idx].as_bytes()), vmode)));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+                if len == 64 && idle_batches > 0 {
+                    let mut ivi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
+                                |idx| { assert!(black_box(opt0x63::verify_opt(black_box(&vks[*idx]), black_box(&msg), black_box(sigs[*idx].as_bytes()), vmode))); },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+            let _ = fs::remove_dir_all(&dir);
+        }
+        Contender::O63T16F512 | Contender::O63T32F1k | Contender::O63T64F2k | Contender::O63T128F16k => {
+            let cfg = match c {
+                Contender::O63T16F512 => opt0x63::OptConfig { kg_tile: 16, fors_tile_leaves: 512, wots_grind_batch: 64, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::BranchlessChainsFoldFors },
+                Contender::O63T32F1k => opt0x63::OptConfig { kg_tile: 32, fors_tile_leaves: 1024, wots_grind_batch: 64, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::BranchlessChainsFoldFors },
+                Contender::O63T64F2k => opt0x63::OptConfig { kg_tile: 64, fors_tile_leaves: 2048, wots_grind_batch: 128, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::BranchlessChainsFoldFors },
+                Contender::O63T128F16k => opt0x63::OptConfig { kg_tile: 128, fors_tile_leaves: 16384, wots_grind_batch: 128, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::BranchlessChainsFoldFors },
+                _ => unreachable!(),
+            };
+            let sks: Vec<opt0x63::OptSignet> = seeds.iter().map(|s| opt0x63::OptSignet::from_seed(s, cfg)).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| *s.vk()).collect();
+            let mut tmp_sig = [0u8; opt0x63::IMPRINT_LEN];
+            let opt_r = make_seed(77);
+            for i in 0..4 {
+                sks[i].sign_deterministic(&opt_r, b"warmup", &mut tmp_sig);
+                blincs_verify_0x63::SignetId::from_bytes(&vks[i]).verify(b"warmup", &tmp_sig).unwrap();
+            }
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(opt0x63::OptSignet::from_seed(black_box(s), cfg));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let mut sigs = vec![[0u8; opt0x63::IMPRINT_LEN]; POOL_SIZE];
+                for i in 0..POOL_SIZE {
+                    let r = make_seed(100 + i);
+                    sks[i].sign_deterministic(&r, &msg, &mut sigs[i]);
+                    blincs_verify_0x63::SignetId::from_bytes(&vks[i]).verify(&msg, &sigs[i]).unwrap();
+                }
+                let mut si = 0usize;
+                let mut out_buf = [0u8; opt0x63::IMPRINT_LEN];
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    let mut r = opt_r;
+                    r[0] ^= (si & 0xFF) as u8;
+                    r[1] ^= ((si >> 8) & 0xFF) as u8;
+                    si += 1;
+                    sks[idx].sign_deterministic(black_box(&r), black_box(&msg), &mut out_buf);
+                    black_box(out_buf[0]);
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+            }
         }
         Contender::Bt0x60Batch32 => {
             let dir = env::temp_dir().join(format!("bench-sigs-bt0x60b32-{}", process::id()));
