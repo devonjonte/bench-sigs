@@ -7,10 +7,10 @@ name = "bench-sigs"
 version = "0.1.0"
 dependencies = [
  "blake3-servil-core",
- "blincs 0.1.0 (git+https://github.com/devonjonte/signet?rev=54f5d4d6967d558b13bb0b049ad754b5d225e58e)",
+ "blincs 0.1.0 (git+https://github.com/devonjonte/signet?rev=a1329e3ebcf8529b81c7a2908f90b367f68f36a2)",
  "blincs 0.1.0 (git+https://github.com/servil-software-factory/blincs?rev=bfad6aa336f9af320afc4be61db58f49643cc000)",
  "blincs 0.1.0 (git+https://github.com/devonjonte/signet?rev=c9cf39a9fc46bb8685dbf5e7639ff26356e5b1ab)",
- "blincs-verify 0.1.0 (git+https://github.com/devonjonte/signet?rev=54f5d4d6967d558b13bb0b049ad754b5d225e58e)",
+ "blincs-verify 0.1.0 (git+https://github.com/devonjonte/signet?rev=a1329e3ebcf8529b81c7a2908f90b367f68f36a2)",
  "blincs-verify 0.1.0 (git+https://github.com/servil-software-factory/blincs?rev=bfad6aa336f9af320afc4be61db58f49643cc000)",
  "blincs-verify 0.1.0 (git+https://github.com/devonjonte/signet?rev=c9cf39a9fc46bb8685dbf5e7639ff26356e5b1ab)",
  "cc",
@@ -41,23 +41,21 @@ dependencies = [
 
 [[package]]
 name = "blake3-servil-core"
-version = "0.17.0+968b9db7b7d6c46bd3c50d5bea9b2d32b3f27a33"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a87dc4716cea0fd19badb111fb6fd9f7869b9d232ad9c752a258e7a43c92b71c"
+version = "0.17.0"
+source = "git+https://github.com/devonjonte/BLAKE3?rev=b6fd71f9742508acecfb3bb58c878f3ab61bd2fe#b6fd71f9742508acecfb3bb58c878f3ab61bd2fe"
 dependencies = [
  "blake3-servil-version",
 ]
 
 [[package]]
 name = "blake3-servil-version"
-version = "0.17.0+968b9db7b7d6c46bd3c50d5bea9b2d32b3f27a33"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "956a3e53e4339fde51cb12bbcd38c79d6eed15ad0c304544bd2e0c46172b4181"
+version = "0.17.0"
+source = "git+https://github.com/devonjonte/BLAKE3?rev=b6fd71f9742508acecfb3bb58c878f3ab61bd2fe#b6fd71f9742508acecfb3bb58c878f3ab61bd2fe"
 
 [[package]]
 name = "blincs"
 version = "0.1.0"
-source = "git+https://github.com/devonjonte/signet?rev=54f5d4d6967d558b13bb0b049ad754b5d225e58e#54f5d4d6967d558b13bb0b049ad754b5d225e58e"
+source = "git+https://github.com/devonjonte/signet?rev=a1329e3ebcf8529b81c7a2908f90b367f68f36a2#a1329e3ebcf8529b81c7a2908f90b367f68f36a2"
 dependencies = [
  "blake3-servil-core",
 ]
@@ -81,7 +79,7 @@ dependencies = [
 [[package]]
 name = "blincs-verify"
 version = "0.1.0"
-source = "git+https://github.com/devonjonte/signet?rev=54f5d4d6967d558b13bb0b049ad754b5d225e58e#54f5d4d6967d558b13bb0b049ad754b5d225e58e"
+source = "git+https://github.com/devonjonte/signet?rev=a1329e3ebcf8529b81c7a2908f90b367f68f36a2#a1329e3ebcf8529b81c7a2908f90b367f68f36a2"
 dependencies = [
  "blake3-servil-core",
 ]
