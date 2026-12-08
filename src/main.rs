@@ -88,6 +88,8 @@ enum Contender {
     BtPors4xKgEq,
     BtPors2xSign,
     BtD4_4x2x,
+    BtPors16xKg,
+    BtD4_32xKg,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -117,6 +119,8 @@ impl Contender {
             "bt_pors_4xkg_eq" => Self::BtPors4xKgEq,
             "bt_pors_2xsign" => Self::BtPors2xSign,
             "bt_d4_4xkg_2xsign" => Self::BtD4_4x2x,
+            "bt_pors_16xkg" => Self::BtPors16xKg,
+            "bt_d4_32xkg" => Self::BtD4_32xKg,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -147,6 +151,8 @@ impl Contender {
             Self::BtPors4xKgEq => "bt_pors_4xkg_eq",
             Self::BtPors2xSign => "bt_pors_2xsign",
             Self::BtD4_4x2x => "bt_d4_4xkg_2xsign",
+            Self::BtPors16xKg => "bt_pors_16xkg",
+            Self::BtD4_32xKg => "bt_d4_32xkg",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -170,7 +176,7 @@ impl Contender {
     /// (repo_url, version_or_branch, commit_40hex, b3_git_archive_tar)
     fn provenance(self) -> (&'static str, &'static str, &'static str, &'static str) {
         match self {
-            Self::Blincs0x60 | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x => (
+            Self::Blincs0x60 | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg => (
                 "https://github.com/servil-software-factory/blincs",
                 "0.1.0 (BLINCS-128 0x60 / overnight breakthrough prototypes)",
                 "bfad6aa336f9af320afc4be61db58f49643cc000",
@@ -247,6 +253,8 @@ impl Contender {
             Self::BtPors4xKgEq => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_4XKG_EQ.sig_len()),
             Self::BtPors2xSign => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_2XSIGN.sig_len()),
             Self::BtD4_4x2x => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_D4_4X2X.sig_len()),
+            Self::BtPors16xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_16XKG.sig_len()),
+            Self::BtD4_32xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_D4_32XKG.sig_len()),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -745,6 +753,8 @@ fn self_test_all() {
         test_pors!("bt_pors_4xkg_eq", bt_overnight::pors::PORS_4XKG_EQ);
         test_pors!("bt_pors_2xsign", bt_overnight::pors::PORS_2XSIGN);
         test_pors!("bt_d4_4xkg_2xsign", bt_overnight::pors::PORS_D4_4X2X);
+        test_pors!("bt_pors_16xkg", bt_overnight::pors::PORS_16XKG);
+        test_pors!("bt_d4_32xkg", bt_overnight::pors::PORS_D4_32XKG);
     }
 
     // 2. ML-DSA-44
@@ -1161,8 +1171,9 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
             let mut scratch = bt_overnight::batch0x60::BatchScratch::new();
 
             for &(label, len) in sizes {
-                // Generate 32 distinct valid 0x60 signatures over messages of size `len`
-                let msgs: Vec<Vec<u8>> = (0..32)
+                // Generate 64 distinct valid 0x60 signatures over messages of size `len` (32 for large msgs to keep setup quick)
+                let count = if len <= 1024 { 64 } else { 32 };
+                let msgs: Vec<Vec<u8>> = (0..count)
                     .map(|i| {
                         let mut m = make_msg(len);
                         m[0] ^= i as u8;
@@ -1173,17 +1184,16 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 let msg_refs: Vec<&[u8]> = msgs.iter().map(|m| m.as_slice()).collect();
                 let sig_refs: Vec<&[u8; IMPRINT_LEN]> = sigs.iter().map(|s| s.as_bytes()).collect();
                 let mut res32 = [false; 32];
-                bt_overnight::batch0x60::verify_batch_same_key(&vk, &msg_refs, &sig_refs, &mut scratch, &mut res32);
+                bt_overnight::batch0x60::verify_batch_same_key(&vk, &msg_refs[..32], &sig_refs[..32], &mut scratch, &mut res32);
                 assert!(res32.iter().all(|&x| x));
 
                 // Measure B=32 (emitted as `verify`, scaled by 32 -> per-signature cost!)
                 let vb32 = clocks::measure(batches, batch_ns, || {
-                    bt_overnight::batch0x60::verify_batch_same_key(black_box(&vk), black_box(&msg_refs), black_box(&sig_refs), &mut scratch, &mut res32);
+                    bt_overnight::batch0x60::verify_batch_same_key(black_box(&vk), black_box(&msg_refs[..32]), black_box(&sig_refs[..32]), &mut scratch, &mut res32);
                     assert!(black_box(res32[0] & res32[31]));
                 });
                 emit_batches_scaled(c.key(), "verify", label, len, 32, &vb32);
 
-                // Also measure B=16 on 64 B so we see both B=16 and B=32 scaling!
                 if len == 64 {
                     let mut res16 = [false; 16];
                     let vb16 = clocks::measure(batches, batch_ns, || {
@@ -1197,6 +1207,19 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                         assert!(black_box(res16[0] & res16[15]));
                     });
                     emit_batches_scaled(c.key(), "verify_b16", label, len, 16, &vb16);
+
+                    let mut res64 = [false; 64];
+                    let vb64 = clocks::measure(batches, batch_ns, || {
+                        bt_overnight::batch0x60::verify_batch_same_key(
+                            black_box(&vk),
+                            black_box(&msg_refs[..64]),
+                            black_box(&sig_refs[..64]),
+                            &mut scratch,
+                            &mut res64,
+                        );
+                        assert!(black_box(res64[0] & res64[63]));
+                    });
+                    emit_batches_scaled(c.key(), "verify_b64", label, len, 64, &vb64);
                 }
             }
             let _ = fs::remove_dir_all(&dir);
@@ -1282,7 +1305,7 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 }
             }
         }
-        Contender::BtPors8xKg | Contender::BtPors4xKgEq | Contender::BtPors2xSign | Contender::BtD4_4x2x => {
+        Contender::BtPors8xKg | Contender::BtPors4xKgEq | Contender::BtPors2xSign | Contender::BtD4_4x2x | Contender::BtPors16xKg | Contender::BtD4_32xKg => {
             macro_rules! run_pors_bench {
                 ($params:expr) => {{
                     let p = $params;
@@ -1372,6 +1395,8 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 Contender::BtPors4xKgEq => run_pors_bench!(bt_overnight::pors::PORS_4XKG_EQ),
                 Contender::BtPors2xSign => run_pors_bench!(bt_overnight::pors::PORS_2XSIGN),
                 Contender::BtD4_4x2x => run_pors_bench!(bt_overnight::pors::PORS_D4_4X2X),
+                Contender::BtPors16xKg => run_pors_bench!(bt_overnight::pors::PORS_16XKG),
+                Contender::BtD4_32xKg => run_pors_bench!(bt_overnight::pors::PORS_D4_32XKG),
                 _ => unreachable!(),
             }
         }

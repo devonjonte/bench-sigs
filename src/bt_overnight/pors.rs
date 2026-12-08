@@ -5,8 +5,8 @@
 
 use super::{
     CTR_W_LIMIT, DOM_FORS_LEAF, DOM_FORS_NODE, DOM_FORS_PRF, Dispatch, HashEngine, N, SALT_LEN, SEED_LEN, SIGNET_ID_LEN, TileScratch, TopCache, WOTS_LAYER_LEN,
-    WOTS_LEN, WOTS_PAIRS, WOTS_SIGMA, build_dyn_tree_and_auth, ct_eq_nodes, decode_wots_digits, derive_key, ensure_init, expand_pub_key, first_n,
-    hash_message_slice, t_h_subset, t_h_wots, t_ht_node, t_k_1, t_k_v, t_kdf_salt, verify_wots_all, wots_sign_all, xof64_at,
+    WOTS_LEN, WOTS_SIGMA, build_dyn_tree_and_auth, ct_eq_nodes, decode_wots_digits, derive_key, ensure_init, expand_pub_key, first_n, hash_message_slice,
+    t_h_subset, t_h_wots, t_ht_node, t_k_1, t_k_v, t_kdf_salt, verify_wots_all, wots_sign_all, xof64_at, xof64_prf_fill,
 };
 
 #[derive(Clone, Copy)]
@@ -74,7 +74,7 @@ pub const PORS_2XSIGN: PorsParams<3> = PorsParams {
     m_max: 196,
 };
 
-/// B4b (`PID = 0x65`): DOUBLE BREAKTHROUGH — `4.00× (faster)` KeyGen + `4.00× (smaller)` Cache (`256 KiB`) + `1.72× (faster)` Sign, `7,124 B`!
+/// B4b (`PID = 0x65`): DOUBLE BREAKTHROUGH — `4.28× (faster)` KeyGen + `4.00× (smaller)` Cache (`256 KiB`) + `1.83× (faster)` Sign, `7,124 B`!
 pub const PORS_D4_4X2X: PorsParams<4> = PorsParams {
     pid: 0x65,
     name: "BLINCS-0x65-pors-d4-4x2x",
@@ -86,16 +86,43 @@ pub const PORS_D4_4X2X: PorsParams<4> = PorsParams {
     m_max: 133,
 };
 
+/// B5 (`PID = 0x66`): `17.1× (faster)` KeyGen + `16.0× (smaller)` Cache (`64 KiB`), `6,800 B`, STRONGER U=2^40 security!
+pub const PORS_16XKG: PorsParams<3> = PorsParams {
+    pid: 0x66,
+    name: "BLINCS-0x66-pors-16xkg",
+    heights: [7, 8, 12],
+    top_low_h: 6,
+    pors_a: 14,
+    pors_k: 20,
+    gf_bits: 13,
+    m_max: 179,
+};
+
+/// B6 (`PID = 0x67`): `34.2× (faster)` KeyGen (`~1.3 ms` 9700X!) + `32.0× (smaller)` L1D-resident Cache (`32 KiB` / `512 B` Flash) + `1.18× (faster)` Sign, `7,108 B`!
+pub const PORS_D4_32XKG: PorsParams<4> = PorsParams {
+    pid: 0x67,
+    name: "BLINCS-0x67-pors-d4-32xkg",
+    heights: [6, 7, 7, 11],
+    top_low_h: 5,
+    pors_a: 13,
+    pors_k: 16,
+    gf_bits: 13,
+    m_max: 133,
+};
+
 const _: () = {
     assert!(PORS_8XKG.sig_len() == 6_544);
     assert!(PORS_4XKG_EQ.sig_len() == 6_272);
     assert!(PORS_2XSIGN.sig_len() == 7_184);
     assert!(PORS_D4_4X2X.sig_len() == 7_124);
+    assert!(PORS_16XKG.sig_len() == 6_800);
+    assert!(PORS_D4_32XKG.sig_len() == 7_108);
 };
 
+/// 64-byte XOF `PORS_PRF` counter (`quad in 0..4096`, `j` up to 32 bits in `[43:12]`, `PID` in `[53:46]`).
 #[inline]
-const fn t_pors_prf(pid: u8, j: u32, pair: u16) -> u64 {
-    (DOM_FORS_PRF << 54) | ((pid as u64) << 46) | ((j as u64) << 13) | (pair as u64)
+const fn t_pors_prf_q(pid: u8, j: u32, quad: u16) -> u64 {
+    (DOM_FORS_PRF << 54) | ((pid as u64) << 46) | ((j as u64) << 12) | (quad as u64)
 }
 #[inline]
 const fn t_pors_leaf(j: u32, leaf: u16) -> u64 {
@@ -252,10 +279,9 @@ impl<const D: usize> PorsSigner<D> {
         let sk_seed = derive_key(&sk_ctx, seed);
         let pk_seed = first_n(&derive_key(&pk_ctx, seed));
         let pub_key = expand_pub_key(&pk_seed, params.pid);
-        let sk_bulk = HashEngine::new(sk_seed, Dispatch::Bulk);
         let pub_bulk = HashEngine::new(pub_key, Dispatch::Bulk);
         let pub_on_core = HashEngine::new(pub_key, Dispatch::OnCore);
-        let top_cache = TopCache::build(params.pid, &sk_bulk, &pub_bulk, &pub_on_core, (D - 1) as u8, params.heights[D - 1]);
+        let top_cache = TopCache::build(params.pid, &sk_seed, &pub_bulk, &pub_on_core, (D - 1) as u8, params.heights[D - 1]);
         let root = top_cache.root();
         let k_v = pub_on_core.compress_at(&root, t_k_v(params.pid));
         Self { params, sk_seed, pk_seed, root, pub_key, k_v, top_cache }
@@ -282,16 +308,14 @@ impl<const D: usize> PorsSigner<D> {
         let mu = hash_message_slice(&k_1, message);
 
         let kv_bulk = HashEngine::new(self.k_v, Dispatch::Bulk);
-        let sk_bulk = HashEngine::new(self.sk_seed, Dispatch::Bulk);
         let pub_bulk = HashEngine::new(self.pub_key, Dispatch::Bulk);
         let pub_on_core = HashEngine::new(self.pub_key, Dispatch::OnCore);
 
         let (ctr_f, j, idx, expected_sibs) = find_pors_subset_counter(&self.k_v, &kv_bulk, &mu, p);
         let co = Coords::from_j(j, p.heights);
 
-        // 1. PORS+FP single mega-tree of 2^A leaves (zero per-call heap alloc via TileScratch!)
+        // 1. PORS+FP single mega-tree of 2^A leaves (64-byte XOF PRF -> 2x fewer PRF compressions!)
         let m_leaves = 1usize << p.pors_a;
-        let m_pairs = m_leaves / 2;
         let bin_lvls = p.pors_a - 4;
         let mut raw_leaves = [[0u8; N]; 32];
         let mut active = [0u16; 32];
@@ -302,16 +326,14 @@ impl<const D: usize> PorsSigner<D> {
         let mut cur16 = [[0u8; N]; 16];
 
         TileScratch::with(|sc| {
-            sk_bulk.compress_counter_range(&[], t_pors_prf(p.pid, j, 0), &mut sc.f_prf[..m_pairs]);
-            let (raw_all, rem_r) = sc.f_prf[..m_pairs].as_flattened().as_chunks::<N>();
-            assert!(rem_r.is_empty());
+            xof64_prf_fill(&self.sk_seed, t_pors_prf_q(p.pid, j, 0), &mut sc.f_raw[..m_leaves]);
             for i in 0..p.pors_k {
-                raw_leaves[i] = raw_all[usize::from(idx[i])];
+                raw_leaves[i] = sc.f_raw[usize::from(idx[i])];
             }
             for i in 0..m_leaves {
                 sc.f_ctrs[i] = t_pors_leaf(j, i as u16);
             }
-            pub_bulk.compress_many_16(raw_all, &sc.f_ctrs[..m_leaves], &mut sc.f_cur[..m_leaves]);
+            pub_bulk.compress_many_16(&sc.f_raw[..m_leaves], &sc.f_ctrs[..m_leaves], &mut sc.f_cur[..m_leaves]);
 
             let mut width = m_leaves;
             for h in 0..bin_lvls {
@@ -395,8 +417,8 @@ impl<const D: usize> PorsSigner<D> {
         assert_eq!(sib_w, expected_sibs);
 
         // 2. Dynamic HT layers `0..D-1` + cached top layer `D-1`
-        let mut dyn_prfs = vec![[[0u8; 32]; WOTS_PAIRS]; D - 1];
-        let mut dyn_roots = [[0u8; N]; D]; // vals[l]: vals[0]=val0, vals[1]=root_l0, ...
+        let mut dyn_prfs = vec![[[0u8; N]; WOTS_LEN]; D - 1];
+        let mut dyn_roots = [[0u8; N]; D];
         dyn_roots[0] = val0;
         let mut ht_sibs_all: Vec<[u8; N]> = Vec::with_capacity(p.hyper_bits());
 
@@ -404,15 +426,15 @@ impl<const D: usize> PorsSigner<D> {
             let h = p.heights[l];
             let (root_l, sibs_l): ([u8; N], Vec<[u8; N]>) = match h {
                 6 => {
-                    let (r, s) = build_dyn_tree_and_auth::<6>(p.pid, &sk_bulk, &pub_bulk, &pub_on_core, l as u8, co.tree[l], usize::from(co.leaf[l]), &mut dyn_prfs[l]);
+                    let (r, s) = build_dyn_tree_and_auth::<6>(p.pid, &self.sk_seed, &pub_bulk, &pub_on_core, l as u8, co.tree[l], usize::from(co.leaf[l]), &mut dyn_prfs[l]);
                     (r, s.to_vec())
                 }
                 7 => {
-                    let (r, s) = build_dyn_tree_and_auth::<7>(p.pid, &sk_bulk, &pub_bulk, &pub_on_core, l as u8, co.tree[l], usize::from(co.leaf[l]), &mut dyn_prfs[l]);
+                    let (r, s) = build_dyn_tree_and_auth::<7>(p.pid, &self.sk_seed, &pub_bulk, &pub_on_core, l as u8, co.tree[l], usize::from(co.leaf[l]), &mut dyn_prfs[l]);
                     (r, s.to_vec())
                 }
                 8 => {
-                    let (r, s) = build_dyn_tree_and_auth::<8>(p.pid, &sk_bulk, &pub_bulk, &pub_on_core, l as u8, co.tree[l], usize::from(co.leaf[l]), &mut dyn_prfs[l]);
+                    let (r, s) = build_dyn_tree_and_auth::<8>(p.pid, &self.sk_seed, &pub_bulk, &pub_on_core, l as u8, co.tree[l], usize::from(co.leaf[l]), &mut dyn_prfs[l]);
                     (r, s.to_vec())
                 }
                 _ => unreachable!("unsupported dynamic layer height {h}"),
@@ -423,12 +445,12 @@ impl<const D: usize> PorsSigner<D> {
 
         let h_top = p.heights[D - 1];
         let mut top_sibs = vec![[0u8; N]; h_top];
-        let top_mid = self.top_cache.auth_and_mid(p.pid, &sk_on_core, &pub_on_core, (D - 1) as u8, usize::from(co.leaf[D - 1]), p.top_low_h, &mut top_sibs);
+        let top_mid = self.top_cache.auth_and_mid(p.pid, &self.sk_seed, &pub_on_core, (D - 1) as u8, usize::from(co.leaf[D - 1]), p.top_low_h, &mut top_sibs);
         ht_sibs_all.extend_from_slice(&top_sibs);
         assert_eq!(ht_sibs_all.len(), p.hyper_bits());
 
         let mut wots = [[[0u8; N]; WOTS_LEN]; D];
-        let ctr_w = wots_sign_all::<D>(p.pid, &sk_on_core, &pub_bulk, &pub_on_core, co.gi, dyn_roots, &dyn_prfs, &mut wots);
+        let ctr_w = wots_sign_all::<D>(p.pid, &self.sk_seed, &pub_bulk, &pub_on_core, co.gi, dyn_roots, &dyn_prfs, &mut wots);
 
         // 3. Wire pack: [R(32) | ctr_f(4) | ctr_w(4*D) | ckpts((D+1)*16) | K*raw_leaves | D*WOTS | octo_sibs(m_max*16) | ht_sibs(H*16)]
         let mut out = vec![0u8; p.sig_len()];

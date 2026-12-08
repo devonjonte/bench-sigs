@@ -1,14 +1,8 @@
-//! Overnight >=2× BLINCS-128 breakthrough prototypes (100% safe Rust, 100% standard
-//! unmodified BLAKE3 keyed XOF `t < 2^58` on published `blake3-servil-core 0.17.0`).
+//! Overnight >=2× BLINCS-128 breakthrough prototypes (Round 2: zero-copy prefix-wave Verify,
+//! zero-copy L1/L2-hot `0x60` batch verify, and 100% standard BLAKE3 64-byte XOF PRF via `OutputReader::fill`).
 //!
-//! Contenders implemented here:
-//! - `batch0x60`: ZERO-SPEC-CHANGE single-core SIMD-interleaved `verify_batch` on `0x60` (`B=32`/`16`)
-//! - `fors4x`: Pure-FORS `HT(7, 8, 14)` (`FORS 16×2^10`, `gf=11`, `6,464 B`, `4.0×` KG / `4.0×` Cache)
-//! - `pors`: `PORS+FP` Octopus (`top4=2`) covering:
-//!   - `bt_pors_8xkg`: `HT(7, 8, 13)`, `PORS(18, 2^14)`, `gf=10`, `m_max=164`, `6,544 B` (`8.0×` KG / `8.0×` Cache)
-//!   - `bt_pors_4xkg_eq`: `HT(7, 8, 14)`, `PORS(16, 2^14)`, `gf=10`, `m_max=148`, `6,272 B` (`4.0×` KG / `+0.5%` Sig / tied Verify)
-//!   - `bt_pors_2xsign`: `HT(6, 6, 16)`, `PORS(26, 2^13)`, `gf=11`, `m_max=196`, `7,184 B` (`2.13×` Sign)
-//!   - `bt_d4_4xkg_2xsign`: `HT(6, 6, 6, 14)`, `PORS(16, 2^13)`, `gf=9`, `m_max=133`, `7,124 B` (`4.0×` KG + `1.72×` Sign)
+//! 100% safe Rust (`#![forbid(unsafe_code)]`), 100% standard unmodified BLAKE3 keyed XOF (`t < 2^58`)
+//! on published `blake3-servil-core 0.17.0`.
 
 #![forbid(unsafe_code)]
 
@@ -26,8 +20,7 @@ pub const SIGNET_ID_LEN: usize = 32;
 
 pub const WOTS_STEPS: u8 = 3;
 pub const WOTS_LEN: usize = 64;
-pub const WOTS_PAIRS: usize = 32;
-pub const WOTS_LAYER_LEN: usize = WOTS_LEN * N;
+pub const WOTS_LAYER_LEN: usize = WOTS_LEN * N; // 1,024 B = 16 x 64 B XOF blocks
 pub const WOTS_SIGMA: u16 = 68;
 pub const CTR_W_LIMIT: u32 = 1u32 << 20;
 
@@ -75,8 +68,7 @@ impl HashEngine {
 
     #[inline]
     pub fn compress_at_n(&self, input: &[u8], counter: u64) -> [u8; N] {
-        let h = self.compress_at(input, counter);
-        first_n(&h)
+        first_n(&self.compress_at(input, counter))
     }
 
     #[inline]
@@ -102,11 +94,6 @@ impl HashEngine {
     #[inline]
     pub fn compress_many_64(&self, inputs: &[[u8; 64]], counters: &[u64], out: &mut [[u8; N]]) {
         self.hasher.compress_many_at_trunc16(inputs, counters, out);
-    }
-
-    #[inline]
-    pub fn compress_counter_range(&self, input: &[u8], start_counter: u64, out: &mut [[u8; 32]]) {
-        self.hasher.compress_counter_range(input, start_counter, out);
     }
 
     #[inline]
@@ -142,7 +129,11 @@ pub fn derive_key(context: &str, material: &[u8]) -> [u8; 32] {
 
 #[inline]
 pub fn hash_message_slice(key: &[u8; 32], message: &[u8]) -> [u8; 32] {
-    *convenience::hash_with(Mode::Keyed(key), message).as_bytes()
+    if message.len() <= 64 {
+        *TreeHasher::new(Mode::Keyed(key)).on_this_core().compress_at(message, 0).as_bytes()
+    } else {
+        *convenience::hash_with(Mode::Keyed(key), message).as_bytes()
+    }
 }
 
 /// Standard unmodified BLAKE3 keyed XOF at byte seek `64 * counter` returning full 64-byte block.
@@ -155,6 +146,17 @@ pub fn xof64_at(key: &[u8; 32], input: &[u8], counter: u64) -> [u8; 64] {
     let mut out = [0u8; 64];
     reader.fill(&mut out);
     out
+}
+
+/// Standard unmodified BLAKE3 64-byte XOF PRF (`4 × 16 B` secrets per single compression!)
+/// using `blake3-servil-core 0.17.0`'s Z3-proved vectorized `xof_many` (`AVX-512` / `SME2` / `NEON`).
+/// `out` holds `4 * blocks` 16-byte secrets (`out.len()` MUST be a multiple of 4).
+#[inline]
+pub fn xof64_prf_fill(sk_seed: &[u8; 32], start_counter: u64, out: &mut [[u8; N]]) {
+    debug_assert_eq!(out.len() % 4, 0);
+    let mut reader = convenience::Hasher::new(Mode::Keyed(sk_seed), Some(0)).finalize_xof();
+    reader.set_position(start_counter << 6);
+    reader.fill(out.as_flattened_mut());
 }
 
 #[inline]
@@ -213,9 +215,10 @@ pub const fn t_h_subset(pid: u8, ctr_f: u32) -> u64 {
     (DOM_H_SUBSET << 54) | ((pid as u64) << 46) | (ctr_f as u64)
 }
 
+/// 64-byte XOF `WOTS_PRF` counter (`16` blocks per leaf -> `quad in 0..16`, `gi` up to 32 bits in `[35:4]`, `layer` in `[37:36]`, `pid` in `[53:46]`).
 #[inline]
-pub const fn t_wots_prf(pid: u8, layer: u8, gi: u32, pair: u8) -> u64 {
-    (DOM_WOTS_PRF << 54) | ((pid as u64) << 46) | ((layer as u64) << 36) | ((gi as u64) << 5) | (pair as u64)
+pub const fn t_wots_prf_q(pid: u8, layer: u8, gi: u32, quad: u8) -> u64 {
+    (DOM_WOTS_PRF << 54) | ((pid as u64) << 46) | ((layer as u64) << 36) | ((gi as u64) << 4) | (quad as u64)
 }
 
 #[inline]
@@ -284,17 +287,17 @@ pub fn find_wots_counter(pub_engine: &HashEngine, layer: u8, gi: u32, val: &[u8;
     unreachable!("WOTS+C counter exhausted")
 }
 
-/// Thread-local 128-leaf WOTS tile scratch (shared by `fors4x` and `pors` for peak AVX-512/SME2 throughput).
+/// Thread-local scratch for 128-leaf WOTS tiles and up to 16,384-leaf FORS/PORS trees (zero per-call alloc!).
 pub struct TileScratch {
-    prf: Vec<[u8; 32]>,     // 128 * 32 = 4,096
-    chains: Vec<[u8; N]>,   // 128 * 64 = 8,192
-    ctrs: Vec<u64>,         // 2,048
-    otk_mid: Vec<[u8; N]>,  // 2,048
-    otk_lvl1: Vec<[u8; N]>, // 512
-    pub f_prf: Vec<[u8; 32]>, // up to 8,192 pairs (256 KiB)
-    pub f_cur: Vec<[u8; N]>,  // up to 16,384 leaves (256 KiB)
-    pub f_next: Vec<[u8; N]>, // up to 8,192 parents (128 KiB)
-    pub f_ctrs: Vec<u64>,     // up to 16,384 counters (128 KiB)
+    prf_n: Vec<[u8; N]>,      // 128 * 64 = 8,192 (128 KiB)
+    chains: Vec<[u8; N]>,     // 128 * 64 = 8,192 (128 KiB)
+    ctrs: Vec<u64>,           // 2,048 (16 KiB)
+    otk_mid: Vec<[u8; N]>,    // 2,048 (32 KiB)
+    otk_lvl1: Vec<[u8; N]>,   // 512 (8 KiB)
+    pub f_raw: Vec<[u8; N]>,  // 16,384 (256 KiB)
+    pub f_cur: Vec<[u8; N]>,  // 16,384 (256 KiB)
+    pub f_next: Vec<[u8; N]>, // 8,192 (128 KiB)
+    pub f_ctrs: Vec<u64>,     // 16,384 (128 KiB)
 }
 
 thread_local! {
@@ -306,12 +309,12 @@ impl TileScratch {
 
     fn new() -> Self {
         Self {
-            prf: vec![[0u8; 32]; Self::MAX_TILE * WOTS_PAIRS],
+            prf_n: vec![[0u8; N]; Self::MAX_TILE * WOTS_LEN],
             chains: vec![[0u8; N]; Self::MAX_TILE * WOTS_LEN],
             ctrs: vec![0u64; Self::MAX_TILE * 16],
             otk_mid: vec![[0u8; N]; Self::MAX_TILE * 16],
             otk_lvl1: vec![[0u8; N]; Self::MAX_TILE * 4],
-            f_prf: vec![[0u8; 32]; 8_192],
+            f_raw: vec![[0u8; N]; 16_384],
             f_cur: vec![[0u8; N]; 16_384],
             f_next: vec![[0u8; N]; 8_192],
             f_ctrs: vec![0u64; 16_384],
@@ -326,30 +329,27 @@ impl TileScratch {
         })
     }
 
-    /// Generate `count <= 128` consecutive WOTS public-key leaves starting at `(layer, gi_start)`,
-    /// optionally capturing the 32 PRF pairs of leaf `capture_rel` (`Some(idx < count)`).
+    /// Generate `count <= 128` consecutive WOTS public-key leaves starting at `(layer, gi_start)`
+    /// using 64-byte XOF PRF (`16` compressions/leaf -> `229` total comps/leaf!).
     pub fn gen_leaves(
         &mut self,
         pid: u8,
-        sk_eng: &HashEngine,
+        sk_seed: &[u8; 32],
         pub_eng: &HashEngine,
         layer: u8,
         gi_start: u32,
         count: usize,
         capture_rel: Option<usize>,
-        captured_prf: Option<&mut [[u8; 32]; WOTS_PAIRS]>,
+        captured_prf: Option<&mut [[u8; N]; WOTS_LEN]>,
         leaves_out: &mut [[u8; N]],
     ) {
         assert!(count <= Self::MAX_TILE && leaves_out.len() == count);
-        let n_pairs = count * WOTS_PAIRS;
         let n_chains = count * WOTS_LEN;
-        sk_eng.compress_counter_range(&[], t_wots_prf(pid, layer, gi_start, 0), &mut self.prf[..n_pairs]);
+        xof64_prf_fill(sk_seed, t_wots_prf_q(pid, layer, gi_start, 0), &mut self.prf_n[..n_chains]);
         if let (Some(rel), Some(dst)) = (capture_rel, captured_prf) {
-            dst.copy_from_slice(&self.prf[rel * WOTS_PAIRS..(rel + 1) * WOTS_PAIRS]);
+            dst.copy_from_slice(&self.prf_n[rel * WOTS_LEN..(rel + 1) * WOTS_LEN]);
         }
-        let (init_n, rem) = self.prf[..n_pairs].as_flattened().as_chunks::<N>();
-        assert!(rem.is_empty());
-        pub_eng.compress_chains_16_strided(init_n, t_wots_chain(layer, gi_start, 0, 0), 4, u32::from(WOTS_STEPS), &mut self.chains[..n_chains]);
+        pub_eng.compress_chains_16_strided(&self.prf_n[..n_chains], t_wots_chain(layer, gi_start, 0, 0), 4, u32::from(WOTS_STEPS), &mut self.chains[..n_chains]);
 
         // 4-ary WOTS_OTK level 0: 64 -> 16 per leaf
         let n0 = count * 16;
@@ -386,17 +386,16 @@ impl TileScratch {
     }
 }
 
-/// Build a dynamic binary Merkle tree of height `H_TREE` (`<= 8`), returning `(root, auth_path, captured_prf)`
-/// for target leaf `target_leaf`!
+/// Build a dynamic binary Merkle tree of height `H_TREE` (`<= 8`), returning `(root, auth_path)` and capturing target PRF.
 pub fn build_dyn_tree_and_auth<const H_TREE: usize>(
     pid: u8,
-    sk_eng: &HashEngine,
+    sk_seed: &[u8; 32],
     pub_eng: &HashEngine,
     pub_on_core: &HashEngine,
     layer: u8,
     tree: u32,
     target_leaf: usize,
-    captured_prf: &mut [[u8; 32]; WOTS_PAIRS],
+    captured_prf: &mut [[u8; N]; WOTS_LEN],
 ) -> ([u8; N], [[u8; N]; H_TREE]) {
     let n_leaves = 1usize << H_TREE;
     assert!(n_leaves <= 256);
@@ -409,7 +408,7 @@ pub fn build_dyn_tree_and_auth<const H_TREE: usize>(
             let take = (n_leaves - off).min(TileScratch::MAX_TILE);
             let cap = if target_leaf >= off && target_leaf < off + take { Some(target_leaf - off) } else { None };
             let cap_dst = if cap.is_some() { Some(&mut *captured_prf) } else { None };
-            scratch.gen_leaves(pid, sk_eng, pub_eng, layer, gi_base + (off as u32), take, cap, cap_dst, &mut cur[off..off + take]);
+            scratch.gen_leaves(pid, sk_seed, pub_eng, layer, gi_base + (off as u32), take, cap, cap_dst, &mut cur[off..off + take]);
             off += take;
         }
     });
@@ -432,23 +431,18 @@ pub fn build_dyn_tree_and_auth<const H_TREE: usize>(
     (cur[0], sibs)
 }
 
-/// Build the cached top binary Merkle tree of height `H_TOP` (`13..=16`) in binary-heap layout
-/// (`slots[1] = root`, `slots[(1 << (H_TOP - h)) + u]` = node `(h, u)` for `h = 1..=H_TOP`, total `1 << H_TOP` slots).
-/// Also saves level `h = 0` leaves? No — we only need `h = 1..=H_TOP` plus `h = 0` sibling?
-/// WAIT: storing `h = 1..=H_TOP` (total `2^H_TOP - 1` internal nodes = `1 << H_TOP` slots) means at Sign we only recompute
-/// the 1 sibling WOTS leaf (`target ^ 1`, 245 comps) and read `H_TOP - 1` internal siblings straight from the cache —
-/// IDENTICAL to `blincs-0x60`'s `TopCache`!
 #[derive(Clone)]
 pub struct TopCache {
     h_top: usize,
-    nodes: Vec<[u8; N]>, // length `1 << h_top`: index 1 = root, index `(1 << (h_top - h)) + u` = (h, u)
+    nodes: Vec<[u8; N]>,
 }
 
 impl TopCache {
-    pub fn build(pid: u8, sk_eng: &HashEngine, pub_eng: &HashEngine, pub_on_core: &HashEngine, top_layer: u8, h_top: usize) -> Self {
+    pub fn build(pid: u8, sk_seed: &[u8; 32], pub_eng: &HashEngine, pub_on_core: &HashEngine, top_layer: u8, h_top: usize) -> Self {
+        assert!(h_top >= 8);
         let n_leaves = 1usize << h_top;
         let mut nodes = vec![[0u8; N]; n_leaves];
-        let tile = TileScratch::MAX_TILE; // 128 leaves -> 64 parents at h=1 -> 1 node at h=7
+        let tile = TileScratch::MAX_TILE;
         let mut tile_leaves = [[0u8; N]; TileScratch::MAX_TILE];
         let mut buf_a = [[0u8; N]; TileScratch::MAX_TILE / 2];
         let mut buf_b = [[0u8; N]; TileScratch::MAX_TILE / 4];
@@ -457,9 +451,8 @@ impl TopCache {
         for t in 0..n_tiles {
             let gi_start = (t * tile) as u32;
             TileScratch::with(|scratch| {
-                scratch.gen_leaves(pid, sk_eng, pub_eng, top_layer, gi_start, tile, None, None, &mut tile_leaves);
+                scratch.gen_leaves(pid, sk_seed, pub_eng, top_layer, gi_start, tile, None, None, &mut tile_leaves);
             });
-            // Fold tile leaves (128 -> 64 -> 32 -> 16 -> 8 -> 4 -> 2 -> 1), storing EVERY h=1..=7 into `nodes`!
             let (p0, r0) = tile_leaves.as_flattened().as_chunks::<32>();
             assert!(r0.is_empty());
             pub_eng.compress_many_32_seq(p0, t_ht_node(top_layer, 0, 1, (t * 64) as u16), &mut buf_a);
@@ -481,7 +474,6 @@ impl TopCache {
             }
         }
 
-        // Fold upper levels h = 8..=h_top directly in `nodes`!
         let mut tmp_in = vec![[0u8; 32]; n_tiles / 2];
         let mut tmp_out = vec![[0u8; N]; n_tiles / 2];
         for h in 8..=h_top {
@@ -510,12 +502,10 @@ impl TopCache {
         self.nodes[(1usize << (self.h_top - h)) + u]
     }
 
-    /// Extract top-layer auth path (`H_TOP` siblings) and checkpoint `top_mid` at `top_low_h`.
-    /// Computes the single `h = 0` sibling leaf `(leaf_idx ^ 1)` on the fly (same as `0x60`!).
     pub fn auth_and_mid(
         &self,
         pid: u8,
-        sk_on_core: &HashEngine,
+        sk_seed: &[u8; 32],
         pub_on_core: &HashEngine,
         top_layer: u8,
         leaf_idx: usize,
@@ -523,25 +513,19 @@ impl TopCache {
         sibs_out: &mut [[u8; N]],
     ) -> [u8; N] {
         assert_eq!(sibs_out.len(), self.h_top);
-        // h = 0 sibling: 1 single WOTS PK (245 comps)
-        let sib0_gi = (leaf_idx ^ 1) as u32;
-        sibs_out[0] = wots_pk_single(pid, sk_on_core, pub_on_core, top_layer, sib0_gi);
+        sibs_out[0] = wots_pk_single(pid, sk_seed, pub_on_core, top_layer, (leaf_idx ^ 1) as u32);
         for h in 1..self.h_top {
-            let u = (leaf_idx >> h) ^ 1;
-            sibs_out[h] = self.node(h, u);
+            sibs_out[h] = self.node(h, (leaf_idx >> h) ^ 1);
         }
         self.node(top_low_h, leaf_idx >> top_low_h)
     }
 }
 
-/// Compute a single WOTS public key (used once per Sign for top-layer `h = 0` sibling).
-pub fn wots_pk_single(pid: u8, sk_eng: &HashEngine, pub_eng: &HashEngine, layer: u8, gi: u32) -> [u8; N] {
-    let mut prf = [[0u8; 32]; WOTS_PAIRS];
-    sk_eng.compress_counter_range(&[], t_wots_prf(pid, layer, gi, 0), &mut prf);
-    let (init64, rem) = prf.as_flattened().as_chunks::<N>();
-    assert!(rem.is_empty());
+pub fn wots_pk_single(pid: u8, sk_seed: &[u8; 32], pub_eng: &HashEngine, layer: u8, gi: u32) -> [u8; N] {
+    let mut init64 = [[0u8; N]; WOTS_LEN];
+    xof64_prf_fill(sk_seed, t_wots_prf_q(pid, layer, gi, 0), &mut init64);
     let mut pk64 = [[0u8; N]; WOTS_LEN];
-    pub_eng.compress_chains_16_strided(init64, t_wots_chain(layer, gi, 0, 0), 4, u32::from(WOTS_STEPS), &mut pk64);
+    pub_eng.compress_chains_16_strided(&init64, t_wots_chain(layer, gi, 0, 0), 4, u32::from(WOTS_STEPS), &mut pk64);
 
     let mut ctr0 = [0u64; 16];
     for q in 0..16 {
@@ -566,20 +550,19 @@ pub fn wots_pk_single(pid: u8, sk_eng: &HashEngine, pub_eng: &HashEngine, layer:
     pub_eng.compress_at_n(&b2[0], t_wots_otk(layer, gi, 2, 0))
 }
 
-/// Sign `D` WOTS layers in one bulk pass (bucketed by step count `1, 2, 3`).
 pub fn wots_sign_all<const D: usize>(
     pid: u8,
-    sk_on_core: &HashEngine,
+    sk_seed: &[u8; 32],
     bulk: &HashEngine,
     on_core: &HashEngine,
     gis: [u32; D],
     vals: [[u8; N]; D],
-    dyn_prfs: &[[[u8; 32]; WOTS_PAIRS]], // length D - 1
+    dyn_prfs: &[[[u8; N]; WOTS_LEN]],
     wots_out: &mut [[[u8; N]; WOTS_LEN]; D],
 ) -> [u32; D] {
     assert_eq!(dyn_prfs.len(), D - 1);
-    let mut prf_top = [[0u8; 32]; WOTS_PAIRS];
-    sk_on_core.compress_counter_range(&[], t_wots_prf(pid, (D - 1) as u8, gis[D - 1], 0), &mut prf_top);
+    let mut prf_top = [[0u8; N]; WOTS_LEN];
+    xof64_prf_fill(sk_seed, t_wots_prf_q(pid, (D - 1) as u8, gis[D - 1], 0), &mut prf_top);
 
     let mut ctr_w = [0u32; D];
     let mut digits = [[0u8; WOTS_LEN]; D];
@@ -591,29 +574,24 @@ pub fn wots_sign_all<const D: usize>(
 
     let mut in_b = [[[0u8; N]; 256]; 3];
     let mut ctr_b = [[0u64; 256]; 3];
-    let mut pos_b = [[(0usize, 0usize); 256]; 3];
+    let mut pos_b = [[(0u8, 0u8); 256]; 3];
     let mut len_b = [0usize; 3];
 
     for l in 0..D {
-        let prf_layer: &[[u8; 32]; WOTS_PAIRS] = if l < D - 1 { &dyn_prfs[l] } else { &prf_top };
+        let prf_layer: &[[u8; N]; WOTS_LEN] = if l < D - 1 { &dyn_prfs[l] } else { &prf_top };
         let l_u8 = l as u8;
         let gi = gis[l];
-        for (p, pair) in prf_layer.iter().enumerate() {
-            for half in 0..2 {
-                let c = 2 * p + half;
-                let mut init = [0u8; N];
-                init.copy_from_slice(&pair[half * N..(half + 1) * N]);
-                let steps = usize::from(WOTS_STEPS - digits[l][c]);
-                if steps == 0 {
-                    wots_out[l][c] = init;
-                } else {
-                    let b = steps - 1;
-                    let idx = len_b[b];
-                    in_b[b][idx] = init;
-                    ctr_b[b][idx] = t_wots_chain(l_u8, gi, c as u8, 0);
-                    pos_b[b][idx] = (l, c);
-                    len_b[b] = idx + 1;
-                }
+        for c in 0..WOTS_LEN {
+            let steps = usize::from(WOTS_STEPS - digits[l][c]);
+            if steps == 0 {
+                wots_out[l][c] = prf_layer[c];
+            } else {
+                let b = steps - 1;
+                let idx = len_b[b];
+                in_b[b][idx] = prf_layer[c];
+                ctr_b[b][idx] = t_wots_chain(l_u8, gi, c as u8, 0);
+                pos_b[b][idx] = (l as u8, c as u8);
+                len_b[b] = idx + 1;
             }
         }
     }
@@ -626,103 +604,118 @@ pub fn wots_sign_all<const D: usize>(
             eng.compress_chains_16(&in_b[b][..n], &ctr_b[b][..n], (b + 1) as u32, &mut out_b[..n]);
             for i in 0..n {
                 let (l, c) = pos_b[b][i];
-                wots_out[l][c] = out_b[i];
+                wots_out[usize::from(l)][usize::from(c)] = out_b[i];
             }
         }
     }
     ctr_w
 }
 
-/// Verify `D` WOTS layers (flat 3-wave chain finish + 4-ary `WOTS_OTK`), returning `D` reconstructed HT leaves.
+/// Zero-copy prefix-sorted 3-wave WOTS+C Verify (`c3`, `c32`, `n_nz` via `compress_many_16` +
+/// zero-copy `buf64 -> mid -> ht_leaves`), matching `blincs-0x60`'s exact peak NEON/AVX-512 speed!
+#[inline(never)]
 pub fn verify_wots_all<const D: usize>(
     pub_eng: &HashEngine,
     gis: &[u32; D],
     digits: &[[u8; WOTS_LEN]; D],
     wots_wire: &[u8],
 ) -> [[u8; N]; D] {
-    assert_eq!(wots_wire.len(), D * WOTS_LAYER_LEN);
-    let mut endpoints = [[[0u8; N]; WOTS_LEN]; D];
+    assert!(D <= 4 && wots_wire.len() == D * WOTS_LAYER_LEN);
+    let (wots_chunks, rem) = wots_wire.as_chunks::<N>();
+    assert!(rem.is_empty());
 
-    // Stack-allocated buckets (zero heap allocation in Verify!)
-    let mut in_b = [[[0u8; N]; 256]; 3];
-    let mut ctr_b = [[0u64; 256]; 3];
-    let mut pos_b = [[(0u8, 0u8); 256]; 3];
-    let mut len_b = [0usize; 3];
-
+    let mut cnt = [0usize; 4];
     for l in 0..D {
-        let gi = gis[l];
-        let base_off = l * WOTS_LAYER_LEN;
-        for c in 0..WOTS_LEN {
-            let mut elem = [0u8; N];
-            let off = base_off + c * N;
-            elem.copy_from_slice(&wots_wire[off..off + N]);
-            let d = digits[l][c];
-            if d == 0 {
-                endpoints[l][c] = elem;
-            } else {
-                let start_step = WOTS_STEPS - d;
-                let b = usize::from(d - 1);
-                let idx = len_b[b];
-                in_b[b][idx] = elem;
-                ctr_b[b][idx] = t_wots_chain(l as u8, gi, c as u8, start_step);
-                pos_b[b][idx] = (l as u8, c as u8);
-                len_b[b] = idx + 1;
+        for &d in &digits[l] {
+            cnt[usize::from(d)] += 1;
+        }
+    }
+    let c3 = cnt[3];
+    let c32 = c3 + cnt[2];
+    let n_nz = c32 + cnt[1];
+
+    let mut buf64 = [[0u8; 64]; 64]; // D * 16 <= 64
+    let mut w_in = [[0u8; N]; 256];
+    let mut w_ctr = [0u64; 256];
+    let mut w_dst = [0u16; 256];
+    let mut cur_pos = [0usize, c32, c3, 0];
+
+    {
+        let flat = buf64.as_flattened_mut();
+        for l in 0..D {
+            let l_u8 = l as u8;
+            let gi = gis[l];
+            let base = l * WOTS_LEN;
+            for (c, &d) in digits[l].iter().enumerate() {
+                let g_idx = base + c;
+                if d == 0 {
+                    flat[g_idx * N..(g_idx + 1) * N].copy_from_slice(&wots_chunks[g_idx]);
+                } else {
+                    let slot = cur_pos[usize::from(d)];
+                    cur_pos[usize::from(d)] = slot + 1;
+                    w_in[slot] = wots_chunks[g_idx];
+                    w_ctr[slot] = t_wots_chain(l_u8, gi, c as u8, WOTS_STEPS - d);
+                    w_dst[slot] = g_idx as u16;
+                }
             }
         }
     }
 
-    let mut out_tmp = [[0u8; N]; 256];
-    for b in 0..3 {
-        let n = len_b[b];
-        if n > 0 {
-            pub_eng.compress_chains_16(&in_b[b][..n], &ctr_b[b][..n], (b + 1) as u32, &mut out_tmp[..n]);
-            for i in 0..n {
-                let (l, c) = pos_b[b][i];
-                endpoints[usize::from(l)][usize::from(c)] = out_tmp[i];
-            }
+    let mut w_out = [[0u8; N]; 256];
+    if c3 > 0 {
+        pub_eng.compress_many_16(&w_in[..c3], &w_ctr[..c3], &mut w_out[..c3]);
+        w_in[..c3].copy_from_slice(&w_out[..c3]);
+        for ctr in &mut w_ctr[..c3] {
+            *ctr += 1;
+        }
+    }
+    if c32 > 0 {
+        pub_eng.compress_many_16(&w_in[..c32], &w_ctr[..c32], &mut w_out[..c32]);
+        w_in[..c32].copy_from_slice(&w_out[..c32]);
+        for ctr in &mut w_ctr[..c32] {
+            *ctr += 1;
+        }
+    }
+    if n_nz > 0 {
+        pub_eng.compress_many_16(&w_in[..n_nz], &w_ctr[..n_nz], &mut w_out[..n_nz]);
+        let flat = buf64.as_flattened_mut();
+        for i in 0..n_nz {
+            let g_idx = usize::from(w_dst[i]);
+            flat[g_idx * N..(g_idx + 1) * N].copy_from_slice(&w_out[i]);
         }
     }
 
-    // 4-ary WOTS_OTK across all D layers at once: D*16 -> D*4 -> D
-    let mut otk0_in = [[0u8; 64]; 64]; // D <= 4 -> D*16 <= 64
-    let mut otk0_ctr = [0u64; 64];
-    let mut otk0_out = [[0u8; N]; 64];
+    // Zero-copy 4-ary WOTS_OTK: D*16 -> D*4 -> D
+    let n0 = D * 16;
     for l in 0..D {
+        let l_u8 = l as u8;
         let gi = gis[l];
         for q in 0..16 {
-            let slot = l * 16 + q;
-            for k in 0..4 {
-                otk0_in[slot][k * N..(k + 1) * N].copy_from_slice(&endpoints[l][4 * q + k]);
-            }
-            otk0_ctr[slot] = t_wots_otk(l as u8, gi, 0, q as u8);
+            w_ctr[l * 16 + q] = t_wots_otk(l_u8, gi, 0, q as u8);
         }
     }
-    pub_eng.compress_many_64(&otk0_in[..D * 16], &otk0_ctr[..D * 16], &mut otk0_out[..D * 16]);
+    let mut mid0 = [[0u8; N]; 64];
+    pub_eng.compress_many_64(&buf64[..n0], &w_ctr[..n0], &mut mid0[..n0]);
 
-    let mut otk1_in = [[0u8; 64]; 16];
-    let mut otk1_ctr = [0u64; 16];
-    let mut otk1_out = [[0u8; N]; 16];
+    let n1 = D * 4;
     for l in 0..D {
+        let l_u8 = l as u8;
         let gi = gis[l];
         for q in 0..4 {
-            let slot = l * 4 + q;
-            for k in 0..4 {
-                otk1_in[slot][k * N..(k + 1) * N].copy_from_slice(&otk0_out[l * 16 + 4 * q + k]);
-            }
-            otk1_ctr[slot] = t_wots_otk(l as u8, gi, 1, q as u8);
+            w_ctr[l * 4 + q] = t_wots_otk(l_u8, gi, 1, q as u8);
         }
     }
-    pub_eng.compress_many_64(&otk1_in[..D * 4], &otk1_ctr[..D * 4], &mut otk1_out[..D * 4]);
+    let (blk1, r1) = mid0[..n0].as_flattened().as_chunks::<64>();
+    assert!(r1.is_empty());
+    let mut mid1 = [[0u8; N]; 16];
+    pub_eng.compress_many_64(blk1, &w_ctr[..n1], &mut mid1[..n1]);
 
-    let mut otk2_in = [[0u8; 64]; 4];
-    let mut otk2_ctr = [0u64; 4];
-    let mut leaves = [[0u8; N]; D];
     for l in 0..D {
-        for k in 0..4 {
-            otk2_in[l][k * N..(k + 1) * N].copy_from_slice(&otk1_out[l * 4 + k]);
-        }
-        otk2_ctr[l] = t_wots_otk(l as u8, gis[l], 2, 0);
+        w_ctr[l] = t_wots_otk(l as u8, gis[l], 2, 0);
     }
-    pub_eng.compress_many_64(&otk2_in[..D], &otk2_ctr[..D], &mut leaves);
-    leaves
+    let (blk2, r2) = mid1[..n1].as_flattened().as_chunks::<64>();
+    assert!(r2.is_empty());
+    let mut ht_leaves = [[0u8; N]; D];
+    pub_eng.compress_many_64(blk2, &w_ctr[..D], &mut ht_leaves);
+    ht_leaves
 }

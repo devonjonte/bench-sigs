@@ -1,12 +1,14 @@
 //! ZERO-SPEC-CHANGE single-core SIMD-interleaved batch verifier for `BLINCS-128` (`PID = 0x60`).
 //!
-//! Verifies `N` wire signatures (`6,240 B` each, bit-exact with upstream `blincs::Signet::imprint`)
-//! under a 32-byte `SignetId` in chunks of `32` signatures on `Dispatch::Bulk` (`x32` AVX-512,
-//! `x16` Apple SME2, `x8` AVX2, `x4` NEON), filling 100% of SIMD lanes across every phase!
+//! Round 2 zero-copy L1/L2-hot edition:
+//! - ZERO stack zero-initialization (`endpoints`, `cur_fors` live inside reusable `BatchScratch`)
+//! - ZERO `otk0_in`/`otk1_in`/`otk2_in`/`hc0_in`/`hc1_in` copies (`as_flattened().as_chunks::<64>()`)
+//! - Compact single-buffer flat bucketed WOTS chains (`3×` smaller working set!)
+//! - Smart `Dispatch::Bulk` (`>= 64` lanes) vs `Dispatch::OnCore` (`< 64` lanes) avoiding SME2 mode switch on small waves!
 
 use super::{
     DOM_FORS_LEAF, DOM_FORS_NODE, DOM_H_COMMIT, DOM_H_SUBSET, DOM_H_WOTS, DOM_HT_NODE, DOM_K_1, DOM_K_V, DOM_WOTS_CHAIN, DOM_WOTS_OTK, Dispatch, HashEngine, N,
-    SALT_LEN, SIGNET_ID_LEN, WOTS_LAYER_LEN, WOTS_LEN, WOTS_SIGMA, WOTS_STEPS, ct_eq_nodes, decode_wots_digits, ensure_init, expand_pub_key, hash_message_slice,
+    SALT_LEN, SIGNET_ID_LEN, WOTS_LEN, WOTS_SIGMA, WOTS_STEPS, ct_eq_nodes, decode_wots_digits, ensure_init, expand_pub_key, hash_message_slice,
 };
 use blincs::IMPRINT_LEN;
 
@@ -37,7 +39,8 @@ const WIRE_WOTS_OFF: usize = 368;
 const WIRE_MERKLE_OFF: usize = 3440;
 const WAVE_LANES: [usize; FORS_A] = [20, 20, 20, 20, 20, 20, 20, 19, 16];
 
-// Exact 0x60 counter tweaks (bit-exact with servil-software-factory/blincs@bfad6aa3).
+const MAX_CHUNK: usize = 64;
+
 #[inline]
 const fn t_k_v_60() -> u64 {
     (DOM_K_V << 54) | PID_SH
@@ -95,10 +98,9 @@ impl Coords60 {
         let leaf1 = (tree0 & ((1 << H_L1) - 1)) as u16;
         let tree1 = tree0 >> H_L1;
         let leaf2 = (tree1 & ((1 << H_L2) - 1)) as u16;
-        let tree2 = 0u32;
         Self {
             j,
-            tree: [tree0, tree1, tree2],
+            tree: [tree0, tree1, 0],
             leaf: [leaf0, leaf1, leaf2],
             gi: [j, tree0, tree1],
         }
@@ -122,36 +124,31 @@ fn parse_subset_60(x0: &[u8; 32]) -> Option<(u32, [u16; FORS_K])> {
     Some((j, fors_idx))
 }
 
-/// Reusable scratch buffers for zero-allocation batch verification of up to `CHUNK = 32` `0x60` sigs.
+/// Compact zero-copy scratch buffers for batch verification (`chunk <= 64`, ZERO copies into OTK/H_COMMIT!).
 pub struct BatchScratch {
-    p1_in: Vec<[u8; N]>,       // 32 * 19 = 608
-    p1_ctr: Vec<u64>,          // 608
-    p1_out: Vec<[u8; N]>,      // 608
-    w_in: [Vec<[u8; N]>; 3],   // up to 32 * 192 = 6,144 each
-    w_ctr: [Vec<u64>; 3],
-    w_pos: [Vec<(u8, u8, u8)>; 3],
-    w_out: Vec<[u8; N]>,       // 6,144
-    otk0_in: Vec<[u8; 64]>,    // 32 * 48 = 1,536
-    otk0_ctr: Vec<u64>,
-    otk0_out: Vec<[u8; N]>,
-    otk1_in: Vec<[u8; 64]>,    // 32 * 12 = 384
-    otk1_ctr: Vec<u64>,
-    otk1_out: Vec<[u8; N]>,
-    otk2_in: Vec<[u8; 64]>,    // 32 * 3 = 96
-    otk2_ctr: Vec<u64>,
-    otk2_out: Vec<[u8; N]>,
-    m_in: Vec<[u8; 32]>,       // 32 * 20 = 640
+    p1_in: Vec<[u8; N]>,      // 64 * 19
+    p1_ctr: Vec<u64>,
+    p1_out: Vec<[u8; N]>,
+    // Flat single-array partitioned WOTS chains (`[d=1 | d=2 | d=3]` — 3x smaller than 3 separate arrays!)
+    w_in: Vec<[u8; N]>,       // 64 * 192
+    w_ctr: Vec<u64>,
+    w_dst: Vec<u32>,          // direct linear index into `endpoints` (`ai * 192 + l * 64 + c`)
+    w_out: Vec<[u8; N]>,
+    // Zero-copy WOTS endpoints: `active * 192` contiguous `[u8; N]` -> directly viewed as `&[[u8; 64]]` for OTK0!
+    endpoints: Vec<[u8; N]>,  // 64 * 192
+    otk_ctr: Vec<u64>,        // 64 * 48
+    otk0_out: Vec<[u8; N]>,   // 64 * 48 -> directly viewed as `&[[u8; 64]]` for OTK1!
+    otk1_out: Vec<[u8; N]>,   // 64 * 12 -> directly viewed as `&[[u8; 64]]` for OTK2!
+    otk2_out: Vec<[u8; N]>,   // 64 * 3
+    // Contiguous FORS roots: `active * 16` -> directly viewed as `&[[u8; 64]]` for H_COMMIT lvl0!
+    cur_fors: Vec<[u8; N]>,   // 64 * 16
+    m_in: Vec<[u8; 32]>,      // 64 * 20
     m_ctr: Vec<u64>,
     m_out: Vec<[u8; N]>,
-    hc0_in: Vec<[u8; 64]>,     // 32 * 4 = 128
-    hc0_ctr: Vec<u64>,
-    hc0_out: Vec<[u8; N]>,
-    hc1_in: Vec<[u8; 64]>,     // 32
-    hc1_ctr: Vec<u64>,
-    hc1_out: Vec<[u8; N]>,
+    hc_ctr: Vec<u64>,         // 64 * 4
+    hc0_out: Vec<[u8; N]>,    // 64 * 4 -> directly viewed as `&[[u8; 64]]` for H_COMMIT lvl1!
+    hc1_out: Vec<[u8; N]>,    // 64
 }
-
-const MAX_CHUNK: usize = 32;
 
 impl BatchScratch {
     pub fn new() -> Self {
@@ -159,35 +156,26 @@ impl BatchScratch {
             p1_in: vec![[0u8; N]; MAX_CHUNK * 19],
             p1_ctr: vec![0u64; MAX_CHUNK * 19],
             p1_out: vec![[0u8; N]; MAX_CHUNK * 19],
-            w_in: [vec![[0u8; N]; MAX_CHUNK * 192], vec![[0u8; N]; MAX_CHUNK * 192], vec![[0u8; N]; MAX_CHUNK * 192]],
-            w_ctr: [vec![0u64; MAX_CHUNK * 192], vec![0u64; MAX_CHUNK * 192], vec![0u64; MAX_CHUNK * 192]],
-            w_pos: [vec![(0, 0, 0); MAX_CHUNK * 192], vec![(0, 0, 0); MAX_CHUNK * 192], vec![(0, 0, 0); MAX_CHUNK * 192]],
+            w_in: vec![[0u8; N]; MAX_CHUNK * 192],
+            w_ctr: vec![0u64; MAX_CHUNK * 192],
+            w_dst: vec![0u32; MAX_CHUNK * 192],
             w_out: vec![[0u8; N]; MAX_CHUNK * 192],
-            otk0_in: vec![[0u8; 64]; MAX_CHUNK * 48],
-            otk0_ctr: vec![0u64; MAX_CHUNK * 48],
+            endpoints: vec![[0u8; N]; MAX_CHUNK * 192],
+            otk_ctr: vec![0u64; MAX_CHUNK * 48],
             otk0_out: vec![[0u8; N]; MAX_CHUNK * 48],
-            otk1_in: vec![[0u8; 64]; MAX_CHUNK * 12],
-            otk1_ctr: vec![0u64; MAX_CHUNK * 12],
             otk1_out: vec![[0u8; N]; MAX_CHUNK * 12],
-            otk2_in: vec![[0u8; 64]; MAX_CHUNK * 3],
-            otk2_ctr: vec![0u64; MAX_CHUNK * 3],
             otk2_out: vec![[0u8; N]; MAX_CHUNK * 3],
+            cur_fors: vec![[0u8; N]; MAX_CHUNK * FORS_K],
             m_in: vec![[0u8; 32]; MAX_CHUNK * 20],
             m_ctr: vec![0u64; MAX_CHUNK * 20],
             m_out: vec![[0u8; N]; MAX_CHUNK * 20],
-            hc0_in: vec![[0u8; 64]; MAX_CHUNK * 4],
-            hc0_ctr: vec![0u64; MAX_CHUNK * 4],
+            hc_ctr: vec![0u64; MAX_CHUNK * 4],
             hc0_out: vec![[0u8; N]; MAX_CHUNK * 4],
-            hc1_in: vec![[0u8; 64]; MAX_CHUNK],
-            hc1_ctr: vec![0u64; MAX_CHUNK],
             hc1_out: vec![[0u8; N]; MAX_CHUNK],
         }
     }
 }
 
-/// Verify a batch of `0x60` signatures under the same raw 32-byte `pk_bytes` (`pk_seed || root`).
-/// Writes per-signature validity into `results` (`results.len() == sigs.len() == messages.len()`).
-/// Starts from raw `pk_bytes` (deriving `K_V` inside the call, matching single-verify's contract!).
 pub fn verify_batch_same_key(
     pk_bytes: &[u8; SIGNET_ID_LEN],
     messages: &[&[u8]],
@@ -210,6 +198,7 @@ pub fn verify_batch_same_key(
     let pub_key = expand_pub_key(&pk_seed, PID_0X60);
     let pub_on_core = HashEngine::new(pub_key, Dispatch::OnCore);
     let k_v = pub_on_core.compress_at(&root, t_k_v_60());
+    let kv_on_core = HashEngine::new(k_v, Dispatch::OnCore);
     let kv_bulk = HashEngine::new(k_v, Dispatch::Bulk);
     let pub_bulk = HashEngine::new(pub_key, Dispatch::Bulk);
 
@@ -218,7 +207,9 @@ pub fn verify_batch_same_key(
         let b = (total - offset).min(MAX_CHUNK);
         verify_chunk_same_key(
             &root,
+            &kv_on_core,
             &kv_bulk,
+            &pub_on_core,
             &pub_bulk,
             &messages[offset..offset + b],
             &sigs[offset..offset + b],
@@ -229,9 +220,12 @@ pub fn verify_batch_same_key(
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn verify_chunk_same_key(
     root: &[u8; N],
+    kv_on_core: &HashEngine,
     kv_bulk: &HashEngine,
+    pub_on_core: &HashEngine,
     pub_bulk: &HashEngine,
     messages: &[&[u8]],
     sigs: &[&[u8; IMPRINT_LEN]],
@@ -240,18 +234,18 @@ fn verify_chunk_same_key(
 ) {
     let b = sigs.len();
     assert!(b <= MAX_CHUNK);
+    let kv_eng = if b >= 64 { kv_bulk } else { kv_on_core };
 
-    // Phase 0a: Derive K_1 for all B salts in ONE bulk SIMD call!
+    // Phase 0a: Derive K_1 for all B salts in ONE SIMD call!
     let mut salts = [[0u8; SALT_LEN]; MAX_CHUNK];
-    let mut k1_ctrs = [t_k_1_60(); MAX_CHUNK];
+    let k1_ctrs = [t_k_1_60(); MAX_CHUNK];
     let mut k1s = [[0u8; 32]; MAX_CHUNK];
     for i in 0..b {
         salts[i].copy_from_slice(&sigs[i][WIRE_SALT_OFF..WIRE_SALT_OFF + SALT_LEN]);
-        k1_ctrs[i] = t_k_1_60();
     }
-    kv_bulk.compress_many_32_full(&salts[..b], &k1_ctrs[..b], &mut k1s[..b]);
+    kv_eng.compress_many_32_full(&salts[..b], &k1_ctrs[..b], &mut k1s[..b]);
 
-    // Phase 0b: Message digest mu_i = BLAKE3_keyed(K_1_i, msg_i) for each sig i.
+    // Phase 0b: Message digest mu_i = BLAKE3_keyed(K_1_i, msg_i)
     let mut mus = [[0u8; 32]; MAX_CHUNK];
     let mut sub_ctrs = [0u64; MAX_CHUNK];
     for i in 0..b {
@@ -260,11 +254,10 @@ fn verify_chunk_same_key(
         sub_ctrs[i] = t_h_subset_60(ctr_f);
     }
 
-    // Phase 0c: H_SUBSET for all B sigs in ONE bulk SIMD call!
+    // Phase 0c: H_SUBSET for all B sigs in ONE SIMD call!
     let mut x0s = [[0u8; 32]; MAX_CHUNK];
-    kv_bulk.compress_many_32_full(&mus[..b], &sub_ctrs[..b], &mut x0s[..b]);
+    kv_eng.compress_many_32_full(&mus[..b], &sub_ctrs[..b], &mut x0s[..b]);
 
-    let mut alive = [true; MAX_CHUNK];
     let mut coords = [Coords60::from_j(0); MAX_CHUNK];
     let mut fors_idx = [[0u16; FORS_K]; MAX_CHUNK];
     let mut ckpts = [[[0u8; N]; CKPT_COUNT]; MAX_CHUNK];
@@ -274,7 +267,6 @@ fn verify_chunk_same_key(
     let mut active_map = [0usize; MAX_CHUNK];
     for i in 0..b {
         let Some((j, fidx)) = parse_subset_60(&x0s[i]) else {
-            alive[i] = false;
             results[i] = false;
             continue;
         };
@@ -288,7 +280,6 @@ fn verify_chunk_same_key(
             ctr_w[i][l] = cw;
         }
         if !cw_ok {
-            alive[i] = false;
             results[i] = false;
             continue;
         }
@@ -305,7 +296,7 @@ fn verify_chunk_same_key(
         return;
     }
 
-    // Phase 1: 19 * active_count lanes (16 FORS leaves + 3 H_WOTS) in ONE HUGE bulk call!
+    // Phase 1: 19 * active_count lanes (16 FORS leaves + 3 H_WOTS) in ONE bulk call!
     let p1_n = active_count * 19;
     for (ai, &i) in active_map[..active_count].iter().enumerate() {
         let base = ai * 19;
@@ -324,11 +315,11 @@ fn verify_chunk_same_key(
     }
     pub_bulk.compress_many_16(&sc.p1_in[..p1_n], &sc.p1_ctr[..p1_n], &mut sc.p1_out[..p1_n]);
 
-    // Decode WOTS digits & filter any sig whose digit sum != 68
+    // Decode WOTS digits & pack valid `cur_fors` contiguously into `sc.cur_fors`!
     let mut digits = [[[0u8; WOTS_LEN]; HT_LAYERS]; MAX_CHUNK];
-    let mut cur_fors = [[[0u8; N]; FORS_K]; MAX_CHUNK];
     let mut next_active = 0usize;
     let mut next_map = [0usize; MAX_CHUNK];
+    let mut d_cnt = [0usize; 4];
     for (ai, &i) in active_map[..active_count].iter().enumerate() {
         let base = ai * 19;
         let mut ok = true;
@@ -340,11 +331,15 @@ fn verify_chunk_same_key(
             digits[i][l] = d;
         }
         if !ok {
-            alive[i] = false;
             results[i] = false;
             continue;
         }
-        cur_fors[i].copy_from_slice(&sc.p1_out[base..base + FORS_K]);
+        sc.cur_fors[next_active * FORS_K..(next_active + 1) * FORS_K].copy_from_slice(&sc.p1_out[base..base + FORS_K]);
+        for l in 0..HT_LAYERS {
+            for &d in &digits[i][l] {
+                d_cnt[usize::from(d)] += 1;
+            }
+        }
         next_map[next_active] = i;
         next_active += 1;
     }
@@ -353,98 +348,100 @@ fn verify_chunk_same_key(
     }
     let act = &next_map[..next_active];
 
-    // Phase 2: ALL WOTS chains across ALL active sigs bucketed into 3 MASSIVE bulk calls!
-    let mut endpoints = [[[[0u8; N]; WOTS_LEN]; HT_LAYERS]; MAX_CHUNK];
-    let mut w_len = [0usize; 3];
-    for &i in act {
-        let sig = sigs[i];
+    // Phase 2: Flat partitioned WOTS chains (`[d=1 | d=2 | d=3]`) writing straight into `sc.endpoints` (ZERO 96 KiB stack zero-init!)
+    let off1 = 0usize;
+    let off2 = d_cnt[1];
+    let off3 = off2 + d_cnt[2];
+    let mut cur_pos = [0usize, off1, off2, off3];
+
+    for (ai, &i) in act.iter().enumerate() {
+        let (wots_chunks, rem) = sigs[i][WIRE_WOTS_OFF..WIRE_MERKLE_OFF].as_chunks::<N>();
+        debug_assert!(rem.is_empty());
         let co = coords[i];
+        let ep_base = ai * 192;
         for l in 0..HT_LAYERS {
-            let base_off = WIRE_WOTS_OFF + l * WOTS_LAYER_LEN;
-            for c in 0..WOTS_LEN {
-                let mut elem = [0u8; N];
-                let off = base_off + c * N;
-                elem.copy_from_slice(&sig[off..off + N]);
-                let d = digits[i][l][c];
+            let l_u8 = l as u8;
+            let gi = co.gi[l];
+            let l_off = l * WOTS_LEN;
+            for (c, &d) in digits[i][l].iter().enumerate() {
+                let g_idx = l_off + c;
                 if d == 0 {
-                    endpoints[i][l][c] = elem;
+                    sc.endpoints[ep_base + g_idx] = wots_chunks[g_idx];
                 } else {
-                    let b_idx = usize::from(d - 1);
-                    let pos = w_len[b_idx];
-                    sc.w_in[b_idx][pos] = elem;
-                    sc.w_ctr[b_idx][pos] = t_wots_chain_60(l as u8, co.gi[l], c as u8, WOTS_STEPS - d);
-                    sc.w_pos[b_idx][pos] = (i as u8, l as u8, c as u8);
-                    w_len[b_idx] = pos + 1;
+                    let slot = cur_pos[usize::from(d)];
+                    cur_pos[usize::from(d)] = slot + 1;
+                    sc.w_in[slot] = wots_chunks[g_idx];
+                    sc.w_ctr[slot] = t_wots_chain_60(l_u8, gi, c as u8, WOTS_STEPS - d);
+                    sc.w_dst[slot] = (ep_base + g_idx) as u32;
                 }
             }
         }
     }
-    for b_idx in 0..3 {
-        let n = w_len[b_idx];
-        if n > 0 {
-            pub_bulk.compress_chains_16(&sc.w_in[b_idx][..n], &sc.w_ctr[b_idx][..n], (b_idx + 1) as u32, &mut sc.w_out[..n]);
-            for k in 0..n {
-                let (i, l, c) = sc.w_pos[b_idx][k];
-                endpoints[usize::from(i)][usize::from(l)][usize::from(c)] = sc.w_out[k];
+
+    let ranges = [(off1, d_cnt[1], 1u32), (off2, d_cnt[2], 2u32), (off3, d_cnt[3], 3u32)];
+    for &(start, len, steps) in &ranges {
+        if len > 0 {
+            pub_bulk.compress_chains_16(&sc.w_in[start..start + len], &sc.w_ctr[start..start + len], steps, &mut sc.w_out[..len]);
+            for k in 0..len {
+                sc.endpoints[sc.w_dst[start + k] as usize] = sc.w_out[k];
             }
         }
     }
 
-    // Phase 3: 4-ary WOTS_OTK across ALL active sigs (48*B -> 12*B -> 3*B) in 3 bulk calls!
+    // Phase 3: ZERO-COPY 4-ary WOTS_OTK (`48*B -> 12*B -> 3*B`) directly from `sc.endpoints` -> `sc.otk0_out` -> `sc.otk1_out` -> `sc.otk2_out`!
     let n0 = next_active * 48;
     for (ai, &i) in act.iter().enumerate() {
         let co = coords[i];
         for l in 0..HT_LAYERS {
             for q in 0..16 {
-                let slot = ai * 48 + l * 16 + q;
-                for k in 0..4 {
-                    sc.otk0_in[slot][k * N..(k + 1) * N].copy_from_slice(&endpoints[i][l][4 * q + k]);
-                }
-                sc.otk0_ctr[slot] = t_wots_otk_60(l as u8, co.gi[l], 0, q as u8);
+                sc.otk_ctr[ai * 48 + l * 16 + q] = t_wots_otk_60(l as u8, co.gi[l], 0, q as u8);
             }
         }
     }
-    pub_bulk.compress_many_64(&sc.otk0_in[..n0], &sc.otk0_ctr[..n0], &mut sc.otk0_out[..n0]);
+    {
+        let (blk0, r0) = sc.endpoints[..next_active * 192].as_flattened().as_chunks::<64>();
+        debug_assert!(r0.is_empty());
+        pub_bulk.compress_many_64(blk0, &sc.otk_ctr[..n0], &mut sc.otk0_out[..n0]);
+    }
 
     let n1 = next_active * 12;
     for (ai, &i) in act.iter().enumerate() {
         let co = coords[i];
         for l in 0..HT_LAYERS {
             for q in 0..4 {
-                let slot = ai * 12 + l * 4 + q;
-                let src = ai * 48 + l * 16 + 4 * q;
-                for k in 0..4 {
-                    sc.otk1_in[slot][k * N..(k + 1) * N].copy_from_slice(&sc.otk0_out[src + k]);
-                }
-                sc.otk1_ctr[slot] = t_wots_otk_60(l as u8, co.gi[l], 1, q as u8);
+                sc.otk_ctr[ai * 12 + l * 4 + q] = t_wots_otk_60(l as u8, co.gi[l], 1, q as u8);
             }
         }
     }
-    pub_bulk.compress_many_64(&sc.otk1_in[..n1], &sc.otk1_ctr[..n1], &mut sc.otk1_out[..n1]);
+    {
+        let (blk1, r1) = sc.otk0_out[..n0].as_flattened().as_chunks::<64>();
+        debug_assert!(r1.is_empty());
+        pub_bulk.compress_many_64(blk1, &sc.otk_ctr[..n1], &mut sc.otk1_out[..n1]);
+    }
 
     let n2 = next_active * 3;
     for (ai, &i) in act.iter().enumerate() {
         let co = coords[i];
         for l in 0..HT_LAYERS {
-            let slot = ai * 3 + l;
-            let src = ai * 12 + l * 4;
-            for k in 0..4 {
-                sc.otk2_in[slot][k * N..(k + 1) * N].copy_from_slice(&sc.otk1_out[src + k]);
-            }
-            sc.otk2_ctr[slot] = t_wots_otk_60(l as u8, co.gi[l], 2, 0);
+            sc.otk_ctr[ai * 3 + l] = t_wots_otk_60(l as u8, co.gi[l], 2, 0);
         }
     }
-    pub_bulk.compress_many_64(&sc.otk2_in[..n2], &sc.otk2_ctr[..n2], &mut sc.otk2_out[..n2]);
-
-    let mut cur_ht = [[[0u8; N]; 4]; MAX_CHUNK]; // [l0, l1, l2_lo, l2_hi]
-    for (ai, &i) in act.iter().enumerate() {
-        cur_ht[i][0] = sc.otk2_out[ai * 3];
-        cur_ht[i][1] = sc.otk2_out[ai * 3 + 1];
-        cur_ht[i][2] = sc.otk2_out[ai * 3 + 2];
-        cur_ht[i][3] = ckpts[i][3];
+    {
+        let (blk2, r2) = sc.otk1_out[..n1].as_flattened().as_chunks::<64>();
+        debug_assert!(r2.is_empty());
+        let eng2 = if n2 >= 64 { pub_bulk } else { pub_on_core };
+        eng2.compress_many_64(blk2, &sc.otk_ctr[..n2], &mut sc.otk2_out[..n2]);
     }
 
-    // Phase 4: 9 lockstep wave-major Merkle waves across ALL active sigs (up to 640 lanes/wave!!).
+    let mut cur_ht = [[[0u8; N]; 4]; MAX_CHUNK];
+    for (ai, &i) in act.iter().enumerate() {
+        cur_ht[ai][0] = sc.otk2_out[ai * 3];
+        cur_ht[ai][1] = sc.otk2_out[ai * 3 + 1];
+        cur_ht[ai][2] = sc.otk2_out[ai * 3 + 2];
+        cur_ht[ai][3] = ckpts[i][3];
+    }
+
+    // Phase 4: 9 lockstep wave-major Merkle waves across ALL active sigs!
     let mut sib_pos = WIRE_MERKLE_OFF;
     for (w, &w_lanes) in WAVE_LANES.iter().enumerate() {
         let h_u8 = (w + 1) as u8;
@@ -454,20 +451,21 @@ fn verify_chunk_same_key(
         let has_l2_hi = w < TOP_HIGH_H;
         let mut lane = 0usize;
 
-        for &i in act {
+        for (ai, &i) in act.iter().enumerate() {
             let sig = sigs[i];
             let co = coords[i];
+            let f_base = ai * FORS_K;
             let mut p = sib_pos;
             for m in 0..FORS_K {
                 let sib = &sig[p..p + N];
                 p += N;
                 let node_idx = usize::from(fors_idx[i][m]) >> w;
                 if (node_idx & 1) == 0 {
-                    sc.m_in[lane][..N].copy_from_slice(&cur_fors[i][m]);
+                    sc.m_in[lane][..N].copy_from_slice(&sc.cur_fors[f_base + m]);
                     sc.m_in[lane][N..].copy_from_slice(sib);
                 } else {
                     sc.m_in[lane][..N].copy_from_slice(sib);
-                    sc.m_in[lane][N..].copy_from_slice(&cur_fors[i][m]);
+                    sc.m_in[lane][N..].copy_from_slice(&sc.cur_fors[f_base + m]);
                 }
                 let u_global = (m << (FORS_A - 1 - w)) + (node_idx >> 1);
                 sc.m_ctr[lane] = t_fors_node_60(co.j, h_u8, u_global as u16);
@@ -478,11 +476,11 @@ fn verify_chunk_same_key(
                 p += N;
                 let idx = usize::from(co.leaf[0]) >> w;
                 if (idx & 1) == 0 {
-                    sc.m_in[lane][..N].copy_from_slice(&cur_ht[i][0]);
+                    sc.m_in[lane][..N].copy_from_slice(&cur_ht[ai][0]);
                     sc.m_in[lane][N..].copy_from_slice(sib);
                 } else {
                     sc.m_in[lane][..N].copy_from_slice(sib);
-                    sc.m_in[lane][N..].copy_from_slice(&cur_ht[i][0]);
+                    sc.m_in[lane][N..].copy_from_slice(&cur_ht[ai][0]);
                 }
                 sc.m_ctr[lane] = t_ht_node_60(0, co.tree[0], h_u8, (idx >> 1) as u16);
                 lane += 1;
@@ -492,11 +490,11 @@ fn verify_chunk_same_key(
                 p += N;
                 let idx = usize::from(co.leaf[1]) >> w;
                 if (idx & 1) == 0 {
-                    sc.m_in[lane][..N].copy_from_slice(&cur_ht[i][1]);
+                    sc.m_in[lane][..N].copy_from_slice(&cur_ht[ai][1]);
                     sc.m_in[lane][N..].copy_from_slice(sib);
                 } else {
                     sc.m_in[lane][..N].copy_from_slice(sib);
-                    sc.m_in[lane][N..].copy_from_slice(&cur_ht[i][1]);
+                    sc.m_in[lane][N..].copy_from_slice(&cur_ht[ai][1]);
                 }
                 sc.m_ctr[lane] = t_ht_node_60(1, co.tree[1], h_u8, (idx >> 1) as u16);
                 lane += 1;
@@ -506,11 +504,11 @@ fn verify_chunk_same_key(
                 p += N;
                 let idx = usize::from(co.leaf[2]) >> w;
                 if (idx & 1) == 0 {
-                    sc.m_in[lane][..N].copy_from_slice(&cur_ht[i][2]);
+                    sc.m_in[lane][..N].copy_from_slice(&cur_ht[ai][2]);
                     sc.m_in[lane][N..].copy_from_slice(sib);
                 } else {
                     sc.m_in[lane][..N].copy_from_slice(sib);
-                    sc.m_in[lane][N..].copy_from_slice(&cur_ht[i][2]);
+                    sc.m_in[lane][N..].copy_from_slice(&cur_ht[ai][2]);
                 }
                 sc.m_ctr[lane] = t_ht_node_60(2, 0, h_u8, (idx >> 1) as u16);
                 lane += 1;
@@ -520,74 +518,73 @@ fn verify_chunk_same_key(
                 let hi_h = TOP_LOW_H + w;
                 let idx = usize::from(co.leaf[2]) >> hi_h;
                 if (idx & 1) == 0 {
-                    sc.m_in[lane][..N].copy_from_slice(&cur_ht[i][3]);
+                    sc.m_in[lane][..N].copy_from_slice(&cur_ht[ai][3]);
                     sc.m_in[lane][N..].copy_from_slice(sib);
                 } else {
                     sc.m_in[lane][..N].copy_from_slice(sib);
-                    sc.m_in[lane][N..].copy_from_slice(&cur_ht[i][3]);
+                    sc.m_in[lane][N..].copy_from_slice(&cur_ht[ai][3]);
                 }
                 sc.m_ctr[lane] = t_ht_node_60(2, 0, (hi_h + 1) as u8, (idx >> 1) as u16);
                 lane += 1;
             }
         }
-        assert_eq!(lane, next_active * w_lanes);
+        debug_assert_eq!(lane, next_active * w_lanes);
         pub_bulk.compress_many_32(&sc.m_in[..lane], &sc.m_ctr[..lane], &mut sc.m_out[..lane]);
 
         let mut out_idx = 0usize;
-        for &i in act {
-            cur_fors[i].copy_from_slice(&sc.m_out[out_idx..out_idx + FORS_K]);
+        for ai in 0..next_active {
+            sc.cur_fors[ai * FORS_K..(ai + 1) * FORS_K].copy_from_slice(&sc.m_out[out_idx..out_idx + FORS_K]);
             out_idx += FORS_K;
             if has_l0 {
-                cur_ht[i][0] = sc.m_out[out_idx];
+                cur_ht[ai][0] = sc.m_out[out_idx];
                 out_idx += 1;
             }
             if has_l1 {
-                cur_ht[i][1] = sc.m_out[out_idx];
+                cur_ht[ai][1] = sc.m_out[out_idx];
                 out_idx += 1;
             }
             if has_l2_lo {
-                cur_ht[i][2] = sc.m_out[out_idx];
+                cur_ht[ai][2] = sc.m_out[out_idx];
                 out_idx += 1;
             }
             if has_l2_hi {
-                cur_ht[i][3] = sc.m_out[out_idx];
+                cur_ht[ai][3] = sc.m_out[out_idx];
                 out_idx += 1;
             }
         }
         sib_pos += w_lanes * N;
     }
-    assert_eq!(sib_pos, IMPRINT_LEN);
+    debug_assert_eq!(sib_pos, IMPRINT_LEN);
 
-    // Phase 5: 4-ary H_COMMIT across ALL active sigs (4*B -> B) in 2 bulk calls!
+    // Phase 5: ZERO-COPY 4-ary H_COMMIT (`4*B -> B`) directly from `sc.cur_fors` -> `sc.hc0_out` -> `sc.hc1_out`!
     let hc0_n = next_active * 4;
     for (ai, &i) in act.iter().enumerate() {
         let j = coords[i].j;
         for q in 0..4 {
-            let slot = ai * 4 + q;
-            for k in 0..4 {
-                sc.hc0_in[slot][k * N..(k + 1) * N].copy_from_slice(&cur_fors[i][4 * q + k]);
-            }
-            sc.hc0_ctr[slot] = t_h_commit_60(j, 0, q as u8);
+            sc.hc_ctr[ai * 4 + q] = t_h_commit_60(j, 0, q as u8);
         }
     }
-    pub_bulk.compress_many_64(&sc.hc0_in[..hc0_n], &sc.hc0_ctr[..hc0_n], &mut sc.hc0_out[..hc0_n]);
-
+    {
+        let (blk0, r0) = sc.cur_fors[..next_active * FORS_K].as_flattened().as_chunks::<64>();
+        debug_assert!(r0.is_empty());
+        let eng0 = if hc0_n >= 64 { pub_bulk } else { pub_on_core };
+        eng0.compress_many_64(blk0, &sc.hc_ctr[..hc0_n], &mut sc.hc0_out[..hc0_n]);
+    }
     for (ai, &i) in act.iter().enumerate() {
-        let j = coords[i].j;
-        for k in 0..4 {
-            sc.hc1_in[ai][k * N..(k + 1) * N].copy_from_slice(&sc.hc0_out[ai * 4 + k]);
-        }
-        sc.hc1_ctr[ai] = t_h_commit_60(j, 1, 0);
+        sc.hc_ctr[ai] = t_h_commit_60(coords[i].j, 1, 0);
     }
-    pub_bulk.compress_many_64(&sc.hc1_in[..next_active], &sc.hc1_ctr[..next_active], &mut sc.hc1_out[..next_active]);
+    {
+        let (blk1, r1) = sc.hc0_out[..hc0_n].as_flattened().as_chunks::<64>();
+        debug_assert!(r1.is_empty());
+        let eng1 = if next_active >= 64 { pub_bulk } else { pub_on_core };
+        eng1.compress_many_64(blk1, &sc.hc_ctr[..next_active], &mut sc.hc1_out[..next_active]);
+    }
 
     // Phase 6: Constant-time 5-way checkpoint + root comparison per signature!
     for (ai, &i) in act.iter().enumerate() {
-        let computed_val0 = sc.hc1_out[ai];
-        results[i] = alive[i]
-            && ct_eq_nodes(
-                &[computed_val0, cur_ht[i][0], cur_ht[i][1], cur_ht[i][2], cur_ht[i][3]],
-                &[ckpts[i][0], ckpts[i][1], ckpts[i][2], ckpts[i][3], *root],
-            );
+        results[i] = ct_eq_nodes(
+            &[sc.hc1_out[ai], cur_ht[ai][0], cur_ht[ai][1], cur_ht[ai][2], cur_ht[ai][3]],
+            &[ckpts[i][0], ckpts[i][1], ckpts[i][2], ckpts[i][3], *root],
+        );
     }
 }

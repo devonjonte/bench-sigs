@@ -9,8 +9,8 @@
 
 use super::{
     CTR_W_LIMIT, DOM_FORS_LEAF, DOM_FORS_NODE, DOM_FORS_PRF, DOM_H_COMMIT, Dispatch, HashEngine, N, SALT_LEN, SEED_LEN, SIGNET_ID_LEN, TileScratch, TopCache,
-    WOTS_LAYER_LEN, WOTS_LEN, WOTS_PAIRS, WOTS_SIGMA, build_dyn_tree_and_auth, ct_eq_nodes, decode_wots_digits, derive_key, ensure_init, expand_pub_key,
-    first_n, hash_message_slice, t_h_subset, t_h_wots, t_ht_node, t_k_1, t_k_v, t_kdf_salt, verify_wots_all, wots_sign_all,
+    WOTS_LAYER_LEN, WOTS_LEN, WOTS_SIGMA, build_dyn_tree_and_auth, ct_eq_nodes, decode_wots_digits, derive_key, ensure_init, expand_pub_key, first_n,
+    hash_message_slice, t_h_subset, t_h_wots, t_ht_node, t_k_1, t_k_v, t_kdf_salt, verify_wots_all, wots_sign_all, xof64_prf_fill,
 };
 
 pub const PID: u8 = 0x61;
@@ -29,8 +29,7 @@ const FORS_K: usize = 16;
 const FORS_A: usize = 10;
 const FORS_T: usize = 1 << FORS_A; // 1,024
 const FORS_MASK: u16 = (1u16 << FORS_A) - 1;
-const FORS_TOTAL_LEAVES: usize = FORS_K * FORS_T; // 16,384
-const FORS_TOTAL_PAIRS: usize = FORS_TOTAL_LEAVES / 2; // 8,192
+const FORS_TOTAL_LEAVES: usize = FORS_K * FORS_T; // 16,384 (4,096 x 64 B XOF quads!)
 const GRIND_F_BITS: u32 = 11;
 const GRIND_F_MASK: u16 = (1u16 << GRIND_F_BITS) - 1;
 
@@ -58,9 +57,10 @@ const _: () = {
     assert!(sum == TOTAL_SIBLINGS);
 };
 
+/// 64-byte XOF `FORS_PRF` counter (`4,096` blocks -> `quad in 0..4096`, `j` in `[40:12]`, `PID` in `[53:46]`).
 #[inline]
-const fn t_fors_prf(j: u32, pair: u16) -> u64 {
-    (DOM_FORS_PRF << 54) | PID_SH | ((j as u64) << 13) | (pair as u64)
+const fn t_fors_prf_q(j: u32, quad: u16) -> u64 {
+    (DOM_FORS_PRF << 54) | PID_SH | ((j as u64) << 12) | (quad as u64)
 }
 #[inline]
 const fn t_fors_leaf(j: u32, leaf: u16) -> u64 {
@@ -171,10 +171,9 @@ impl Signer {
         let sk_seed = derive_key("BLINCS-0x61-fors4x secret seed", seed);
         let pk_seed = first_n(&derive_key("BLINCS-0x61-fors4x public seed", seed));
         let pub_key = expand_pub_key(&pk_seed, PID);
-        let sk_bulk = HashEngine::new(sk_seed, Dispatch::Bulk);
         let pub_bulk = HashEngine::new(pub_key, Dispatch::Bulk);
         let pub_on_core = HashEngine::new(pub_key, Dispatch::OnCore);
-        let top_cache = TopCache::build(PID, &sk_bulk, &pub_bulk, &pub_on_core, 2, H_L2);
+        let top_cache = TopCache::build(PID, &sk_seed, &pub_bulk, &pub_on_core, 2, H_L2);
         let root = top_cache.root();
         let k_v = pub_on_core.compress_at(&root, t_k_v(PID));
         Self { sk_seed, pk_seed, root, pub_key, k_v, top_cache }
@@ -200,28 +199,25 @@ impl Signer {
         let mu = hash_message_slice(&k_1, message);
 
         let kv_bulk = HashEngine::new(self.k_v, Dispatch::Bulk);
-        let sk_bulk = HashEngine::new(self.sk_seed, Dispatch::Bulk);
         let pub_bulk = HashEngine::new(self.pub_key, Dispatch::Bulk);
         let pub_on_core = HashEngine::new(self.pub_key, Dispatch::OnCore);
 
         let (ctr_f, j, fors_idx) = find_subset_counter(&kv_bulk, &mu);
         let co = Coords::from_j(j);
 
-        // 1. FORS sign (16 x 1,024 = 16,384 leaves, 8,192 PRF pairs; zero per-call heap alloc via TileScratch!)
+        // 1. FORS sign (16 x 1,024 = 16,384 leaves, ONLY 4,096 64-byte XOF PRF compressions!)
         let mut raw_leaves = [[0u8; N]; FORS_K];
         let mut fors_sibs = [[[0u8; N]; FORS_A]; FORS_K];
         let mut fors_roots = [[0u8; N]; FORS_K];
         TileScratch::with(|sc| {
-            sk_bulk.compress_counter_range(&[], t_fors_prf(j, 0), &mut sc.f_prf[..FORS_TOTAL_PAIRS]);
-            let (raw_all, rem_r) = sc.f_prf[..FORS_TOTAL_PAIRS].as_flattened().as_chunks::<N>();
-            assert!(rem_r.is_empty());
+            xof64_prf_fill(&self.sk_seed, t_fors_prf_q(j, 0), &mut sc.f_raw[..FORS_TOTAL_LEAVES]);
             for m in 0..FORS_K {
-                raw_leaves[m] = raw_all[m * FORS_T + usize::from(fors_idx[m])];
+                raw_leaves[m] = sc.f_raw[m * FORS_T + usize::from(fors_idx[m])];
             }
             for i in 0..FORS_TOTAL_LEAVES {
                 sc.f_ctrs[i] = t_fors_leaf(j, i as u16);
             }
-            pub_bulk.compress_many_16(raw_all, &sc.f_ctrs[..FORS_TOTAL_LEAVES], &mut sc.f_cur[..FORS_TOTAL_LEAVES]);
+            pub_bulk.compress_many_16(&sc.f_raw[..FORS_TOTAL_LEAVES], &sc.f_ctrs[..FORS_TOTAL_LEAVES], &mut sc.f_cur[..FORS_TOTAL_LEAVES]);
 
             let mut stride = FORS_T;
             for h in 0..FORS_A {
@@ -242,15 +238,15 @@ impl Signer {
         let val0 = fold_h_commit(&pub_on_core, j, &fors_roots);
 
         // 2. Dynamic HT L0 (128 leaves) & L1 (256 leaves) + Cached L2 (256 KiB TopCache)
-        let mut prf_l0 = [[0u8; 32]; WOTS_PAIRS];
-        let mut prf_l1 = [[0u8; 32]; WOTS_PAIRS];
-        let (root_l0, sibs_l0) = build_dyn_tree_and_auth::<H_L0>(PID, &sk_bulk, &pub_bulk, &pub_on_core, 0, co.tree[0], usize::from(co.leaf[0]), &mut prf_l0);
-        let (root_l1, sibs_l1) = build_dyn_tree_and_auth::<H_L1>(PID, &sk_bulk, &pub_bulk, &pub_on_core, 1, co.tree[1], usize::from(co.leaf[1]), &mut prf_l1);
+        let mut prf_l0 = [[0u8; N]; WOTS_LEN];
+        let mut prf_l1 = [[0u8; N]; WOTS_LEN];
+        let (root_l0, sibs_l0) = build_dyn_tree_and_auth::<H_L0>(PID, &self.sk_seed, &pub_bulk, &pub_on_core, 0, co.tree[0], usize::from(co.leaf[0]), &mut prf_l0);
+        let (root_l1, sibs_l1) = build_dyn_tree_and_auth::<H_L1>(PID, &self.sk_seed, &pub_bulk, &pub_on_core, 1, co.tree[1], usize::from(co.leaf[1]), &mut prf_l1);
         let mut sibs_l2 = [[0u8; N]; H_L2];
-        let top_mid = self.top_cache.auth_and_mid(PID, &sk_on_core, &pub_on_core, 2, usize::from(co.leaf[2]), TOP_LOW_H, &mut sibs_l2);
+        let top_mid = self.top_cache.auth_and_mid(PID, &self.sk_seed, &pub_on_core, 2, usize::from(co.leaf[2]), TOP_LOW_H, &mut sibs_l2);
 
         let mut wots = [[[0u8; N]; WOTS_LEN]; HT_LAYERS];
-        let ctr_w = wots_sign_all::<HT_LAYERS>(PID, &sk_on_core, &pub_bulk, &pub_on_core, co.gi, [val0, root_l0, root_l1], &[prf_l0, prf_l1], &mut wots);
+        let ctr_w = wots_sign_all::<HT_LAYERS>(PID, &self.sk_seed, &pub_bulk, &pub_on_core, co.gi, [val0, root_l0, root_l1], &[prf_l0, prf_l1], &mut wots);
         let ckpts = [val0, root_l0, root_l1, top_mid];
 
         // 3. Wave-major wire pack (6,464 B)
