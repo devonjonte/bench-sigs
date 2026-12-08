@@ -7,8 +7,10 @@ name = "bench-sigs"
 version = "0.1.0"
 dependencies = [
  "blake3-servil-core",
- "blincs",
- "blincs-verify",
+ "blincs 0.1.0 (git+https://github.com/devonjonte/signet?rev=2b4f5ccc61e170a846fb865110e2120db9b13c71)",
+ "blincs 0.1.0 (git+https://github.com/servil-software-factory/blincs?rev=bfad6aa336f9af320afc4be61db58f49643cc000)",
+ "blincs-verify 0.1.0 (git+https://github.com/devonjonte/signet?rev=2b4f5ccc61e170a846fb865110e2120db9b13c71)",
+ "blincs-verify 0.1.0 (git+https://github.com/servil-software-factory/blincs?rev=bfad6aa336f9af320afc4be61db58f49643cc000)",
  "cc",
  "clocks",
  "leansphincs-layered",
@@ -53,7 +55,23 @@ checksum = "956a3e53e4339fde51cb12bbcd38c79d6eed15ad0c304544bd2e0c46172b4181"
 [[package]]
 name = "blincs"
 version = "0.1.0"
+source = "git+https://github.com/devonjonte/signet?rev=2b4f5ccc61e170a846fb865110e2120db9b13c71#2b4f5ccc61e170a846fb865110e2120db9b13c71"
+dependencies = [
+ "blake3-servil-core",
+]
+
+[[package]]
+name = "blincs"
+version = "0.1.0"
 source = "git+https://github.com/servil-software-factory/blincs?rev=bfad6aa336f9af320afc4be61db58f49643cc000#bfad6aa336f9af320afc4be61db58f49643cc000"
+dependencies = [
+ "blake3-servil-core",
+]
+
+[[package]]
+name = "blincs-verify"
+version = "0.1.0"
+source = "git+https://github.com/devonjonte/signet?rev=2b4f5ccc61e170a846fb865110e2120db9b13c71#2b4f5ccc61e170a846fb865110e2120db9b13c71"
 dependencies = [
  "blake3-servil-core",
 ]

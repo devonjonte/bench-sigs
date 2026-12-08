@@ -82,6 +82,7 @@ unsafe extern "C" {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Contender {
     Blincs0x60,
+    Blincs0x62,
     Bt0x60Batch32,
     BtFors4xKg,
     BtPors8xKg,
@@ -121,6 +122,7 @@ impl Contender {
     fn from_str(s: &str) -> Self {
         match s {
             "blincs_0x60" => Self::Blincs0x60,
+            "blincs_0x62" => Self::Blincs0x62,
             "bt_0x60_batch32" => Self::Bt0x60Batch32,
             "bt_fors_4xkg" => Self::BtFors4xKg,
             "bt_pors_8xkg" => Self::BtPors8xKg,
@@ -161,6 +163,7 @@ impl Contender {
     fn key(self) -> &'static str {
         match self {
             Self::Blincs0x60 => "blincs_0x60",
+            Self::Blincs0x62 => "blincs_0x62",
             Self::Bt0x60Batch32 => "bt_0x60_batch32",
             Self::BtFors4xKg => "bt_fors_4xkg",
             Self::BtPors8xKg => "bt_pors_8xkg",
@@ -200,7 +203,7 @@ impl Contender {
     /// (repo_url, version_or_branch, commit_40hex, b3_git_archive_tar)
     fn provenance(self) -> (&'static str, &'static str, &'static str, &'static str) {
         match self {
-            Self::Blincs0x60 | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg | Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg | Self::BtF2 | Self::BtF2Prf32 | Self::BtF2T4Oc | Self::BtF2T16Oc | Self::BtF2T16Bulk => (
+            Self::Blincs0x60 | Self::Blincs0x62 | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg | Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg | Self::BtF2 | Self::BtF2Prf32 | Self::BtF2T4Oc | Self::BtF2T16Oc | Self::BtF2T16Bulk => (
                 "https://github.com/servil-software-factory/blincs",
                 "0.1.0 (BLINCS-128 0x60 / overnight breakthrough prototypes)",
                 "bfad6aa336f9af320afc4be61db58f49643cc000",
@@ -272,6 +275,7 @@ impl Contender {
     fn sizes(self) -> (usize, usize, usize) {
         match self {
             Self::Blincs0x60 | Self::Bt0x60Batch32 => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
+            Self::Blincs0x62 => (blincs_0x62::SIGNET_ID_LEN, blincs_0x62::SEED_LEN, blincs_0x62::IMPRINT_LEN),
             Self::BtFors4xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::fors4x::SIG_LEN),
             Self::BtPors8xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_8XKG.sig_len()),
             Self::BtPors4xKgEq => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_4XKG_EQ.sig_len()),
@@ -1212,6 +1216,111 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                                 },
                                 |idx| {
                                     assert!(black_box(VerifySignetId::from_bytes(black_box(&vks[*idx])).verify(black_box(&msg), black_box(sigs[*idx].as_bytes()))).is_ok());
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+            let _ = fs::remove_dir_all(&dir);
+        }
+        Contender::Blincs0x62 => {
+            let dir = env::temp_dir().join(format!("bench-sigs-blincs0x62-{}", process::id()));
+            let _ = fs::remove_dir_all(&dir);
+            fs::create_dir_all(&dir).unwrap();
+            let state = dir.join("blincs.salt");
+            blincs_0x62::Randomness::create(&state).unwrap();
+            let rng = blincs_0x62::Randomness::initialize(&state).unwrap();
+
+            let sks: Vec<blincs_0x62::Signet> = seeds.iter().map(blincs_0x62::Signet::from_seed).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| *s.id().as_bytes()).collect();
+
+            for i in 0..4 {
+                let s = sks[i].imprint(&rng, b"warmup");
+                blincs_verify_0x62::SignetId::from_bytes(&vks[i]).verify(b"warmup", s.as_bytes()).unwrap();
+            }
+
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(blincs_0x62::Signet::from_seed(black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<blincs_0x62::Imprint> = sks.iter().map(|sk| sk.imprint(&rng, &msg)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    blincs_verify_0x62::SignetId::from_bytes(vk).verify(&msg, sig.as_bytes()).unwrap();
+                }
+
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let sk = &sks[si % POOL_SIZE];
+                    si += 1;
+                    black_box(sk.imprint(&rng, black_box(&msg)));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(blincs_verify_0x62::SignetId::from_bytes(black_box(&vks[idx])).verify(black_box(&msg), black_box(sigs[idx].as_bytes()))).is_ok());
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && sign_p99_n > 0 {
+                    for sample_i in 0..sign_p99_n {
+                        let sk = &sks[sample_i % POOL_SIZE];
+                        let mut m = msg.clone();
+                        m[0] ^= (sample_i & 0xFF) as u8;
+                        m[1] ^= ((sample_i >> 8) & 0xFF) as u8;
+                        let sb1 = clocks::measure(1, 1, || {
+                            black_box(sk.imprint(&rng, black_box(&m)));
+                        });
+                        emit_batches(c.key(), "sign_single", label, len, &sb1);
+                    }
+                }
+
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % POOL_SIZE;
+                                    isi += 1;
+                                },
+                                |idx| {
+                                    black_box(sks[*idx].imprint(&rng, black_box(&msg)));
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % POOL_SIZE;
+                                    ivi += 1;
+                                },
+                                |idx| {
+                                    assert!(black_box(blincs_verify_0x62::SignetId::from_bytes(black_box(&vks[*idx])).verify(black_box(&msg), black_box(sigs[*idx].as_bytes()))).is_ok());
                                 },
                             )
                         })
