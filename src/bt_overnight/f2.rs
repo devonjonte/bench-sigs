@@ -198,13 +198,11 @@ fn find_subset_counter(kv_eng: &HashEngine, mu: &[u8; 32]) -> (u32, u32, [u16; F
     unreachable!("H_SUBSET exhausted")
 }
 
-fn find_wots_counter_f2(pub_eng: &HashEngine, layer: u8, gi: u32, val: &[u8; N]) -> (u32, [u8; WOTS_LEN]) {
-    const BATCH_U32: u32 = 128;
-    const BATCH: usize = BATCH_U32 as usize;
+fn find_wots_counter_f2<const BATCH: usize>(pub_eng: &HashEngine, layer: u8, gi: u32, val: &[u8; N]) -> (u32, [u8; WOTS_LEN]) {
     let mut out = [[0u8; N]; BATCH];
     let mut base: u32 = 0;
     while base < CTR_W_LIMIT_F2 {
-        let take = ((CTR_W_LIMIT_F2 - base).min(BATCH_U32)) as usize;
+        let take = ((CTR_W_LIMIT_F2 - base).min(BATCH as u32)) as usize;
         pub_eng.compress_counter_range_n(val, t_h_wots(layer, gi, base), &mut out[..take]);
         for (i, digest) in out[..take].iter().enumerate() {
             if wots_digit_sum(digest) == WOTS_SIGMA_F2 {
@@ -345,14 +343,15 @@ fn wots_pk_single_f2<const XOF64: bool>(sk_seed: &[u8; 32], sk_oc: &HashEngine, 
 
 #[derive(Clone)]
 struct F2TopCache {
-    nodes: Vec<[u8; N]>, // 256 KiB (16,384 slots, binary-heap slots 1..16384 for h=1..=14)
+    nodes: Vec<[u8; N]>, // 256 KiB (h=1..=14) or 512 KiB (h=0..=14, CACHE_H0=true -> 0 recompute on Sign!)
+    has_h0: bool,
 }
 
 impl F2TopCache {
-    fn build<const XOF64: bool, const KG_TILE: usize>(sk_seed: &[u8; 32], sk_bulk: &HashEngine, pub_bulk: &HashEngine, pub_oc: &HashEngine) -> Self {
+    fn build<const XOF64: bool, const KG_TILE: usize, const CACHE_H0: bool>(sk_seed: &[u8; 32], sk_bulk: &HashEngine, pub_bulk: &HashEngine, pub_oc: &HashEngine) -> Self {
         const LEAVES: usize = 1 << H_L2; // 16,384
         assert!(KG_TILE <= 256 && LEAVES % KG_TILE == 0);
-        let mut nodes = vec![[0u8; N]; LEAVES];
+        let mut nodes = vec![[0u8; N]; if CACHE_H0 { 2 * LEAVES } else { LEAVES }];
         let mut tile_leaves = vec![[0u8; N]; KG_TILE];
         let mut tile_parents = vec![[0u8; N]; KG_TILE / 2];
 
@@ -360,6 +359,10 @@ impl F2TopCache {
             for chunk_idx in 0..(LEAVES / KG_TILE) {
                 let gi_start = (chunk_idx * KG_TILE) as u32;
                 gen_wots_leaves_wide::<XOF64>(sc, sk_seed, sk_bulk, pub_bulk, 2, gi_start, KG_TILE, None, None, &mut tile_leaves);
+                if CACHE_H0 {
+                    let h0_dst = LEAVES + chunk_idx * KG_TILE;
+                    nodes[h0_dst..h0_dst + KG_TILE].copy_from_slice(&tile_leaves);
+                }
                 let (pairs, rem) = tile_leaves.as_flattened().as_chunks::<32>();
                 assert!(rem.is_empty());
                 let base_u = (chunk_idx * (KG_TILE / 2)) as u16;
@@ -380,7 +383,7 @@ impl F2TopCache {
             eng.compress_many_32_seq(pairs, t_ht_node(2, 0, h as u8, 0), &mut next_lvl[..n_parents]);
             nodes[parent_off..parent_off + n_parents].copy_from_slice(&next_lvl[..n_parents]);
         }
-        Self { nodes }
+        Self { nodes, has_h0: CACHE_H0 }
     }
 
     #[inline]
@@ -401,12 +404,118 @@ impl F2TopCache {
         leaf_idx: usize,
         auth_out: &mut [[u8; N]; H_L2],
     ) -> [u8; N] {
-        auth_out[0] = wots_pk_single_f2::<XOF64>(sk_seed, sk_oc, pub_oc, 2, (leaf_idx ^ 1) as u32);
+        auth_out[0] = if self.has_h0 {
+            self.node(0, leaf_idx ^ 1)
+        } else {
+            wots_pk_single_f2::<XOF64>(sk_seed, sk_oc, pub_oc, 2, (leaf_idx ^ 1) as u32)
+        };
         for h in 1..H_L2 {
             auth_out[h] = self.node(h, (leaf_idx >> h) ^ 1);
         }
         self.node(TOP_LOW_H, leaf_idx >> TOP_LOW_H)
     }
+}
+
+/// Fused L0+L1 dynamic tree builder: generates BOTH L0 (128) & L1 (128) chains, then runs
+/// ONE fused 256-leaf WOTS_OTK (`4096 -> 1024 -> 256`) and ONE lockstep 7-level Merkle fold
+/// (`128 -> 64 -> 32 -> 16 -> 8 -> 4 -> 2`) to minimize SME2 `smstart/smstop` entries!
+fn build_dyn_trees_l0_l1_fused<const XOF64: bool>(
+    sc: &mut F2WideScratch,
+    sk_seed: &[u8; 32],
+    sk_bulk: &HashEngine,
+    pub_bulk: &HashEngine,
+    pub_oc: &HashEngine,
+    tree0: u32,
+    leaf0: usize,
+    tree1: u32,
+    leaf1: usize,
+    prf_l0: &mut [[u8; N]; WOTS_LEN],
+    prf_l1: &mut [[u8; N]; WOTS_LEN],
+) -> ([u8; N], [[u8; N]; 7], [u8; N], [[u8; N]; 7]) {
+    const N128: usize = 128 * WOTS_LEN; // 8,192
+    const N256: usize = 256 * WOTS_LEN; // 16,384
+    let gi0 = tree0 << 7;
+    let gi1 = tree1 << 7;
+    let s0 = if XOF64 { t_wots_prf_q(0, gi0, 0) } else { t_wots_prf_pair(0, gi0, 0) };
+    let s1 = if XOF64 { t_wots_prf_q(1, gi1, 0) } else { t_wots_prf_pair(1, gi1, 0) };
+    prf_fill::<XOF64>(sk_seed, sk_bulk, s0, &mut sc.raw[..N128]);
+    prf_fill::<XOF64>(sk_seed, sk_bulk, s1, &mut sc.raw[N128..N256]);
+    prf_l0.copy_from_slice(&sc.raw[leaf0 * WOTS_LEN..(leaf0 + 1) * WOTS_LEN]);
+    prf_l1.copy_from_slice(&sc.raw[N128 + leaf1 * WOTS_LEN..N128 + (leaf1 + 1) * WOTS_LEN]);
+
+    pub_bulk.compress_chains_16_strided(&sc.raw[..N128], t_wots_chain(0, gi0, 0, 0), 4, u32::from(WOTS_STEPS), &mut sc.cur[..N128]);
+    pub_bulk.compress_chains_16_strided(&sc.raw[N128..N256], t_wots_chain(1, gi1, 0, 0), 4, u32::from(WOTS_STEPS), &mut sc.cur[N128..N256]);
+
+    // Fused WOTS_OTK lvl 0: 4,096 blocks (2,048 L0 + 2,048 L1) in ONE call!
+    for i in 0..128 {
+        let b0 = t_wots_otk(0, gi0 + (i as u32), 0, 0);
+        let b1 = t_wots_otk(1, gi1 + (i as u32), 0, 0);
+        for q in 0..16 {
+            sc.ctrs[i * 16 + q] = b0 + (q as u64);
+            sc.ctrs[2048 + i * 16 + q] = b1 + (q as u64);
+        }
+    }
+    let (blk0, r0) = sc.cur[..N256].as_flattened().as_chunks::<64>();
+    assert!(r0.is_empty());
+    pub_bulk.compress_many_64(blk0, &sc.ctrs[..4096], &mut sc.next[..4096]);
+
+    // Fused WOTS_OTK lvl 1: 1,024 blocks in ONE call!
+    for i in 0..128 {
+        let b0 = t_wots_otk(0, gi0 + (i as u32), 1, 0);
+        let b1 = t_wots_otk(1, gi1 + (i as u32), 1, 0);
+        for q in 0..4 {
+            sc.ctrs[i * 4 + q] = b0 + (q as u64);
+            sc.ctrs[512 + i * 4 + q] = b1 + (q as u64);
+        }
+    }
+    let (blk1, r1) = sc.next[..4096].as_flattened().as_chunks::<64>();
+    assert!(r1.is_empty());
+    pub_bulk.compress_many_64(blk1, &sc.ctrs[..1024], &mut sc.cur[..1024]);
+
+    // Fused WOTS_OTK lvl 2: 256 leaves in ONE call!
+    for i in 0..128 {
+        sc.ctrs[i] = t_wots_otk(0, gi0 + (i as u32), 2, 0);
+        sc.ctrs[128 + i] = t_wots_otk(1, gi1 + (i as u32), 2, 0);
+    }
+    let (blk2, r2) = sc.cur[..1024].as_flattened().as_chunks::<64>();
+    assert!(r2.is_empty());
+    let mut comb_a = [[0u8; N]; 256];
+    let mut comb_b = [[0u8; N]; 128];
+    pub_bulk.compress_many_64(blk2, &sc.ctrs[..256], &mut comb_a);
+
+    // Fused lockstep Merkle fold: 256 -> 128 -> 64 -> 32 -> 16 -> 8 -> 4 -> 2 (7 calls total, ZERO 1-lane calls!)
+    let mut auth0 = [[0u8; N]; 7];
+    let mut auth1 = [[0u8; N]; 7];
+    let mut per_tree = 128usize;
+    let mut in_a = true;
+    for h in 0..7 {
+        let np = per_tree / 2;
+        let tot = np * 2;
+        let b0 = t_ht_node(0, tree0, (h + 1) as u8, 0);
+        let b1 = t_ht_node(1, tree1, (h + 1) as u8, 0);
+        for u in 0..np {
+            sc.ctrs[u] = b0 + (u as u64);
+            sc.ctrs[np + u] = b1 + (u as u64);
+        }
+        let eng = if tot >= 32 { pub_bulk } else { pub_oc };
+        if in_a {
+            auth0[h] = comb_a[(leaf0 >> h) ^ 1];
+            auth1[h] = comb_a[per_tree + ((leaf1 >> h) ^ 1)];
+            let (pairs, rem) = comb_a[..2 * per_tree].as_flattened().as_chunks::<32>();
+            assert!(rem.is_empty());
+            eng.compress_many_32(pairs, &sc.ctrs[..tot], &mut comb_b[..tot]);
+        } else {
+            auth0[h] = comb_b[(leaf0 >> h) ^ 1];
+            auth1[h] = comb_b[per_tree + ((leaf1 >> h) ^ 1)];
+            let (pairs, rem) = comb_b[..2 * per_tree].as_flattened().as_chunks::<32>();
+            assert!(rem.is_empty());
+            eng.compress_many_32(pairs, &sc.ctrs[..tot], &mut comb_a[..tot]);
+        }
+        in_a = !in_a;
+        per_tree = np;
+    }
+    let (r0, r1) = if in_a { (comb_a[0], comb_a[1]) } else { (comb_b[0], comb_b[1]) };
+    (r0, auth0, r1, auth1)
 }
 
 /// Build BOTH dynamic HT trees `L0` (128 leaves) & `L1` (128 leaves) together,
@@ -491,7 +600,14 @@ fn build_dyn_trees_l0_l1<const XOF64: bool>(
 }
 
 #[derive(Clone)]
-pub struct F2OptSigner<const XOF64: bool, const FORS_TILE_TREES: usize, const KG_TILE: usize, const ONCORE_GRIND: bool> {
+pub struct F2OptSigner<
+    const XOF64: bool,
+    const FORS_TILE_TREES: usize,
+    const KG_TILE: usize,
+    const CACHE_H0: bool,
+    const FUSE_L01: bool,
+    const WOTS_GRIND_BATCH: usize,
+> {
     sk_seed: [u8; 32],
     pk_seed: [u8; PK_SEED_LEN],
     pub_key: [u8; 32],
@@ -499,8 +615,14 @@ pub struct F2OptSigner<const XOF64: bool, const FORS_TILE_TREES: usize, const KG
     top_cache: F2TopCache,
 }
 
-impl<const XOF64: bool, const FORS_TILE_TREES: usize, const KG_TILE: usize, const ONCORE_GRIND: bool>
-    F2OptSigner<XOF64, FORS_TILE_TREES, KG_TILE, ONCORE_GRIND>
+impl<
+        const XOF64: bool,
+        const FORS_TILE_TREES: usize,
+        const KG_TILE: usize,
+        const CACHE_H0: bool,
+        const FUSE_L01: bool,
+        const WOTS_GRIND_BATCH: usize,
+    > F2OptSigner<XOF64, FORS_TILE_TREES, KG_TILE, CACHE_H0, FUSE_L01, WOTS_GRIND_BATCH>
 {
     pub fn from_seed(seed: &[u8; SEED_LEN]) -> Self {
         ensure_init();
@@ -512,7 +634,7 @@ impl<const XOF64: bool, const FORS_TILE_TREES: usize, const KG_TILE: usize, cons
         let sk_bulk = HashEngine::new(sk_seed, Dispatch::Bulk);
         let pub_bulk = HashEngine::new(pub_key, Dispatch::Bulk);
         let pub_oc = HashEngine::new(pub_key, Dispatch::OnCore);
-        let top_cache = F2TopCache::build::<XOF64, KG_TILE>(&sk_seed, &sk_bulk, &pub_bulk, &pub_oc);
+        let top_cache = F2TopCache::build::<XOF64, KG_TILE, CACHE_H0>(&sk_seed, &sk_bulk, &pub_bulk, &pub_oc);
         let root = top_cache.root();
         let vk = pub_oc.compress_at(&root, t_k_v(PID));
         Self { sk_seed, pk_seed, pub_key, vk, top_cache }
@@ -540,12 +662,9 @@ impl<const XOF64: bool, const FORS_TILE_TREES: usize, const KG_TILE: usize, cons
         let pub_bulk = HashEngine::new(self.pub_key, Dispatch::Bulk);
         let pub_oc = HashEngine::new(self.pub_key, Dispatch::OnCore);
 
-        let grind_kv = if ONCORE_GRIND { &kv_oc } else { &kv_bulk };
-        let (ctr_f, j, fors_idx) = find_subset_counter(grind_kv, &mu);
+        let (ctr_f, j, fors_idx) = find_subset_counter(&kv_bulk, &mu);
         let co = Coords::from_j(j);
 
-        // 1. FORS sign (`FORS_TILE_TREES` trees per tile, zero-counter strided leaves, zero-copy ping-pong,
-        //    and cross-tile top fold so zero <16-lane calls ever happen when FORS_TILE_TREES >= 4!)
         let mut raw_leaves = [[0u8; N]; FORS_K];
         let mut fors_sibs = [[[0u8; N]; FORS_A]; FORS_K];
         let mut fors_roots = [[0u8; N]; FORS_K];
@@ -555,7 +674,6 @@ impl<const XOF64: bool, const FORS_TILE_TREES: usize, const KG_TILE: usize, cons
         let (root_l0, sibs_l0, root_l1, sibs_l1) = F2WideScratch::with(|sc| {
             let tile_leaves = FORS_TILE_TREES * FORS_T;
             if FORS_TILE_TREES == 16 {
-                // Single wave for ALL 32,768 leaves: 1 XOF call + 1 strided leaf call + 11 Merkle calls!
                 let prf_start = if XOF64 { t_fors_prf_q(j, 0) } else { t_fors_prf_pair(j, 0) };
                 prf_fill::<XOF64>(&self.sk_seed, &sk_bulk, prf_start, &mut sc.raw[..tile_leaves]);
                 for m in 0..FORS_K {
@@ -592,10 +710,7 @@ impl<const XOF64: bool, const FORS_TILE_TREES: usize, const KG_TILE: usize, cons
                     fors_roots.copy_from_slice(&sc.next[..FORS_K]);
                 }
             } else {
-                // Tiled (FORS_TILE_TREES = 4 or 8 -> 128 KiB or 256 KiB L2-hot!):
-                // Reduce each tile down to h = 9 (4 nodes/tree -> 64 nodes across all 16 trees),
-                // then finish h = 9 (64 -> 32) and h = 10 (32 -> 16) in TWO unified full-SIMD calls!
-                let mut top64 = [[0u8; N]; 64]; // 16 trees x 4 nodes at h = 9
+                let mut top64 = [[0u8; N]; 64];
                 for tile in 0..(FORS_K / FORS_TILE_TREES) {
                     let m0 = tile * FORS_TILE_TREES;
                     let leaf_base = m0 * FORS_T;
@@ -634,11 +749,9 @@ impl<const XOF64: bool, const FORS_TILE_TREES: usize, const KG_TILE: usize, cons
                         in_cur = !in_cur;
                         stride = np_tree;
                     }
-                    // After 9 steps (odd), result is in sc.next[..FORS_TILE_TREES * 4]!
                     assert!(!in_cur && stride == 4);
                     top64[m0 * 4..(m0 + FORS_TILE_TREES) * 4].copy_from_slice(&sc.next[..FORS_TILE_TREES * 4]);
                 }
-                // Cross-tile unified top two levels: h = 9 (64 -> 32) and h = 10 (32 -> 16)
                 for m in 0..FORS_K {
                     fors_sibs[m][9] = top64[m * 4 + ((usize::from(fors_idx[m]) >> 9) ^ 1)];
                 }
@@ -650,25 +763,26 @@ impl<const XOF64: bool, const FORS_TILE_TREES: usize, const KG_TILE: usize, cons
                 pub_oc.compress_many_32_seq(top32.as_flattened().as_chunks::<32>().0, t_fors_node(j, 11, 0), &mut fors_roots);
             }
 
-            // 2. Dynamic HT L0 (128) & L1 (128) with fused top-4 Merkle levels!
-            build_dyn_trees_l0_l1::<XOF64>(sc, &self.sk_seed, &sk_bulk, &pub_bulk, &pub_oc, co.tree[0], usize::from(co.leaf[0]), co.tree[1], usize::from(co.leaf[1]), &mut prf_l0, &mut prf_l1)
+            if FUSE_L01 {
+                build_dyn_trees_l0_l1_fused::<XOF64>(sc, &self.sk_seed, &sk_bulk, &pub_bulk, &pub_oc, co.tree[0], usize::from(co.leaf[0]), co.tree[1], usize::from(co.leaf[1]), &mut prf_l0, &mut prf_l1)
+            } else {
+                build_dyn_trees_l0_l1::<XOF64>(sc, &self.sk_seed, &sk_bulk, &pub_bulk, &pub_oc, co.tree[0], usize::from(co.leaf[0]), co.tree[1], usize::from(co.leaf[1]), &mut prf_l0, &mut prf_l1)
+            }
         });
 
         let val0 = fold_h_commit_zc(&pub_oc, j, &fors_roots);
         let mut sibs_l2 = [[0u8; N]; H_L2];
         let top_mid = self.top_cache.auth_and_mid::<XOF64>(&self.sk_seed, &sk_oc, &pub_oc, usize::from(co.leaf[2]), &mut sibs_l2);
 
-        // 3. WOTS+C sign (sigma = 72)
         let mut prf_top = [[0u8; N]; WOTS_LEN];
         let top_prf_ctr = if XOF64 { t_wots_prf_q(2, co.gi[2], 0) } else { t_wots_prf_pair(2, co.gi[2], 0) };
         prf_fill::<XOF64>(&self.sk_seed, &sk_oc, top_prf_ctr, &mut prf_top);
 
         let vals = [val0, root_l0, root_l1];
-        let grind_pub = if ONCORE_GRIND { &pub_oc } else { &pub_bulk };
         let mut ctr_w = [0u32; HT_LAYERS];
         let mut digits = [[0u8; WOTS_LEN]; HT_LAYERS];
         for l in 0..HT_LAYERS {
-            let (cw, d) = find_wots_counter_f2(grind_pub, l as u8, co.gi[l], &vals[l]);
+            let (cw, d) = find_wots_counter_f2::<WOTS_GRIND_BATCH>(&pub_bulk, l as u8, co.gi[l], &vals[l]);
             ctr_w[l] = cw;
             digits[l] = d;
         }
@@ -710,7 +824,6 @@ impl<const XOF64: bool, const FORS_TILE_TREES: usize, const KG_TILE: usize, cons
 
         let ckpts = [val0, root_l0, root_l1, top_mid];
 
-        // 4. Wave-major wire pack (6,728 B: [20 x 7, 16 x 4])
         let mut out = [0u8; SIG_LEN];
         out[WIRE_SALT_OFF..WIRE_SALT_OFF + SALT_LEN].copy_from_slice(&r);
         out[WIRE_PK_SEED_OFF..WIRE_PK_SEED_OFF + PK_SEED_LEN].copy_from_slice(&self.pk_seed);
@@ -742,15 +855,31 @@ impl<const XOF64: bool, const FORS_TILE_TREES: usize, const KG_TILE: usize, cons
             }
         }
         assert_eq!(pos, SIG_LEN);
-        assert!(verify_core_opt(&kv_oc, &self.vk, &mu, &out), "f2 opt pre-release self-verify failed");
+        assert!(verify_core_fast(&kv_oc, &self.vk, &mu, &out), "f2 opt pre-release self-verify failed");
         out
     }
 }
 
-pub type F2Signer<const XOF64: bool> = F2OptSigner<XOF64, 4, 128, false>;
-pub type F2T4OnCoreSigner = F2OptSigner<true, 4, 256, true>;
-pub type F2T16OnCoreSigner = F2OptSigner<true, 16, 256, true>;
-pub type F2T16BulkSigner = F2OptSigner<true, 16, 256, false>;
+#[cfg(target_os = "macos")]
+const ARCH_FORS_TILE: usize = 16;
+#[cfg(not(target_os = "macos"))]
+const ARCH_FORS_TILE: usize = 4;
+
+#[cfg(target_os = "macos")]
+const ARCH_KG_TILE: usize = 256;
+#[cfg(not(target_os = "macos"))]
+const ARCH_KG_TILE: usize = 128;
+
+#[cfg(target_os = "macos")]
+const ARCH_WOTS_GRIND: usize = 1024;
+#[cfg(not(target_os = "macos"))]
+const ARCH_WOTS_GRIND: usize = 256;
+
+// Baseline R2 (`bt_f2`), plus 3 R3 turbo contenders (all bit-exact PID=0x62!):
+pub type F2Signer<const XOF64: bool> = F2OptSigner<XOF64, ARCH_FORS_TILE, ARCH_KG_TILE, false, false, 128>;
+pub type F2T4OnCoreSigner = F2OptSigner<true, ARCH_FORS_TILE, ARCH_KG_TILE, true, false, ARCH_WOTS_GRIND>; // h0 cache + arch grind, unfused L0/L1
+pub type F2T16OnCoreSigner = F2OptSigner<true, ARCH_FORS_TILE, ARCH_KG_TILE, true, true, ARCH_WOTS_GRIND>; // h0 cache + arch grind + fused L0+L1!
+pub type F2T16BulkSigner = F2OptSigner<true, ARCH_FORS_TILE, ARCH_KG_TILE, true, true, 512>; // h0 cache + 512 grind + fused L0+L1!
 
 pub fn verify_from_bytes(vk: &[u8; SIGNET_ID_LEN], message: &[u8], sig: &[u8; SIG_LEN]) -> bool {
     ensure_init();
@@ -759,11 +888,11 @@ pub fn verify_from_bytes(vk: &[u8; SIGNET_ID_LEN], message: &[u8], sig: &[u8; SI
     r.copy_from_slice(&sig[WIRE_SALT_OFF..WIRE_SALT_OFF + SALT_LEN]);
     let k_1 = kv_eng.compress_at(&r, t_k_1(PID));
     let mu = hash_message_slice(&k_1, message);
-    verify_core_opt(&kv_eng, vk, &mu, sig)
+    verify_core_fast(&kv_eng, vk, &mu, sig)
 }
 
 #[inline(never)]
-fn verify_core_opt(kv_eng: &HashEngine, vk: &[u8; SIGNET_ID_LEN], mu: &[u8; 32], sig: &[u8; SIG_LEN]) -> bool {
+fn verify_core_fast(kv_eng: &HashEngine, vk: &[u8; SIGNET_ID_LEN], mu: &[u8; 32], sig: &[u8; SIG_LEN]) -> bool {
     let ctr_f = u32::from_le_bytes(sig[WIRE_CTR_F_OFF..WIRE_CTR_F_OFF + 4].try_into().unwrap());
     let x0 = kv_eng.compress_at(mu, t_h_subset(PID, ctr_f));
     let Some((j, fors_idx)) = parse_subset(&x0) else {
@@ -784,17 +913,13 @@ fn verify_core_opt(kv_eng: &HashEngine, vk: &[u8; SIGNET_ID_LEN], mu: &[u8; 32],
     let pub_key = expand_pub_key_24(&pk_seed);
     let pub_eng = HashEngine::new(pub_key, Dispatch::OnCore);
 
-    let (ckpt_chunks, rem_c) = sig[WIRE_CKPTS_OFF..WIRE_FORS_LEAVES_OFF].as_chunks::<N>();
-    assert!(rem_c.is_empty());
-    let ckpts: [[u8; N]; CKPT_COUNT] = [ckpt_chunks[0], ckpt_chunks[1], ckpt_chunks[2], ckpt_chunks[3]];
-
-    let (fors_leaf_chunks, rem_f) = sig[WIRE_FORS_LEAVES_OFF..WIRE_WOTS_OFF].as_chunks::<N>();
-    assert!(rem_f.is_empty());
+    let ckpts = sig[WIRE_CKPTS_OFF..WIRE_FORS_LEAVES_OFF].as_chunks::<N>().0;
+    let fors_leaves = sig[WIRE_FORS_LEAVES_OFF..WIRE_WOTS_OFF].as_chunks::<N>().0;
 
     // Phase 1: 19 lanes (16 FORS leaves + 3 H_WOTS)
     let mut p1_in = [[0u8; N]; 19];
     let mut p1_ctr = [0u64; 19];
-    p1_in[..FORS_K].copy_from_slice(fors_leaf_chunks);
+    p1_in[..FORS_K].copy_from_slice(fors_leaves);
     for m in 0..FORS_K {
         p1_ctr[m] = t_fors_leaf(co.j, (m * FORS_T + usize::from(fors_idx[m])) as u16);
     }
@@ -813,23 +938,21 @@ fn verify_core_opt(kv_eng: &HashEngine, vk: &[u8; SIGNET_ID_LEN], mu: &[u8; 32],
         }
         digits[l] = d;
     }
-    let mut cur_fors = [[0u8; N]; FORS_K];
-    cur_fors.copy_from_slice(&p1_out[..FORS_K]);
 
-    // Phase 2+3: Zero-copy prefix-sorted WOTS+C chains + 4-ary OTK
-    let ht_leaves = verify_wots_f2_opt(&pub_eng, &co.gi, &digits, &sig[WIRE_WOTS_OFF..WIRE_MERKLE_OFF]);
+    // Phase 2+3: Zero-copy ping-pong WOTS+C (0 chain memcpy!) + in-place 4-ary OTK
+    let ht_leaves = verify_wots_pingpong(&pub_eng, &co.gi, &digits, &sig[WIRE_WOTS_OFF..WIRE_MERKLE_OFF]);
 
-    // Phase 4: 11 waves [20 x 7, 16 x 4] over zero-copy 16-byte sibling slice
-    let (sibs, rem_m) = sig[WIRE_MERKLE_OFF..].as_chunks::<N>();
-    assert!(rem_m.is_empty() && sibs.len() == TOTAL_SIBLINGS);
+    // Phase 4: 11 waves [20 x 7, 16 x 4] with ZERO cur memcpy (direct write into `cur`)!
+    let sibs = sig[WIRE_MERKLE_OFF..].as_chunks::<N>().0;
+    let mut cur = [[0u8; N]; 20];
+    cur[..16].copy_from_slice(&p1_out[..16]);
+    cur[16] = ht_leaves[0];
+    cur[17] = ht_leaves[1];
+    cur[18] = ht_leaves[2];
+    cur[19] = ckpts[3];
 
-    let mut cur_l0 = ht_leaves[0];
-    let mut cur_l1 = ht_leaves[1];
-    let mut cur_l2_lo = ht_leaves[2];
-    let mut cur_l2_hi = ckpts[3];
     let mut m_in = [[0u8; 32]; 20];
     let mut m_ctr = [0u64; 20];
-    let mut m_out = [[0u8; N]; 20];
     let mut si = 0usize;
 
     #[inline(always)]
@@ -848,76 +971,73 @@ fn verify_core_opt(kv_eng: &HashEngine, vk: &[u8; SIGNET_ID_LEN], mu: &[u8; 32],
         let shift_m = FORS_A - 1 - w;
         for m in 0..FORS_K {
             let idx = usize::from(fors_idx[m]) >> w;
-            pack_pair(&mut m_in[m], &cur_fors[m], &sibs[si], idx & 1);
+            pack_pair(&mut m_in[m], &cur[m], &sibs[si], idx & 1);
             m_ctr[m] = t_fors_node(co.j, h_u8, ((m << shift_m) + (idx >> 1)) as u16);
             si += 1;
         }
         let i0 = usize::from(co.leaf[0]) >> w;
-        pack_pair(&mut m_in[16], &cur_l0, &sibs[si], i0 & 1);
+        pack_pair(&mut m_in[16], &cur[16], &sibs[si], i0 & 1);
         m_ctr[16] = t_ht_node(0, co.tree[0], h_u8, (i0 >> 1) as u16);
         si += 1;
 
         let i1 = usize::from(co.leaf[1]) >> w;
-        pack_pair(&mut m_in[17], &cur_l1, &sibs[si], i1 & 1);
+        pack_pair(&mut m_in[17], &cur[17], &sibs[si], i1 & 1);
         m_ctr[17] = t_ht_node(1, co.tree[1], h_u8, (i1 >> 1) as u16);
         si += 1;
 
         let i2lo = usize::from(co.leaf[2]) >> w;
-        pack_pair(&mut m_in[18], &cur_l2_lo, &sibs[si], i2lo & 1);
+        pack_pair(&mut m_in[18], &cur[18], &sibs[si], i2lo & 1);
         m_ctr[18] = t_ht_node(2, 0, h_u8, (i2lo >> 1) as u16);
         si += 1;
 
         let i2hi = usize::from(co.leaf[2]) >> (TOP_LOW_H + w);
-        pack_pair(&mut m_in[19], &cur_l2_hi, &sibs[si], i2hi & 1);
+        pack_pair(&mut m_in[19], &cur[19], &sibs[si], i2hi & 1);
         m_ctr[19] = t_ht_node(2, 0, (TOP_LOW_H + w + 1) as u8, (i2hi >> 1) as u16);
         si += 1;
 
-        pub_eng.compress_many_32(&m_in, &m_ctr, &mut m_out);
-        cur_fors.copy_from_slice(&m_out[..16]);
-        cur_l0 = m_out[16];
-        cur_l1 = m_out[17];
-        cur_l2_lo = m_out[18];
-        cur_l2_hi = m_out[19];
+        pub_eng.compress_many_32(&m_in, &m_ctr, &mut cur);
     }
     for w in 7..FORS_A {
         let h_u8 = (w + 1) as u8;
         let shift_m = FORS_A - 1 - w;
         for m in 0..FORS_K {
             let idx = usize::from(fors_idx[m]) >> w;
-            pack_pair(&mut m_in[m], &cur_fors[m], &sibs[si], idx & 1);
+            pack_pair(&mut m_in[m], &cur[m], &sibs[si], idx & 1);
             m_ctr[m] = t_fors_node(co.j, h_u8, ((m << shift_m) + (idx >> 1)) as u16);
             si += 1;
         }
-        pub_eng.compress_many_32(&m_in[..16], &m_ctr[..16], &mut m_out[..16]);
-        cur_fors.copy_from_slice(&m_out[..16]);
+        pub_eng.compress_many_32(&m_in[..16], &m_ctr[..16], &mut cur[..16]);
     }
-    assert_eq!(si, TOTAL_SIBLINGS);
 
-    let comp_val0 = fold_h_commit_zc(&pub_eng, co.j, &cur_fors);
-    let comp_vk = pub_eng.compress_at(&cur_l2_hi, t_k_v(PID));
+    let fors_roots: &[[u8; N]; FORS_K] = cur[..16].try_into().unwrap();
+    let comp_val0 = fold_h_commit_zc(&pub_eng, co.j, fors_roots);
+    let comp_vk = pub_eng.compress_at(&cur[19], t_k_v(PID));
 
     let mut a1 = [0u8; 32];
     let mut b1 = [0u8; 32];
     a1[..N].copy_from_slice(&comp_val0);
-    a1[N..].copy_from_slice(&cur_l0);
+    a1[N..].copy_from_slice(&cur[16]);
     b1[..N].copy_from_slice(&ckpts[0]);
     b1[N..].copy_from_slice(&ckpts[1]);
 
     let mut a2 = [0u8; 32];
     let mut b2 = [0u8; 32];
-    a2[..N].copy_from_slice(&cur_l1);
-    a2[N..].copy_from_slice(&cur_l2_lo);
+    a2[..N].copy_from_slice(&cur[17]);
+    a2[N..].copy_from_slice(&cur[18]);
     b2[..N].copy_from_slice(&ckpts[2]);
     b2[N..].copy_from_slice(&ckpts[3]);
 
     Hash::from(a1) == Hash::from(b1) && Hash::from(a2) == Hash::from(b2) && Hash::from(comp_vk) == Hash::from(*vk)
 }
 
-#[inline(never)]
-fn verify_wots_f2_opt(pub_eng: &HashEngine, gis: &[u32; HT_LAYERS], digits: &[[u8; WOTS_LEN]; HT_LAYERS], wots_wire: &[u8]) -> [[u8; N]; HT_LAYERS] {
-    let (wots_chunks, rem) = wots_wire.as_chunks::<N>();
-    assert!(rem.is_empty() && wots_chunks.len() == 192);
-
+/// Zero-copy ping-pong WOTS+C verify:
+///   - `d=3` placed in `w_a[0..c3]` -> step 1 writes `w_b[0..c3]`
+///   - `d=2` pre-placed in `w_b[c3..c32]` -> step 2 reads `w_b[0..c32]`, writes `w_a[0..c32]`
+///   - `d=1` pre-placed in `w_a[c32..n_nz]` -> step 3 reads `w_a[0..n_nz]`, writes `w_b[0..n_nz]`
+/// Eliminates ALL 2,304 B of chain memcpy + inlines cleanly into `verify_core_fast`!
+#[inline(always)]
+fn verify_wots_pingpong(pub_eng: &HashEngine, gis: &[u32; HT_LAYERS], digits: &[[u8; WOTS_LEN]; HT_LAYERS], wots_wire: &[u8]) -> [[u8; N]; HT_LAYERS] {
+    let wots_chunks = wots_wire.as_chunks::<N>().0;
     let mut cnt = [0usize; 4];
     for l in 0..HT_LAYERS {
         for &d in &digits[l] {
@@ -929,7 +1049,8 @@ fn verify_wots_f2_opt(pub_eng: &HashEngine, gis: &[u32; HT_LAYERS], digits: &[[u
     let n_nz = c32 + cnt[1];
 
     let mut buf = [[0u8; N]; 192];
-    let mut w_in = [[0u8; N]; 192];
+    let mut w_a = [[0u8; N]; 192];
+    let mut w_b = [[0u8; N]; 192];
     let mut w_ctr = [0u64; 192];
     let mut w_dst = [0u16; 192];
     let mut cur_pos = [0usize, c32, c3, 0];
@@ -940,51 +1061,54 @@ fn verify_wots_f2_opt(pub_eng: &HashEngine, gis: &[u32; HT_LAYERS], digits: &[[u
         let base = l * WOTS_LEN;
         for (c, &d) in digits[l].iter().enumerate() {
             let g_idx = base + c;
-            if d == 0 {
-                buf[g_idx] = wots_chunks[g_idx];
-            } else {
-                let slot = cur_pos[usize::from(d)];
-                cur_pos[usize::from(d)] = slot + 1;
-                w_in[slot] = wots_chunks[g_idx];
-                w_ctr[slot] = t_wots_chain(l_u8, gi, c as u8, WOTS_STEPS - d);
-                w_dst[slot] = g_idx as u16;
+            match d {
+                0 => buf[g_idx] = wots_chunks[g_idx],
+                2 => {
+                    let slot = cur_pos[2];
+                    cur_pos[2] = slot + 1;
+                    w_b[slot] = wots_chunks[g_idx];
+                    w_ctr[slot] = t_wots_chain(l_u8, gi, c as u8, 1);
+                    w_dst[slot] = g_idx as u16;
+                }
+                _ => {
+                    // d == 3 -> w_a[0..c3] (step 0), d == 1 -> w_a[c32..n_nz] (step 2)
+                    let slot = cur_pos[usize::from(d)];
+                    cur_pos[usize::from(d)] = slot + 1;
+                    w_a[slot] = wots_chunks[g_idx];
+                    w_ctr[slot] = t_wots_chain(l_u8, gi, c as u8, WOTS_STEPS - d);
+                    w_dst[slot] = g_idx as u16;
+                }
             }
         }
     }
 
-    let mut w_out = [[0u8; N]; 192];
     if c3 > 0 {
-        pub_eng.compress_many_16(&w_in[..c3], &w_ctr[..c3], &mut w_out[..c3]);
-        w_in[..c3].copy_from_slice(&w_out[..c3]);
+        pub_eng.compress_many_16(&w_a[..c3], &w_ctr[..c3], &mut w_b[..c3]);
         for ctr in &mut w_ctr[..c3] {
             *ctr += 1;
         }
     }
     if c32 > 0 {
-        pub_eng.compress_many_16(&w_in[..c32], &w_ctr[..c32], &mut w_out[..c32]);
-        w_in[..c32].copy_from_slice(&w_out[..c32]);
+        pub_eng.compress_many_16(&w_b[..c32], &w_ctr[..c32], &mut w_a[..c32]);
         for ctr in &mut w_ctr[..c32] {
             *ctr += 1;
         }
     }
     if n_nz > 0 {
-        pub_eng.compress_many_16(&w_in[..n_nz], &w_ctr[..n_nz], &mut w_out[..n_nz]);
+        pub_eng.compress_many_16(&w_a[..n_nz], &w_ctr[..n_nz], &mut w_b[..n_nz]);
         for i in 0..n_nz {
-            buf[usize::from(w_dst[i])] = w_out[i];
+            buf[usize::from(w_dst[i])] = w_b[i];
         }
     }
 
-    // Zero-copy 4-ary WOTS_OTK: 48 -> 12 -> 3
+    // Reuse `w_b[..48]` and `w_a[..12]` for zero-stack-growth 4-ary WOTS_OTK: 48 -> 12 -> 3
     for l in 0..HT_LAYERS {
         let base = t_wots_otk(l as u8, gis[l], 0, 0);
         for q in 0..16 {
             w_ctr[l * 16 + q] = base + (q as u64);
         }
     }
-    let (blk0, r0) = buf.as_flattened().as_chunks::<64>();
-    assert!(r0.is_empty());
-    let mut mid0 = [[0u8; N]; 48];
-    pub_eng.compress_many_64(blk0, &w_ctr[..48], &mut mid0);
+    pub_eng.compress_many_64(buf.as_flattened().as_chunks::<64>().0, &w_ctr[..48], &mut w_b[..48]);
 
     for l in 0..HT_LAYERS {
         let base = t_wots_otk(l as u8, gis[l], 1, 0);
@@ -993,18 +1117,13 @@ fn verify_wots_f2_opt(pub_eng: &HashEngine, gis: &[u32; HT_LAYERS], digits: &[[u
         w_ctr[l * 4 + 2] = base + 2;
         w_ctr[l * 4 + 3] = base + 3;
     }
-    let (blk1, r1) = mid0.as_flattened().as_chunks::<64>();
-    assert!(r1.is_empty());
-    let mut mid1 = [[0u8; N]; 12];
-    pub_eng.compress_many_64(blk1, &w_ctr[..12], &mut mid1);
+    pub_eng.compress_many_64(w_b[..48].as_flattened().as_chunks::<64>().0, &w_ctr[..12], &mut w_a[..12]);
 
     for l in 0..HT_LAYERS {
         w_ctr[l] = t_wots_otk(l as u8, gis[l], 2, 0);
     }
-    let (blk2, r2) = mid1.as_flattened().as_chunks::<64>();
-    assert!(r2.is_empty());
     let mut ht_leaves = [[0u8; N]; HT_LAYERS];
-    pub_eng.compress_many_64(blk2, &w_ctr[..3], &mut ht_leaves);
+    pub_eng.compress_many_64(w_a[..12].as_flattened().as_chunks::<64>().0, &w_ctr[..3], &mut ht_leaves);
     ht_leaves
 }
 
