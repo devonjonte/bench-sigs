@@ -3148,6 +3148,10 @@ fn main() {
     while i < args.len() {
         match args[i].as_str() {
             "--self-test" => self_test = true,
+            "--profile-0x63" => {
+                opt0x63::profile_0x63();
+                return;
+            }
             "--when-quiet" => when_quiet = true,
             "--sizes-fast" => fast_sizes = true,
             "--contender" => {

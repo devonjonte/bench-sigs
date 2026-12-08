@@ -1060,3 +1060,269 @@ impl OptSignet {
         assert!(verify_opt(&self.vk, msg, out, self.cfg.verify_mode));
     }
 }
+
+/// Nanosecond phase-by-phase profiler for KeyGen, Sign, and Verify on `PID = 0x63`.
+pub fn profile_0x63() {
+    use std::time::Instant;
+    blake3_servil_core::initialize();
+    let seed = [0x42u8; 32];
+    let sk_key = *convenience::hash_with(Mode::DeriveKey(CTX_SECRET_SEED), &seed).as_bytes();
+    let xof = convenience::Hasher::new(Mode::Keyed(&sk_key), Some(0)).finalize_xof();
+    let pk_full = *convenience::hash_with(Mode::DeriveKey(CTX_PUBLIC_SEED), &seed).as_bytes();
+    let pk_seed: [u8; PK_SEED_LEN] = pk_full[..PK_SEED_LEN].try_into().unwrap();
+    let pub_key = expand_pub_key(&pk_seed);
+    let pub_bulk = TreeHasher::new(Mode::Keyed(&pub_key));
+    let pub_oc = TreeHasher::new(Mode::Keyed(&pub_key)).on_this_core();
+
+    // --- 1. KEYGEN BREAKDOWN (tile = 64, 5 reps) ---
+    let tile = 64usize;
+    let mut sc = Scratch::new(tile, 2048);
+    let mut nodes = vec![[0u8; N]; HOST_TOP_SLOTS];
+    let (mut t_prf, mut t_ch, mut t_otk0_ctr, mut t_otk0, mut t_otk1, mut t_otk2, mut t_h1, mut t_h2) = (0u128, 0, 0, 0, 0, 0, 0, 0);
+    let kg_reps = 3u128;
+    for _ in 0..kg_reps {
+        for f_idx in 0..(L2_LEAVES / tile) {
+            let gi_start = (f_idx * tile) as u32;
+            let n_chains = tile * WOTS_LEN;
+            let s0 = Instant::now();
+            let mut r = xof.clone();
+            r.set_position(t_wots_prf(2, gi_start, 0) << 6);
+            r.fill(sc.w_raw[..n_chains].as_flattened_mut());
+            t_prf += s0.elapsed().as_nanos();
+
+            let s1 = Instant::now();
+            pub_bulk.compress_chains_16_strided_trunc16(&sc.w_raw[..n_chains], t_wots_chain(2, gi_start, 0, 0), 4, 3, &mut sc.w_cur[..n_chains]);
+            t_ch += s1.elapsed().as_nanos();
+
+            let s2 = Instant::now();
+            let n0 = tile * 16;
+            let mut base = t_wots_otk(2, gi_start, 0, 0);
+            for i in 0..tile {
+                let dst = &mut sc.w_ctrs[i * 16..(i + 1) * 16];
+                for q in 0..16 { dst[q] = base + q as u64; }
+                base += 64;
+            }
+            t_otk0_ctr += s2.elapsed().as_nanos();
+
+            let s3 = Instant::now();
+            let (blk0, _) = sc.w_cur[..n_chains].as_flattened().as_chunks::<64>();
+            pub_bulk.compress_many_at_trunc16(blk0, &sc.w_ctrs[..n0], &mut sc.w_mid0[..n0]);
+            t_otk0 += s3.elapsed().as_nanos();
+
+            let s4 = Instant::now();
+            let n1 = tile * 4;
+            let mut base = t_wots_otk(2, gi_start, 1, 0);
+            for i in 0..tile {
+                let dst = &mut sc.w_ctrs[i * 4..(i + 1) * 4];
+                dst[0] = base; dst[1] = base + 1; dst[2] = base + 2; dst[3] = base + 3;
+                base += 64;
+            }
+            let (blk1, _) = sc.w_mid0[..n0].as_flattened().as_chunks::<64>();
+            pub_bulk.compress_many_at_trunc16(blk1, &sc.w_ctrs[..n1], &mut sc.w_mid1[..n1]);
+            t_otk1 += s4.elapsed().as_nanos();
+
+            let s5 = Instant::now();
+            let mut base = t_wots_otk(2, gi_start, 2, 0);
+            for slot in &mut sc.w_ctrs[..tile] { *slot = base; base += 64; }
+            let (blk2, _) = sc.w_mid1[..n1].as_flattened().as_chunks::<64>();
+            pub_bulk.compress_many_at_trunc16(blk2, &sc.w_ctrs[..tile], &mut sc.w_leaves[..tile]);
+            t_otk2 += s5.elapsed().as_nanos();
+
+            let s6 = Instant::now();
+            let (pairs, _) = sc.w_leaves[..tile].as_flattened().as_chunks::<32>();
+            let base_u = (f_idx * (tile / 2)) as u16;
+            let h1_dst = top_heap_slot(1, usize::from(base_u));
+            pub_bulk.compress_many_32_sequential_trunc16(pairs, t_ht_node(2, 0, 1, base_u), &mut nodes[h1_dst..h1_dst + tile / 2]);
+            t_h1 += s6.elapsed().as_nanos();
+        }
+        let s7 = Instant::now();
+        for h in 2..=H_L2 {
+            let n_parents = 1usize << (H_L2 - h);
+            let child_off = top_heap_slot(h - 1, 0);
+            let parent_off = top_heap_slot(h, 0);
+            let (parents_buf, children_buf) = nodes.split_at_mut(child_off);
+            let (pairs, _) = children_buf[..2 * n_parents].as_flattened().as_chunks::<32>();
+            let eng = if n_parents >= 32 { &pub_bulk } else { &pub_oc };
+            eng.compress_many_32_sequential_trunc16(pairs, t_ht_node(2, 0, h as u8, 0), &mut parents_buf[parent_off..parent_off + n_parents]);
+        }
+        t_h2 += s7.elapsed().as_nanos();
+    }
+    let kg_tot = (t_prf + t_ch + t_otk0_ctr + t_otk0 + t_otk1 + t_otk2 + t_h1 + t_h2) as f64 / kg_reps as f64;
+    println!("=== KEYGEN BREAKDOWN (total = {:.2} ms) ===", kg_tot / 1e6);
+    for (k, v) in [
+        ("WOTS_PRF (1.05M XOF)", t_prf),
+        ("WOTS_CHAIN (12.58M)", t_ch),
+        ("WOTS_OTK0 ctrs fill", t_otk0_ctr),
+        ("WOTS_OTK0 (1.05M 64B)", t_otk0),
+        ("WOTS_OTK1 (262k 64B)", t_otk1),
+        ("WOTS_OTK2 (65k 64B)", t_otk2),
+        ("HT_NODE h=1 (32k)", t_h1),
+        ("HT_NODE h=2..16 (32k)", t_h2),
+    ] {
+        let ms = v as f64 / kg_reps as f64 / 1e6;
+        println!("  {:24s}: {:7.2} ms ({:5.1}%)", k, ms, 100.0 * ms / (kg_tot / 1e6));
+    }
+
+    // --- 2. VERIFY BREAKDOWN (2000 reps over 16 fresh sigs) ---
+    let cfg = OptConfig { kg_tile: 64, fors_tile_leaves: 2048, wots_grind_batch: 64, l2_sib_bulk: true, verify_mode: VerifyMode::OrderOnlyPingPongP19 };
+    let osk = OptSignet::from_seed(&seed, cfg);
+    let vk = *osk.vk();
+    let msg = [0xABu8; 64];
+    let mut sigs = vec![[0u8; IMPRINT_LEN]; 16];
+    for i in 0..16 {
+        let mut r = [0x11u8; 32];
+        r[0] = i as u8;
+        osk.sign_deterministic(&r, &msg, &mut sigs[i]);
+    }
+
+    let mut vt = [0u128; 14];
+    let vnames = [
+        "01 K_1 + mu + H_SUBSET",
+        "02 pub_th setup + P1(19)",
+        "03 WOTS decode+scatter",
+        "04 WOTS step1 (c3)",
+        "05 WOTS step2 (c32)",
+        "06 WOTS step3 + writeback",
+        "07 OTK lvl0 (48)",
+        "08 OTK lvl1 (12)",
+        "09 OTK lvl2 (3)",
+        "10 Merkle waves 0..6 (7x20)",
+        "11 Merkle wave 7 (19)",
+        "12 Merkle waves 8..9 (2x16)",
+        "13 H_COMMIT (4+1)",
+        "14 K_V + ct_eq",
+    ];
+    let vreps = 2000usize;
+    for rep in 0..vreps {
+        let sig = &sigs[rep & 15];
+        let mut t = Instant::now();
+        let kv_th = TreeHasher::new(Mode::Keyed(&vk)).on_this_core();
+        let r: &[u8; 32] = sig[0..32].try_into().unwrap();
+        let k_1 = *kv_th.compress_at(r, t_k_1()).as_bytes();
+        let mu = hash_msg_slice(&k_1, &msg);
+        let ctr_f = u32::from_le_bytes(sig[WIRE_CTR_F_OFF..WIRE_CTR_F_OFF + 4].try_into().unwrap());
+        let x0 = *kv_th.compress_at(&mu, t_h_subset(ctr_f)).as_bytes();
+        let (j, fors_idx) = parse_subset_fast(&x0).unwrap();
+        let mut ctr_w = [0u32; 3];
+        for l in 0..3 { ctr_w[l] = u32::from_le_bytes(sig[WIRE_CTR_W_OFF + 4 * l..WIRE_CTR_W_OFF + 4 * l + 4].try_into().unwrap()); }
+        let gi = [j, j >> 7, j >> 15];
+        let tree = [j >> 7, j >> 15, 0];
+        let leaf = [(j & 0x7F) as u16, ((j >> 7) & 0xFF) as u16, (j >> 15) as u16];
+        vt[0] += t.elapsed().as_nanos(); t = Instant::now();
+
+        let pk_seed: &[u8; 24] = sig[WIRE_PK_SEED_OFF..WIRE_PK_SEED_OFF + 24].try_into().unwrap();
+        let pub_th = TreeHasher::new(Mode::Keyed(&expand_pub_key(pk_seed))).on_this_core();
+        let (ckpt_slice, _) = sig[WIRE_CKPTS_OFF..WIRE_FORS_LEAVES_OFF].as_chunks::<N>();
+        let ckpts = [ckpt_slice[0], ckpt_slice[1], ckpt_slice[2], ckpt_slice[3]];
+        let (fors_raw, _) = sig[WIRE_FORS_LEAVES_OFF..WIRE_WOTS_OFF].as_chunks::<N>();
+        let mut p1_in = [[0u8; N]; 19];
+        let mut p1_ctr = [0u64; 19];
+        p1_in[..16].copy_from_slice(fors_raw);
+        for m in 0..16 { p1_ctr[m] = t_fors_leaf(j, (m * FORS_T + usize::from(fors_idx[m])) as u16); }
+        for l in 0..3 { p1_in[16 + l] = ckpts[l]; p1_ctr[16 + l] = t_h_wots(l as u8, gi[l], ctr_w[l]); }
+        let mut p1_out = [[0u8; N]; 19];
+        pub_th.compress_many_at_trunc16(&p1_in, &p1_ctr, &mut p1_out);
+        vt[1] += t.elapsed().as_nanos(); t = Instant::now();
+
+        let mut digits = [[0u8; 64]; 3];
+        for l in 0..3 { digits[l] = unpack_wots_digits_fast(&p1_out[16 + l]); }
+        let (wots_chunks, _) = sig[WIRE_WOTS_OFF..WIRE_MERKLE_OFF].as_chunks::<N>();
+        let mut cnt = [0usize; 4];
+        for ld in &digits { for &d in ld { cnt[usize::from(d)] += 1; } }
+        let c3 = cnt[3]; let c32 = c3 + cnt[2]; let n_nz = c32 + cnt[1];
+        let mut cur_pos = [0usize, c32, c3, 0];
+        let mut buf = [[0u8; N]; 192];
+        let mut w_a = [[0u8; N]; 192];
+        let mut w_b = [[0u8; N]; 192];
+        let mut w_ctr = [0u64; 192];
+        let mut w_dst = [0u16; 192];
+        for l in 0..3 {
+            let base_ctr = t_wots_chain(l as u8, gi[l], 0, 0);
+            let base = l * 64;
+            for c in 0..64 {
+                let g = base + c; let d = digits[l][c];
+                match d {
+                    0 => buf[g] = wots_chunks[g],
+                    2 => { let s = cur_pos[2]; cur_pos[2] = s + 1; w_b[s] = wots_chunks[g]; w_ctr[s] = base_ctr | ((c as u64) << 2) | 1; w_dst[s] = g as u16; }
+                    _ => { let s = cur_pos[usize::from(d)]; cur_pos[usize::from(d)] = s + 1; w_a[s] = wots_chunks[g]; w_ctr[s] = base_ctr | ((c as u64) << 2) | u64::from(3 - d); w_dst[s] = g as u16; }
+                }
+            }
+        }
+        vt[2] += t.elapsed().as_nanos(); t = Instant::now();
+
+        if c3 > 0 { pub_th.compress_many_at_trunc16(&w_a[..c3], &w_ctr[..c3], &mut w_b[..c3]); for x in &mut w_ctr[..c3] { *x += 1; } }
+        vt[3] += t.elapsed().as_nanos(); t = Instant::now();
+
+        if c32 > 0 { pub_th.compress_many_at_trunc16(&w_b[..c32], &w_ctr[..c32], &mut w_a[..c32]); for x in &mut w_ctr[..c32] { *x += 1; } }
+        vt[4] += t.elapsed().as_nanos(); t = Instant::now();
+
+        if n_nz > 0 { pub_th.compress_many_at_trunc16(&w_a[..n_nz], &w_ctr[..n_nz], &mut w_b[..n_nz]); for i in 0..n_nz { buf[usize::from(w_dst[i])] = w_b[i]; } }
+        vt[5] += t.elapsed().as_nanos(); t = Instant::now();
+
+        for l in 0..3 { let b = t_wots_otk(l as u8, gi[l], 0, 0); for q in 0..16 { w_ctr[l * 16 + q] = b + q as u64; } }
+        pub_th.compress_many_at_trunc16(buf.as_flattened().as_chunks::<64>().0, &w_ctr[..48], &mut w_b[..48]);
+        vt[6] += t.elapsed().as_nanos(); t = Instant::now();
+
+        for l in 0..3 { let b = t_wots_otk(l as u8, gi[l], 1, 0); for q in 0..4 { w_ctr[l * 4 + q] = b + q as u64; } }
+        pub_th.compress_many_at_trunc16(w_b[..48].as_flattened().as_chunks::<64>().0, &w_ctr[..12], &mut w_a[..12]);
+        vt[7] += t.elapsed().as_nanos(); t = Instant::now();
+
+        for l in 0..3 { w_ctr[l] = t_wots_otk(l as u8, gi[l], 2, 0); }
+        let mut ht_leaves = [[0u8; N]; 3];
+        pub_th.compress_many_at_trunc16(w_a[..12].as_flattened().as_chunks::<64>().0, &w_ctr[..3], &mut ht_leaves);
+        vt[8] += t.elapsed().as_nanos(); t = Instant::now();
+
+        let (sibs, _) = sig[WIRE_MERKLE_OFF..].as_chunks::<N>();
+        let mut cur = [[0u8; N]; 20];
+        cur[..16].copy_from_slice(&p1_out[..16]);
+        cur[16] = ht_leaves[0]; cur[17] = ht_leaves[1]; cur[18] = ht_leaves[2]; cur[19] = ckpts[3];
+        let mut m_in = [[0u8; 32]; 20];
+        let mut m_ctr = [0u64; 20];
+        let mut si = 0usize;
+        for w in 0..7 {
+            let h_u8 = (w + 1) as u8; let sm = 9 - w;
+            for m in 0..16 { let idx = usize::from(fors_idx[m]) >> w; order_pair_branchless(&mut m_in[m], &cur[m], &sibs[si], (idx & 1) != 0); m_ctr[m] = t_fors_node(j, h_u8, ((m << sm) + (idx >> 1)) as u16); si += 1; }
+            let i0 = usize::from(leaf[0]) >> w; order_pair_branchless(&mut m_in[16], &cur[16], &sibs[si], (i0 & 1) != 0); m_ctr[16] = t_ht_node(0, tree[0], h_u8, (i0 >> 1) as u16); si += 1;
+            let i1 = usize::from(leaf[1]) >> w; order_pair_branchless(&mut m_in[17], &cur[17], &sibs[si], (i1 & 1) != 0); m_ctr[17] = t_ht_node(1, tree[1], h_u8, (i1 >> 1) as u16); si += 1;
+            let i2 = usize::from(leaf[2]) >> w; order_pair_branchless(&mut m_in[18], &cur[18], &sibs[si], (i2 & 1) != 0); m_ctr[18] = t_ht_node(2, 0, h_u8, (i2 >> 1) as u16); si += 1;
+            let ih = usize::from(leaf[2]) >> (8 + w); order_pair_branchless(&mut m_in[19], &cur[19], &sibs[si], (ih & 1) != 0); m_ctr[19] = t_ht_node(2, 0, (9 + w) as u8, (ih >> 1) as u16); si += 1;
+            pub_th.compress_many_at_trunc16(&m_in, &m_ctr, &mut cur);
+        }
+        let cur_l0 = cur[16];
+        vt[9] += t.elapsed().as_nanos(); t = Instant::now();
+
+        {
+            let w = 7; let h_u8 = 8u8; let sm = 2;
+            for m in 0..16 { let idx = usize::from(fors_idx[m]) >> w; order_pair_branchless(&mut m_in[m], &cur[m], &sibs[si], (idx & 1) != 0); m_ctr[m] = t_fors_node(j, h_u8, ((m << sm) + (idx >> 1)) as u16); si += 1; }
+            let i1 = usize::from(leaf[1]) >> w; order_pair_branchless(&mut m_in[16], &cur[17], &sibs[si], (i1 & 1) != 0); m_ctr[16] = t_ht_node(1, tree[1], h_u8, (i1 >> 1) as u16); si += 1;
+            let i2 = usize::from(leaf[2]) >> w; order_pair_branchless(&mut m_in[17], &cur[18], &sibs[si], (i2 & 1) != 0); m_ctr[17] = t_ht_node(2, 0, h_u8, (i2 >> 1) as u16); si += 1;
+            let ih = usize::from(leaf[2]) >> 15; order_pair_branchless(&mut m_in[18], &cur[19], &sibs[si], (ih & 1) != 0); m_ctr[18] = t_ht_node(2, 0, 16, (ih >> 1) as u16); si += 1;
+            pub_th.compress_many_at_trunc16(&m_in[..19], &m_ctr[..19], &mut cur[..19]);
+        }
+        let (cur_l1, cur_l2_lo, cur_l2_hi) = (cur[16], cur[17], cur[18]);
+        vt[10] += t.elapsed().as_nanos(); t = Instant::now();
+
+        for w in 8..10 {
+            let h_u8 = (w + 1) as u8; let sm = 9 - w;
+            for m in 0..16 { let idx = usize::from(fors_idx[m]) >> w; order_pair_branchless(&mut m_in[m], &cur[m], &sibs[si], (idx & 1) != 0); m_ctr[m] = t_fors_node(j, h_u8, ((m << sm) + (idx >> 1)) as u16); si += 1; }
+            pub_th.compress_many_at_trunc16(&m_in[..16], &m_ctr[..16], &mut cur[..16]);
+        }
+        vt[11] += t.elapsed().as_nanos(); t = Instant::now();
+
+        let hc_ctr0 = [t_h_commit(j, 0, 0), t_h_commit(j, 0, 1), t_h_commit(j, 0, 2), t_h_commit(j, 0, 3)];
+        let mut mid4 = [[0u8; N]; 4];
+        pub_th.compress_many_at_trunc16(cur[..16].as_flattened().as_chunks::<64>().0, &hc_ctr0, &mut mid4);
+        let val0: [u8; N] = pub_th.compress_at(mid4.as_flattened(), t_h_commit(j, 1, 0)).as_bytes()[..N].try_into().unwrap();
+        vt[12] += t.elapsed().as_nanos(); t = Instant::now();
+
+        let cvk = *pub_th.compress_at(&cur_l2_hi, t_k_v()).as_bytes();
+        assert!(ct_eq_4_nodes_and_vk(&[val0, cur_l0, cur_l1, cur_l2_lo], &ckpts, &cvk, &vk));
+        vt[13] += t.elapsed().as_nanos();
+    }
+    let vtot: f64 = vt.iter().sum::<u128>() as f64 / vreps as f64;
+    println!("=== VERIFY BREAKDOWN (total = {:.0} ns) ===", vtot);
+    for (name, &val) in vnames.iter().zip(vt.iter()) {
+        let ns = val as f64 / vreps as f64;
+        println!("  {:28s}: {:6.0} ns ({:5.1}%)", name, ns, 100.0 * ns / vtot);
+    }
+}
