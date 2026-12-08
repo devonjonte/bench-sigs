@@ -155,6 +155,8 @@ fn ct_eq_4_nodes_and_vk(a: &[[u8; N]; 4], b: &[[u8; N]; 4], comp_vk: &[u8; 32], 
 
 #[derive(Clone, Copy)]
 pub enum VerifyMode {
+    /// Original zero-copy ping-pong WOTS + ONLY branchless order_pair + fast parse_subset + wots_digit_sum!
+    OrderOnlyPingPongP19,
     /// Branchless order_pair + parse_subset + ping-pong WOTS, keeping 19-lane Phase 1.
     BranchlessPingPongP19,
     /// Branchless order_pair + parse_subset + ping-pong WOTS + 16 FORS_LEAF folded into Step 3 (Phase 1 = 3 H_WOTS).
@@ -205,7 +207,7 @@ pub fn verify_opt(vk: &[u8; 32], msg: &[u8], sig: &[u8; IMPRINT_LEN], mode: Veri
     let mut digits = [[0u8; WOTS_LEN]; HT_LAYERS];
 
     match mode {
-        VerifyMode::BranchlessPingPongP19 => {
+        VerifyMode::OrderOnlyPingPongP19 | VerifyMode::BranchlessPingPongP19 => {
             let mut p1_in = [[0u8; N]; 19];
             let mut p1_ctr = [0u64; 19];
             p1_in[..FORS_K].copy_from_slice(fors_raw);
@@ -239,7 +241,9 @@ pub fn verify_opt(vk: &[u8; 32], msg: &[u8], sig: &[u8; IMPRINT_LEN], mode: Veri
     const TOTAL: usize = HT_LAYERS * WOTS_LEN;
     let (wots_chunks, _) = sig[WIRE_WOTS_OFF..WIRE_MERKLE_OFF].as_chunks::<N>();
     let mut buf = [[0u8; N]; TOTAL];
-    buf.copy_from_slice(wots_chunks);
+    if !matches!(mode, VerifyMode::OrderOnlyPingPongP19) {
+        buf.copy_from_slice(wots_chunks);
+    }
 
     let mut cnt = [0usize; 4];
     for l_digits in &digits {
@@ -253,6 +257,53 @@ pub fn verify_opt(vk: &[u8; 32], msg: &[u8], sig: &[u8; IMPRINT_LEN], mode: Veri
     let c1 = cnt[1];
 
     let ht_leaves = match mode {
+        VerifyMode::OrderOnlyPingPongP19 => {
+            let c32 = c3 + c2;
+            let n_nz = c32 + c1;
+            let mut cur_pos = [0usize, c32, c3, 0];
+            let mut w_a = [[0u8; N]; TOTAL];
+            let mut w_b = [[0u8; N]; TOTAL];
+            let mut w_ctr = [0u64; TOTAL];
+            let mut w_dst = [0u16; TOTAL];
+            for l in 0..HT_LAYERS {
+                let base_ctr = t_wots_chain(l as u8, gi[l], 0, 0);
+                let base = l * WOTS_LEN;
+                for c in 0..WOTS_LEN {
+                    let g_idx = base + c;
+                    let d = digits[l][c];
+                    match d {
+                        0 => buf[g_idx] = wots_chunks[g_idx],
+                        2 => {
+                            let slot = cur_pos[2];
+                            cur_pos[2] = slot + 1;
+                            w_b[slot] = wots_chunks[g_idx];
+                            w_ctr[slot] = base_ctr | ((c as u64) << 2) | 1;
+                            w_dst[slot] = g_idx as u16;
+                        }
+                        _ => {
+                            let slot = cur_pos[usize::from(d)];
+                            cur_pos[usize::from(d)] = slot + 1;
+                            w_a[slot] = wots_chunks[g_idx];
+                            w_ctr[slot] = base_ctr | ((c as u64) << 2) | u64::from(WOTS_STEPS - d);
+                            w_dst[slot] = g_idx as u16;
+                        }
+                    }
+                }
+            }
+            if c3 > 0 {
+                pub_th.compress_many_at_trunc16(&w_a[..c3], &w_ctr[..c3], &mut w_b[..c3]);
+                for ctr in &mut w_ctr[..c3] { *ctr += 1; }
+            }
+            if c32 > 0 {
+                pub_th.compress_many_at_trunc16(&w_b[..c32], &w_ctr[..c32], &mut w_a[..c32]);
+                for ctr in &mut w_ctr[..c32] { *ctr += 1; }
+            }
+            if n_nz > 0 {
+                pub_th.compress_many_at_trunc16(&w_a[..n_nz], &w_ctr[..n_nz], &mut w_b[..n_nz]);
+                for i in 0..n_nz { buf[usize::from(w_dst[i])] = w_b[i]; }
+            }
+            fold_otk_all(&pub_th, &gi, &buf, &mut w_a, &mut w_b, &mut w_ctr)
+        }
         VerifyMode::BranchlessPingPongP19 | VerifyMode::BranchlessPingPongFoldFors => {
             let fold_fors = matches!(mode, VerifyMode::BranchlessPingPongFoldFors);
             let c32 = c3 + c2;
@@ -611,6 +662,7 @@ fn gen_wots_tile(
 
 impl OptSignet {
     pub fn from_seed(seed: &[u8; 32], cfg: OptConfig) -> Self {
+        blake3_servil_core::initialize();
         let sk_key = *convenience::hash_with(Mode::DeriveKey(CTX_SECRET_SEED), seed).as_bytes();
         let xof = convenience::Hasher::new(Mode::Keyed(&sk_key), Some(0)).finalize_xof();
         let pk_full = *convenience::hash_with(Mode::DeriveKey(CTX_PUBLIC_SEED), seed).as_bytes();

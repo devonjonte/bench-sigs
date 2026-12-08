@@ -85,6 +85,7 @@ enum Contender {
     Blincs0x60,
     Blincs0x62,
     Blincs0x63,
+    V63Order,
     V63Pp19,
     V63PpFf,
     V63ChFf,
@@ -92,6 +93,7 @@ enum Contender {
     O63T32F1k,
     O63T64F2k,
     O63T128F16k,
+    O63T256F16k,
     Bt0x60Batch32,
     BtFors4xKg,
     BtPors8xKg,
@@ -133,6 +135,7 @@ impl Contender {
             "blincs_0x60" => Self::Blincs0x60,
             "blincs_0x62" => Self::Blincs0x62,
             "blincs_0x63" => Self::Blincs0x63,
+            "v63_order" => Self::V63Order,
             "v63_pp19" => Self::V63Pp19,
             "v63_pp_ff" => Self::V63PpFf,
             "v63_ch_ff" => Self::V63ChFf,
@@ -140,6 +143,7 @@ impl Contender {
             "o63_t32_f1k" => Self::O63T32F1k,
             "o63_t64_f2k" => Self::O63T64F2k,
             "o63_t128_f16k" => Self::O63T128F16k,
+            "o63_t256_f16k" => Self::O63T256F16k,
             "bt_0x60_batch32" => Self::Bt0x60Batch32,
             "bt_fors_4xkg" => Self::BtFors4xKg,
             "bt_pors_8xkg" => Self::BtPors8xKg,
@@ -182,6 +186,7 @@ impl Contender {
             Self::Blincs0x60 => "blincs_0x60",
             Self::Blincs0x62 => "blincs_0x62",
             Self::Blincs0x63 => "blincs_0x63",
+            Self::V63Order => "v63_order",
             Self::V63Pp19 => "v63_pp19",
             Self::V63PpFf => "v63_pp_ff",
             Self::V63ChFf => "v63_ch_ff",
@@ -189,6 +194,7 @@ impl Contender {
             Self::O63T32F1k => "o63_t32_f1k",
             Self::O63T64F2k => "o63_t64_f2k",
             Self::O63T128F16k => "o63_t128_f16k",
+            Self::O63T256F16k => "o63_t256_f16k",
             Self::Bt0x60Batch32 => "bt_0x60_batch32",
             Self::BtFors4xKg => "bt_fors_4xkg",
             Self::BtPors8xKg => "bt_pors_8xkg",
@@ -228,7 +234,7 @@ impl Contender {
     /// (repo_url, version_or_branch, commit_40hex, b3_git_archive_tar)
     fn provenance(self) -> (&'static str, &'static str, &'static str, &'static str) {
         match self {
-            Self::Blincs0x60 | Self::Blincs0x62 | Self::Blincs0x63 | Self::V63Pp19 | Self::V63PpFf | Self::V63ChFf | Self::O63T16F512 | Self::O63T32F1k | Self::O63T64F2k | Self::O63T128F16k | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg | Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg | Self::BtF2 | Self::BtF2Prf32 | Self::BtF2T4Oc | Self::BtF2T16Oc | Self::BtF2T16Bulk => (
+            Self::Blincs0x60 | Self::Blincs0x62 | Self::Blincs0x63 | Self::V63Order | Self::V63Pp19 | Self::V63PpFf | Self::V63ChFf | Self::O63T16F512 | Self::O63T32F1k | Self::O63T64F2k | Self::O63T128F16k | Self::O63T256F16k | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg | Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg | Self::BtF2 | Self::BtF2Prf32 | Self::BtF2T4Oc | Self::BtF2T16Oc | Self::BtF2T16Bulk => (
                 "https://github.com/servil-software-factory/blincs",
                 "0.1.0 (BLINCS-128 0x60 / overnight breakthrough prototypes)",
                 "bfad6aa336f9af320afc4be61db58f49643cc000",
@@ -301,7 +307,7 @@ impl Contender {
         match self {
             Self::Blincs0x60 | Self::Bt0x60Batch32 => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
             Self::Blincs0x62 => (blincs_0x62::SIGNET_ID_LEN, blincs_0x62::SEED_LEN, blincs_0x62::IMPRINT_LEN),
-            Self::Blincs0x63 | Self::V63Pp19 | Self::V63PpFf | Self::V63ChFf | Self::O63T16F512 | Self::O63T32F1k | Self::O63T64F2k | Self::O63T128F16k => (blincs_0x63::SIGNET_ID_LEN, blincs_0x63::SEED_LEN, blincs_0x63::IMPRINT_LEN),
+            Self::Blincs0x63 | Self::V63Order | Self::V63Pp19 | Self::V63PpFf | Self::V63ChFf | Self::O63T16F512 | Self::O63T32F1k | Self::O63T64F2k | Self::O63T128F16k | Self::O63T256F16k => (blincs_0x63::SIGNET_ID_LEN, blincs_0x63::SEED_LEN, blincs_0x63::IMPRINT_LEN),
             Self::BtFors4xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::fors4x::SIG_LEN),
             Self::BtPors8xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_8XKG.sig_len()),
             Self::BtPors4xKgEq => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_4XKG_EQ.sig_len()),
@@ -757,7 +763,7 @@ fn self_test_all() {
             } else {
                 assert_eq!(opt_sig, ref_sig, "{name} sig diverged across configs");
             }
-            for vm in [opt0x63::VerifyMode::BranchlessPingPongP19, opt0x63::VerifyMode::BranchlessPingPongFoldFors, opt0x63::VerifyMode::BranchlessChainsFoldFors] {
+            for vm in [opt0x63::VerifyMode::OrderOnlyPingPongP19, opt0x63::VerifyMode::BranchlessPingPongP19, opt0x63::VerifyMode::BranchlessPingPongFoldFors, opt0x63::VerifyMode::BranchlessChainsFoldFors] {
                 assert!(opt0x63::verify_opt(osk.vk(), &msg, &opt_sig, vm));
                 assert!(!opt0x63::verify_opt(osk.vk(), &bad_msg, &opt_sig, vm));
                 let mut bad = opt_sig;
@@ -1490,8 +1496,9 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
             }
             let _ = fs::remove_dir_all(&dir);
         }
-        Contender::V63Pp19 | Contender::V63PpFf | Contender::V63ChFf => {
+        Contender::V63Order | Contender::V63Pp19 | Contender::V63PpFf | Contender::V63ChFf => {
             let vmode = match c {
+                Contender::V63Order => opt0x63::VerifyMode::OrderOnlyPingPongP19,
                 Contender::V63Pp19 => opt0x63::VerifyMode::BranchlessPingPongP19,
                 Contender::V63PpFf => opt0x63::VerifyMode::BranchlessPingPongFoldFors,
                 Contender::V63ChFf => opt0x63::VerifyMode::BranchlessChainsFoldFors,
@@ -1538,12 +1545,13 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
             }
             let _ = fs::remove_dir_all(&dir);
         }
-        Contender::O63T16F512 | Contender::O63T32F1k | Contender::O63T64F2k | Contender::O63T128F16k => {
+        Contender::O63T16F512 | Contender::O63T32F1k | Contender::O63T64F2k | Contender::O63T128F16k | Contender::O63T256F16k => {
             let cfg = match c {
-                Contender::O63T16F512 => opt0x63::OptConfig { kg_tile: 16, fors_tile_leaves: 512, wots_grind_batch: 64, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::BranchlessChainsFoldFors },
-                Contender::O63T32F1k => opt0x63::OptConfig { kg_tile: 32, fors_tile_leaves: 1024, wots_grind_batch: 64, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::BranchlessChainsFoldFors },
-                Contender::O63T64F2k => opt0x63::OptConfig { kg_tile: 64, fors_tile_leaves: 2048, wots_grind_batch: 128, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::BranchlessChainsFoldFors },
-                Contender::O63T128F16k => opt0x63::OptConfig { kg_tile: 128, fors_tile_leaves: 16384, wots_grind_batch: 128, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::BranchlessChainsFoldFors },
+                Contender::O63T16F512 => opt0x63::OptConfig { kg_tile: 16, fors_tile_leaves: 512, wots_grind_batch: 64, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::OrderOnlyPingPongP19 },
+                Contender::O63T32F1k => opt0x63::OptConfig { kg_tile: 32, fors_tile_leaves: 1024, wots_grind_batch: 64, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::OrderOnlyPingPongP19 },
+                Contender::O63T64F2k => opt0x63::OptConfig { kg_tile: 64, fors_tile_leaves: 2048, wots_grind_batch: 128, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::OrderOnlyPingPongP19 },
+                Contender::O63T128F16k => opt0x63::OptConfig { kg_tile: 128, fors_tile_leaves: 16384, wots_grind_batch: 128, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::OrderOnlyPingPongP19 },
+                Contender::O63T256F16k => opt0x63::OptConfig { kg_tile: 256, fors_tile_leaves: 16384, wots_grind_batch: 128, l2_sib_bulk: true, verify_mode: opt0x63::VerifyMode::OrderOnlyPingPongP19 },
                 _ => unreachable!(),
             };
             let sks: Vec<opt0x63::OptSignet> = seeds.iter().map(|s| opt0x63::OptSignet::from_seed(s, cfg)).collect();
