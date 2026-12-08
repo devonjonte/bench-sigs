@@ -8,6 +8,7 @@
 
 pub mod batch0x60;
 pub mod fors4x;
+pub mod fors_d4;
 pub mod pors;
 
 use blake3_servil_core::{Hash, Mode, convenience, initialize, throughput::TreeHasher};

@@ -90,6 +90,9 @@ enum Contender {
     BtD4_4x2x,
     BtPors16xKg,
     BtD4_32xKg,
+    BtForsD4_33xKg,
+    BtForsD4_2xSign,
+    BtForsD4_8xKg,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -121,6 +124,9 @@ impl Contender {
             "bt_d4_4xkg_2xsign" => Self::BtD4_4x2x,
             "bt_pors_16xkg" => Self::BtPors16xKg,
             "bt_d4_32xkg" => Self::BtD4_32xKg,
+            "bt_fors_d4_33xkg" => Self::BtForsD4_33xKg,
+            "bt_fors_d4_2xsign" => Self::BtForsD4_2xSign,
+            "bt_fors_d4_8xkg" => Self::BtForsD4_8xKg,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -153,6 +159,9 @@ impl Contender {
             Self::BtD4_4x2x => "bt_d4_4xkg_2xsign",
             Self::BtPors16xKg => "bt_pors_16xkg",
             Self::BtD4_32xKg => "bt_d4_32xkg",
+            Self::BtForsD4_33xKg => "bt_fors_d4_33xkg",
+            Self::BtForsD4_2xSign => "bt_fors_d4_2xsign",
+            Self::BtForsD4_8xKg => "bt_fors_d4_8xkg",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -176,7 +185,7 @@ impl Contender {
     /// (repo_url, version_or_branch, commit_40hex, b3_git_archive_tar)
     fn provenance(self) -> (&'static str, &'static str, &'static str, &'static str) {
         match self {
-            Self::Blincs0x60 | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg => (
+            Self::Blincs0x60 | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg | Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg => (
                 "https://github.com/servil-software-factory/blincs",
                 "0.1.0 (BLINCS-128 0x60 / overnight breakthrough prototypes)",
                 "bfad6aa336f9af320afc4be61db58f49643cc000",
@@ -255,6 +264,7 @@ impl Contender {
             Self::BtD4_4x2x => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_D4_4X2X.sig_len()),
             Self::BtPors16xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_16XKG.sig_len()),
             Self::BtD4_32xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_D4_32XKG.sig_len()),
+            Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::fors_d4::SIG_LEN),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -755,6 +765,23 @@ fn self_test_all() {
         test_pors!("bt_d4_4xkg_2xsign", bt_overnight::pors::PORS_D4_4X2X);
         test_pors!("bt_pors_16xkg", bt_overnight::pors::PORS_16XKG);
         test_pors!("bt_d4_32xkg", bt_overnight::pors::PORS_D4_32XKG);
+
+        // 1e. Pure-FORS d=4 breakthroughs (ZERO Octopus, 100% identical H=31 FORS 16x2^9 gf=14 security to 0x60!)
+        for &(label, params) in &[
+            ("bt_fors_d4_33xkg", bt_overnight::fors_d4::FORS_D4_33XKG),
+            ("bt_fors_d4_2xsign", bt_overnight::fors_d4::FORS_D4_2XSIGN),
+            ("bt_fors_d4_8xkg", bt_overnight::fors_d4::FORS_D4_8XKG),
+        ] {
+            let s = bt_overnight::fors_d4::ForsD4Signer::from_seed(params, &seed);
+            let vk = s.vk_bytes();
+            let sig = s.sign(&rnd, &msg);
+            assert!(bt_overnight::fors_d4::verify_from_bytes(&params, &vk, &msg, &sig), "{label} valid");
+            assert!(!bt_overnight::fors_d4::verify_from_bytes(&params, &vk, &bad_msg, &sig), "{label} bad msg");
+            let mut bad_s = sig;
+            bad_s[200] ^= 1;
+            assert!(!bt_overnight::fors_d4::verify_from_bytes(&params, &vk, &msg, &bad_s), "{label} bad sig");
+            eprintln!("SELF-TEST PASS: {label} (pk=32 B, sig={} B)", sig.len());
+        }
     }
 
     // 2. ML-DSA-44
@@ -1398,6 +1425,93 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 Contender::BtPors16xKg => run_pors_bench!(bt_overnight::pors::PORS_16XKG),
                 Contender::BtD4_32xKg => run_pors_bench!(bt_overnight::pors::PORS_D4_32XKG),
                 _ => unreachable!(),
+            }
+        }
+        Contender::BtForsD4_33xKg | Contender::BtForsD4_2xSign | Contender::BtForsD4_8xKg => {
+            let p = match c {
+                Contender::BtForsD4_33xKg => bt_overnight::fors_d4::FORS_D4_33XKG,
+                Contender::BtForsD4_2xSign => bt_overnight::fors_d4::FORS_D4_2XSIGN,
+                Contender::BtForsD4_8xKg => bt_overnight::fors_d4::FORS_D4_8XKG,
+                _ => unreachable!(),
+            };
+            let sks: Vec<_> = seeds.iter().map(|s| bt_overnight::fors_d4::ForsD4Signer::from_seed(p, s)).collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| s.vk_bytes()).collect();
+            for i in 0..4 {
+                let s = sks[i].sign(&rnds[i], b"warmup");
+                assert!(bt_overnight::fors_d4::verify_from_bytes(&p, &vks[i], b"warmup", &s));
+            }
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(bt_overnight::fors_d4::ForsD4Signer::from_seed(p, black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<[u8; bt_overnight::fors_d4::SIG_LEN]> = sks.iter().enumerate().map(|(i, sk)| sk.sign(&rnds[i], &msg)).collect();
+                for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                    assert!(bt_overnight::fors_d4::verify_from_bytes(&p, vk, &msg, sig));
+                }
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    black_box(sks[idx].sign(black_box(&rnds[idx]), black_box(&msg)));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(bt_overnight::fors_d4::verify_from_bytes(&p, black_box(&vks[idx]), black_box(&msg), black_box(&sigs[idx]))));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % POOL_SIZE;
+                                    isi += 1;
+                                },
+                                |idx| {
+                                    black_box(sks[*idx].sign(black_box(&rnds[*idx]), black_box(&msg)));
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % POOL_SIZE;
+                                    ivi += 1;
+                                },
+                                |idx| {
+                                    assert!(black_box(bt_overnight::fors_d4::verify_from_bytes(&p, black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]))));
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
             }
         }
         Contender::Mldsa44 => {
