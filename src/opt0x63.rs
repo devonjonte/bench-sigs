@@ -1160,7 +1160,7 @@ pub fn profile_0x63() {
         ("HT_NODE h=2..16 (32k)", t_h2),
     ] {
         let ms = v as f64 / kg_reps as f64 / 1e6;
-        println!("  {:24s}: {:7.2} ms ({:5.1}%)", k, ms, 100.0 * ms / (kg_tot / 1e6));
+        println!("  {:24}: {:7.2} ms ({:5.1}%)", k, ms, 100.0 * ms / (kg_tot / 1e6));
     }
 
     // --- 2. VERIFY BREAKDOWN (2000 reps over 16 fresh sigs) ---
@@ -1323,6 +1323,6 @@ pub fn profile_0x63() {
     println!("=== VERIFY BREAKDOWN (total = {:.0} ns) ===", vtot);
     for (name, &val) in vnames.iter().zip(vt.iter()) {
         let ns = val as f64 / vreps as f64;
-        println!("  {:28s}: {:6.0} ns ({:5.1}%)", name, ns, 100.0 * ns / vtot);
+        println!("  {:28}: {:6.0} ns ({:5.1}%)", name, ns, 100.0 * ns / vtot);
     }
 }
