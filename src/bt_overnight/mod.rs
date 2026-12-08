@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 pub mod batch0x60;
+pub mod f2;
 pub mod fors4x;
 pub mod fors_d4;
 pub mod pors;
@@ -100,6 +101,11 @@ impl HashEngine {
     #[inline]
     pub fn compress_counter_range_n(&self, input: &[u8], start_counter: u64, out: &mut [[u8; N]]) {
         self.hasher.compress_counter_range_trunc16(input, start_counter, out);
+    }
+
+    #[inline]
+    pub fn hasher_compress_counter_range(&self, input: &[u8], start_counter: u64, out: &mut [[u8; 32]]) {
+        self.hasher.compress_counter_range(input, start_counter, out);
     }
 
     #[inline]

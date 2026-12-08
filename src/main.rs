@@ -93,6 +93,8 @@ enum Contender {
     BtForsD4_33xKg,
     BtForsD4_2xSign,
     BtForsD4_8xKg,
+    BtF2,
+    BtF2Prf32,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -127,6 +129,8 @@ impl Contender {
             "bt_fors_d4_33xkg" => Self::BtForsD4_33xKg,
             "bt_fors_d4_2xsign" => Self::BtForsD4_2xSign,
             "bt_fors_d4_8xkg" => Self::BtForsD4_8xKg,
+            "bt_f2" => Self::BtF2,
+            "bt_f2_prf32" => Self::BtF2Prf32,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -162,6 +166,8 @@ impl Contender {
             Self::BtForsD4_33xKg => "bt_fors_d4_33xkg",
             Self::BtForsD4_2xSign => "bt_fors_d4_2xsign",
             Self::BtForsD4_8xKg => "bt_fors_d4_8xkg",
+            Self::BtF2 => "bt_f2",
+            Self::BtF2Prf32 => "bt_f2_prf32",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -185,7 +191,7 @@ impl Contender {
     /// (repo_url, version_or_branch, commit_40hex, b3_git_archive_tar)
     fn provenance(self) -> (&'static str, &'static str, &'static str, &'static str) {
         match self {
-            Self::Blincs0x60 | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg | Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg => (
+            Self::Blincs0x60 | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg | Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg | Self::BtF2 | Self::BtF2Prf32 => (
                 "https://github.com/servil-software-factory/blincs",
                 "0.1.0 (BLINCS-128 0x60 / overnight breakthrough prototypes)",
                 "bfad6aa336f9af320afc4be61db58f49643cc000",
@@ -265,6 +271,7 @@ impl Contender {
             Self::BtPors16xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_16XKG.sig_len()),
             Self::BtD4_32xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_D4_32XKG.sig_len()),
             Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::fors_d4::SIG_LEN),
+            Self::BtF2 | Self::BtF2Prf32 => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::f2::SIG_LEN),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -728,6 +735,10 @@ fn self_test_all() {
             eprintln!("SELF-TEST PASS: bt_0x60_batch32 (32x real 0x60 sigs + tamper isolation at slots 5 & 17)");
         }
 
+        // 1c. bt_f2 (Zooko's selected F2: HT(7,7,14), FORS 16x2^11, gf=8, sigma=72, 32 B vk=K_V, 6,728 B)
+        bt_overnight::f2::self_test();
+        eprintln!("SELF-TEST PASS: bt_f2 & bt_f2_prf32 (pk=32 B vk=K_V, sig={} B, all section tampers rejected)", bt_overnight::f2::SIG_LEN);
+
         // 1c. bt_fors_4xkg (Pure FORS HT(7,8,14), 6,464 B)
         {
             let s = bt_overnight::fors4x::Signer::from_seed(&seed);
@@ -1056,7 +1067,7 @@ fn self_test_all() {
 }
 
 #[inline(never)]
-fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usize, layout_pad: usize) {
+fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usize, layout_pad: usize, sign_p99_n: usize, fast_sizes: bool) {
     // Shift stack frame slightly across layout runs to reduce alignment bias.
     let mut stack_pad = [0u8; 4096];
     let pad_idx = layout_pad % stack_pad.len();
@@ -1082,13 +1093,15 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
     let batch_ns = batch_ms * 1_000_000;
     let seeds: Vec<[u8; 32]> = (0..POOL_SIZE).map(make_seed).collect();
     let rnds: Vec<[u8; 32]> = (0..POOL_SIZE).map(|i| make_seed(1000 + i)).collect();
-    let sizes: &[(&str, usize)] = &[
+    let sizes_all: &[(&str, usize)] = &[
         ("64 B", 64),
         ("1 KiB", 1024),
         ("64 KiB", 65_536),
         ("1 MiB", 1_048_576),
         ("16 MiB", 16 * 1_048_576),
     ];
+    let sizes_fast: &[(&str, usize)] = &[("64 B", 64), ("1 MiB", 1_048_576)];
+    let sizes = if fast_sizes { sizes_fast } else { sizes_all };
 
     match c {
         Contender::Blincs0x60 => {
@@ -1139,6 +1152,20 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                     assert!(black_box(VerifySignetId::from_bytes(black_box(&vks[idx])).verify(black_box(&msg), black_box(sigs[idx].as_bytes()))).is_ok());
                 });
                 emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && sign_p99_n > 0 {
+                    // Single-call independent sign timings for exact empirical p50/mean/p95/p99!
+                    for sample_i in 0..sign_p99_n {
+                        let sk = &sks[sample_i % POOL_SIZE];
+                        let mut m = msg.clone();
+                        m[0] ^= (sample_i & 0xFF) as u8;
+                        m[1] ^= ((sample_i >> 8) & 0xFF) as u8;
+                        let sb1 = clocks::measure(1, 1, || {
+                            black_box(sk.imprint(&rng, black_box(&m)));
+                        });
+                        emit_batches(c.key(), "sign_single", label, len, &sb1);
+                    }
+                }
 
                 if len == 64 && idle_batches > 0 {
                     let mut isi = 0usize;
@@ -1512,6 +1539,110 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                         .collect();
                     emit_prepared(c.key(), "verify_idle", label, len, &ivb);
                 }
+            }
+        }
+        Contender::BtF2 | Contender::BtF2Prf32 => {
+            macro_rules! run_f2 {
+                ($xof64:expr) => {{
+                    let sks: Vec<_> = seeds.iter().map(bt_overnight::f2::F2Signer::<$xof64>::from_seed).collect();
+                    let vks: Vec<[u8; 32]> = sks.iter().map(|s| s.vk_bytes()).collect();
+                    for i in 0..4 {
+                        let s = sks[i].sign(&rnds[i], b"warmup");
+                        assert!(bt_overnight::f2::verify_from_bytes(&vks[i], b"warmup", &s));
+                    }
+                    let mut ki = 0usize;
+                    let b = clocks::measure(batches, batch_ns, || {
+                        let s = &seeds[ki % POOL_SIZE];
+                        ki += 1;
+                        black_box(bt_overnight::f2::F2Signer::<$xof64>::from_seed(black_box(s)));
+                    });
+                    emit_batches(c.key(), "keygen", "seed", 32, &b);
+
+                    for &(label, len) in sizes {
+                        let msg = make_msg(len);
+                        let sigs: Vec<[u8; bt_overnight::f2::SIG_LEN]> = sks.iter().enumerate().map(|(i, sk)| sk.sign(&rnds[i], &msg)).collect();
+                        for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                            assert!(bt_overnight::f2::verify_from_bytes(vk, &msg, sig));
+                        }
+                        let mut si = 0usize;
+                        let sb = clocks::measure(batches, batch_ns, || {
+                            let idx = si % POOL_SIZE;
+                            si += 1;
+                            black_box(sks[idx].sign(black_box(&rnds[idx]), black_box(&msg)));
+                        });
+                        emit_batches(c.key(), "sign", label, len, &sb);
+
+                        let mut vi = 0usize;
+                        let vb = clocks::measure(batches, batch_ns, || {
+                            let idx = vi % POOL_SIZE;
+                            vi += 1;
+                            assert!(black_box(bt_overnight::f2::verify_from_bytes(black_box(&vks[idx]), black_box(&msg), black_box(&sigs[idx]))));
+                        });
+                        emit_batches(c.key(), "verify", label, len, &vb);
+
+                        if len == 64 && sign_p99_n > 0 {
+                            for sample_i in 0..sign_p99_n {
+                                let sk = &sks[sample_i % POOL_SIZE];
+                                let r_i = make_seed(50_000 + sample_i);
+                                let mut m = msg.clone();
+                                m[0] ^= (sample_i & 0xFF) as u8;
+                                m[1] ^= ((sample_i >> 8) & 0xFF) as u8;
+                                let sb1 = clocks::measure(1, 1, || {
+                                    black_box(sk.sign(black_box(&r_i), black_box(&m)));
+                                });
+                                emit_batches(c.key(), "sign_single", label, len, &sb1);
+                            }
+                        }
+
+                        if len == 64 && idle_batches > 0 {
+                            let mut isi = 0usize;
+                            let mut idx_slot = 0usize;
+                            let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                                .map(|_| {
+                                    clocks::measure_after_gaps_prepared(
+                                        1,
+                                        clocks::Gap::Idle,
+                                        5_000_000,
+                                        &mut idx_slot,
+                                        |slot| {
+                                            *slot = isi % POOL_SIZE;
+                                            isi += 1;
+                                        },
+                                        |idx| {
+                                            black_box(sks[*idx].sign(black_box(&rnds[*idx]), black_box(&msg)));
+                                        },
+                                    )
+                                })
+                                .collect();
+                            emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                            let mut ivi = 0usize;
+                            let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                                .map(|_| {
+                                    clocks::measure_after_gaps_prepared(
+                                        1,
+                                        clocks::Gap::Idle,
+                                        5_000_000,
+                                        &mut idx_slot,
+                                        |slot| {
+                                            *slot = ivi % POOL_SIZE;
+                                            ivi += 1;
+                                        },
+                                        |idx| {
+                                            assert!(black_box(bt_overnight::f2::verify_from_bytes(black_box(&vks[*idx]), black_box(&msg), black_box(&sigs[*idx]))));
+                                        },
+                                    )
+                                })
+                                .collect();
+                            emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                        }
+                    }
+                }};
+            }
+            if matches!(c, Contender::BtF2) {
+                run_f2!(true);
+            } else {
+                run_f2!(false);
             }
         }
         Contender::Mldsa44 => {
@@ -2627,12 +2758,15 @@ fn main() {
     let mut batch_ms = 120u64;
     let mut idle_batches = 12usize;
     let mut layout_pad = 0usize;
+    let mut sign_p99_n = 0usize;
+    let mut fast_sizes = false;
 
     let mut i = 1;
     while i < args.len() {
         match args[i].as_str() {
             "--self-test" => self_test = true,
             "--when-quiet" => when_quiet = true,
+            "--sizes-fast" => fast_sizes = true,
             "--contender" => {
                 i += 1;
                 contender = Some(Contender::from_str(&args[i]));
@@ -2653,6 +2787,10 @@ fn main() {
                 i += 1;
                 layout_pad = args[i].parse().unwrap();
             }
+            "--sign-p99" => {
+                i += 1;
+                sign_p99_n = args[i].parse().unwrap();
+            }
             other => panic!("unknown arg: {other}"),
         }
         i += 1;
@@ -2669,5 +2807,5 @@ fn main() {
     if when_quiet {
         clocks::load::wait_until_quiet().expect("machine did not become quiet");
     }
-    run_contender(c, batches, batch_ms, idle_batches, layout_pad);
+    run_contender(c, batches, batch_ms, idle_batches, layout_pad, sign_p99_n, fast_sizes);
 }
