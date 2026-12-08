@@ -95,6 +95,9 @@ enum Contender {
     BtForsD4_8xKg,
     BtF2,
     BtF2Prf32,
+    BtF2T4Oc,
+    BtF2T16Oc,
+    BtF2T16Bulk,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -131,6 +134,9 @@ impl Contender {
             "bt_fors_d4_8xkg" => Self::BtForsD4_8xKg,
             "bt_f2" => Self::BtF2,
             "bt_f2_prf32" => Self::BtF2Prf32,
+            "bt_f2_t4oc" => Self::BtF2T4Oc,
+            "bt_f2_t16oc" => Self::BtF2T16Oc,
+            "bt_f2_t16b" => Self::BtF2T16Bulk,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -168,6 +174,9 @@ impl Contender {
             Self::BtForsD4_8xKg => "bt_fors_d4_8xkg",
             Self::BtF2 => "bt_f2",
             Self::BtF2Prf32 => "bt_f2_prf32",
+            Self::BtF2T4Oc => "bt_f2_t4oc",
+            Self::BtF2T16Oc => "bt_f2_t16oc",
+            Self::BtF2T16Bulk => "bt_f2_t16b",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -191,7 +200,7 @@ impl Contender {
     /// (repo_url, version_or_branch, commit_40hex, b3_git_archive_tar)
     fn provenance(self) -> (&'static str, &'static str, &'static str, &'static str) {
         match self {
-            Self::Blincs0x60 | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg | Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg | Self::BtF2 | Self::BtF2Prf32 => (
+            Self::Blincs0x60 | Self::Bt0x60Batch32 | Self::BtFors4xKg | Self::BtPors8xKg | Self::BtPors4xKgEq | Self::BtPors2xSign | Self::BtD4_4x2x | Self::BtPors16xKg | Self::BtD4_32xKg | Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg | Self::BtF2 | Self::BtF2Prf32 | Self::BtF2T4Oc | Self::BtF2T16Oc | Self::BtF2T16Bulk => (
                 "https://github.com/servil-software-factory/blincs",
                 "0.1.0 (BLINCS-128 0x60 / overnight breakthrough prototypes)",
                 "bfad6aa336f9af320afc4be61db58f49643cc000",
@@ -271,7 +280,7 @@ impl Contender {
             Self::BtPors16xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_16XKG.sig_len()),
             Self::BtD4_32xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::pors::PORS_D4_32XKG.sig_len()),
             Self::BtForsD4_33xKg | Self::BtForsD4_2xSign | Self::BtForsD4_8xKg => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::fors_d4::SIG_LEN),
-            Self::BtF2 | Self::BtF2Prf32 => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::f2::SIG_LEN),
+            Self::BtF2 | Self::BtF2Prf32 | Self::BtF2T4Oc | Self::BtF2T16Oc | Self::BtF2T16Bulk => (SIGNET_ID_LEN, SEED_LEN, bt_overnight::f2::SIG_LEN),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -1541,10 +1550,10 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 }
             }
         }
-        Contender::BtF2 | Contender::BtF2Prf32 => {
+        Contender::BtF2 | Contender::BtF2Prf32 | Contender::BtF2T4Oc | Contender::BtF2T16Oc | Contender::BtF2T16Bulk => {
             macro_rules! run_f2 {
-                ($xof64:expr) => {{
-                    let sks: Vec<_> = seeds.iter().map(bt_overnight::f2::F2Signer::<$xof64>::from_seed).collect();
+                ($ty:ty) => {{
+                    let sks: Vec<_> = seeds.iter().map(<$ty>::from_seed).collect();
                     let vks: Vec<[u8; 32]> = sks.iter().map(|s| s.vk_bytes()).collect();
                     for i in 0..4 {
                         let s = sks[i].sign(&rnds[i], b"warmup");
@@ -1554,7 +1563,7 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                     let b = clocks::measure(batches, batch_ns, || {
                         let s = &seeds[ki % POOL_SIZE];
                         ki += 1;
-                        black_box(bt_overnight::f2::F2Signer::<$xof64>::from_seed(black_box(s)));
+                        black_box(<$ty>::from_seed(black_box(s)));
                     });
                     emit_batches(c.key(), "keygen", "seed", 32, &b);
 
@@ -1639,10 +1648,13 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                     }
                 }};
             }
-            if matches!(c, Contender::BtF2) {
-                run_f2!(true);
-            } else {
-                run_f2!(false);
+            match c {
+                Contender::BtF2 => run_f2!(bt_overnight::f2::F2Signer<true>),
+                Contender::BtF2Prf32 => run_f2!(bt_overnight::f2::F2Signer<false>),
+                Contender::BtF2T4Oc => run_f2!(bt_overnight::f2::F2T4OnCoreSigner),
+                Contender::BtF2T16Oc => run_f2!(bt_overnight::f2::F2T16OnCoreSigner),
+                Contender::BtF2T16Bulk => run_f2!(bt_overnight::f2::F2T16BulkSigner),
+                _ => unreachable!(),
             }
         }
         Contender::Mldsa44 => {
