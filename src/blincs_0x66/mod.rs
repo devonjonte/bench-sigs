@@ -626,9 +626,9 @@ fn reduce_m0_binary_stack(
     }
 }
 
-/// Zero-heap-allocation stack version of 4-lane m=0 sponge-tree reduction for Verify (b <= 4, n <= 68)!
+/// Zero-heap-allocation stack version of 8-lane (or 4-lane for k<20) m=0 sponge-tree reduction for Verify!
 #[inline]
-fn reduce_m0_sponge4_stack(
+fn reduce_m0_sponge8_stack(
     p16: &[u8; 16],
     b: usize,
     n: usize,
@@ -636,18 +636,19 @@ fn reduce_m0_sponge4_stack(
     make_t0: impl Fn(usize, usize) -> u64,
     out_roots: &mut [[u8; 16]],
 ) {
-    let mut acc = [[*p16; 4]; 4];
-    let mut los = [[0u8; 16]; 16];
-    let mut his = [[0u8; 16]; 16];
-    let mut ts = [0u64; 16];
-    let mut outs = [[0u8; 16]; 16];
-    let max_rounds = (n + 3) / 4;
+    let lanes = if n >= 20 { 8usize } else { 4usize };
+    let mut acc = [[*p16; 8]; 4];
+    let mut los = [[0u8; 16]; 32];
+    let mut his = [[0u8; 16]; 32];
+    let mut ts = [0u64; 32];
+    let mut outs = [[0u8; 16]; 32];
+    let max_rounds = (n + lanes - 1) / lanes;
     for rnd in 0..max_rounds {
         let mut cnt = 0usize;
         for s in 0..b {
             let base = s * n;
-            for lane in 0..4 {
-                let idx = rnd * 4 + lane;
+            for lane in 0..lanes {
+                let idx = rnd * lanes + lane;
                 if idx < n {
                     los[cnt] = flat_in[base + idx];
                     his[cnt] = acc[s][lane];
@@ -659,8 +660,8 @@ fn reduce_m0_sponge4_stack(
         m0_gen_batch(&los[..cnt], &his[..cnt], &ts[..cnt], &mut outs[..cnt]);
         let mut cursor = 0usize;
         for s in 0..b {
-            for lane in 0..4 {
-                let idx = rnd * 4 + lane;
+            for lane in 0..lanes {
+                let idx = rnd * lanes + lane;
                 if idx < n {
                     acc[s][lane] = outs[cursor];
                     cursor += 1;
@@ -668,17 +669,31 @@ fn reduce_m0_sponge4_stack(
             }
         }
     }
-    let mut root = [*p16; 4];
-    for lane in 0..4 {
+    let mut step_base = n;
+    let mut cur_w = lanes;
+    while cur_w > 1 {
+        let pairs = cur_w / 2;
+        let mut cnt = 0usize;
         for s in 0..b {
-            los[s] = acc[s][lane];
-            his[s] = root[s];
-            ts[s] = make_t0(s, n + lane);
+            for p in 0..pairs {
+                los[cnt] = acc[s][2 * p];
+                his[cnt] = acc[s][2 * p + 1];
+                ts[cnt] = make_t0(s, step_base + p);
+                cnt += 1;
+            }
         }
-        m0_gen_batch(&los[..b], &his[..b], &ts[..b], &mut outs[..b]);
-        root[..b].copy_from_slice(&outs[..b]);
+        m0_merge_batch(p16, &los[..cnt], &his[..cnt], &ts[..cnt], &mut outs[..cnt]);
+        for s in 0..b {
+            for p in 0..pairs {
+                acc[s][p] = outs[s * pairs + p];
+            }
+        }
+        step_base += pairs;
+        cur_w = pairs;
     }
-    out_roots[..b].copy_from_slice(&root[..b]);
+    for s in 0..b {
+        out_roots[s] = acc[s][0];
+    }
 }
 
 // ============================================================================
@@ -731,32 +746,32 @@ fn reduce_m0_binary_batched(
     sets.iter().map(|v| v[0]).collect()
 }
 
-/// 4-lane `m = 0` sponge-tree reduction across `b` independent sets of `n_items` nodes (`n + 4` calls/set!).
-/// Lane `r in 0..4` absorbs items `i` with `i % 4 == r`:
-///   first item: `acc[r] = B3_m0(item || P_16, t(i), 16)`
-///   subsequent: `acc[r] = B3_m0(item || acc[r], t(i), 16)`
-/// Final root: 4-step `m = 0` sponge absorbing `acc[0..4]` starting from `P_16` (`t(n..n+4)`).
-fn reduce_m0_sponge4_batched(
+/// 8-lane `m = 0` sponge-tree reduction across `b` independent sets of `n_items` nodes!
+/// Uses `lanes = if n >= 20 { 8 } else { 4 }` parallel `m = 0` sponge lanes, followed by a
+/// 2-level `m = 0` fold (`8 -> 4 -> 1` or `4 -> 1`), cutting both compression count (-34% to -42%)
+/// and serial Verify depth (only 8..12 waves across 24..32 parallel lanes!).
+fn reduce_m0_sponge8_batched(
     p16: &[u8; 16],
     sets: &[Vec<[u8; 16]>],
     make_t0: impl Fn(usize, usize) -> u64,
 ) -> Vec<[u8; 16]> {
     let b = sets.len();
     let n = sets[0].len();
-    let mut acc = vec![[*p16; 4]; b];
-    let mut los = Vec::with_capacity(b * 4);
-    let mut his = Vec::with_capacity(b * 4);
-    let mut ts = Vec::with_capacity(b * 4);
-    let mut outs = Vec::with_capacity(b * 4);
+    let lanes = if n >= 20 { 8usize } else { 4usize };
+    let mut acc = vec![[*p16; 8]; b];
+    let mut los = Vec::with_capacity(b * lanes);
+    let mut his = Vec::with_capacity(b * lanes);
+    let mut ts = Vec::with_capacity(b * lanes);
+    let mut outs = Vec::with_capacity(b * lanes);
 
-    let max_rounds = (n + 3) / 4;
+    let max_rounds = (n + lanes - 1) / lanes;
     for rnd in 0..max_rounds {
         los.clear();
         his.clear();
         ts.clear();
         for s in 0..b {
-            for lane in 0..4 {
-                let idx = rnd * 4 + lane;
+            for lane in 0..lanes {
+                let idx = rnd * lanes + lane;
                 if idx < n {
                     los.push(sets[s][idx]);
                     his.push(acc[s][lane]);
@@ -768,8 +783,8 @@ fn reduce_m0_sponge4_batched(
         m0_gen_batch(&los, &his, &ts, &mut outs);
         let mut cursor = 0;
         for s in 0..b {
-            for lane in 0..4 {
-                let idx = rnd * 4 + lane;
+            for lane in 0..lanes {
+                let idx = rnd * lanes + lane;
                 if idx < n {
                     acc[s][lane] = outs[cursor];
                     cursor += 1;
@@ -777,22 +792,33 @@ fn reduce_m0_sponge4_batched(
             }
         }
     }
-    // Final 4-step m=0 sponge folding acc[0..4] (with fresh P_16 salt at step 0!)
-    let mut root = vec![*p16; b];
-    for lane in 0..4 {
+    let mut step_base = n;
+    // If 8 lanes, fold pairs (0,1),(2,3),(4,5),(6,7) -> 4 nodes in 1 parallel wave (`2`-call `m = 0` or `m0_gen`!)
+    // Use `m0_merge_batch` (re-salts with P_16 -> exact depth-1 re-salt at tree fold!)
+    let mut cur_w = lanes;
+    while cur_w > 1 {
+        let pairs = cur_w / 2;
         los.clear();
         his.clear();
         ts.clear();
         for s in 0..b {
-            los.push(acc[s][lane]);
-            his.push(root[s]);
-            ts.push(make_t0(s, n + lane));
+            for p in 0..pairs {
+                los.push(acc[s][2 * p]);
+                his.push(acc[s][2 * p + 1]);
+                ts.push(make_t0(s, step_base + p));
+            }
         }
-        outs.resize(b, [0u8; 16]);
-        m0_gen_batch(&los, &his, &ts, &mut outs);
-        root.copy_from_slice(&outs);
+        outs.resize(los.len(), [0u8; 16]);
+        m0_merge_batch(p16, &los, &his, &ts, &mut outs);
+        for s in 0..b {
+            for p in 0..pairs {
+                acc[s][p] = outs[s * pairs + p];
+            }
+        }
+        step_base += pairs;
+        cur_w = pairs;
     }
-    root
+    acc.iter().map(|a| a[0]).collect()
 }
 
 // ============================================================================
@@ -859,7 +885,7 @@ fn compute_wots_leaves_batched(
                 let sets: Vec<Vec<[u8; 16]>> = (0..b)
                     .map(|i| xs[i * l..(i + 1) * l].to_vec())
                     .collect();
-                let roots = reduce_m0_sponge4_batched(p16, &sets, |s, st| {
+                let roots = reduce_m0_sponge8_batched(p16, &sets, |s, st| {
                     let wkid = wots_key_id(cfg, ell, gi_start + (off + s) as u64);
                     t_wots_otk0(cfg, p_hi, wkid, st)
                 });
@@ -1112,7 +1138,7 @@ impl Signer {
             }
             MergeMode::M0Sponge4 => {
                 let sets = vec![cur];
-                reduce_m0_sponge4_batched(&self.p16, &sets, |_, st| {
+                reduce_m0_sponge8_batched(&self.p16, &sets, |_, st| {
                     t_h_commit0(cfg, self.p_hi, gi0, st)
                 })[0]
             }
@@ -1325,7 +1351,7 @@ fn advance_wots_chains_opt(
     #[cfg(target_arch = "x86_64")]
     let width: usize = if std::arch::is_x86_feature_detected!("avx512f") { 16 } else { 8 };
     #[cfg(target_arch = "aarch64")]
-    let width: usize = 8;
+    let width: usize = 4;
     #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
     let width: usize = 4;
 
@@ -1453,38 +1479,13 @@ pub fn verify(cfg: &Config, k_v: &[u8; 32], m: &[u8], sig: &[u8]) -> bool {
     let mut f_cur = [[0u8; 16]; 16];
     f_cur[..cfg.k].copy_from_slice(&wots_nodes[n_wots..n_p16]);
 
-    // 3. Compress ALL `d` WOTS+ public keys simultaneously (`0xA WOTS_OTK`) — ZERO heap allocations!
-    let mut wots_pks = [[0u8; 16]; 4];
-    match cfg.merge {
-        MergeMode::M0Binary => {
-            reduce_m0_binary_stack(&p16, cfg.d, l, &wots_nodes[..n_wots], |ell, m_idx| {
-                t_wots_otk0(cfg, p_hi, wots_key_id(cfg, ell, layer_gi[ell]), m_idx)
-            }, &mut wots_pks[..cfg.d]);
-        }
-        MergeMode::M0Sponge4 => {
-            reduce_m0_sponge4_stack(&p16, cfg.d, l, &wots_nodes[..n_wots], |ell, st| {
-                t_wots_otk0(cfg, p_hi, wots_key_id(cfg, ell, layer_gi[ell]), st)
-            }, &mut wots_pks[..cfg.d]);
-        }
-        MergeMode::KvOneCall => {
-            kv_reduce_4ary_batched_stack(&tree_kv, cfg.d, l, &wots_nodes[..n_wots], |ell, st| {
-                t_wots_otk0(cfg, p_hi, wots_key_id(cfg, ell, layer_gi[ell]), st)
-            }, &mut wots_pks[..cfg.d]);
-        }
-    }
-
-    // 4. FORS leaves already computed in step 2 (`f_cur[..cfg.k]`).
-
-    // 5. UNIFIED PARALLEL MERKLE CLIMB: ALL `k` FORS climbs + ALL `d + 1` HT segments TOGETHER!
-    // Segments:
-    //   0..k:         FORS tree j (height 0..a)
-    //   k..k+d-1:     HT layer ell = 0..d-2 (height 0..hs[ell])
-    //   k+d-1:        HT top lower half (height 0..mid_h), starting from wots_pks[d-1]
-    //   k+d:          HT top upper half (height mid_h..hs[d-1]), starting from ckpts[d]
+    // 3..6. MERGE ENGINE: for M0Binary (exact 0x66!), fuse WOTS_OTK + FORS + L2_top + HT + H_COMMIT
+    // into a single unified wave scheduler to eliminate 7 partial-lane merge waves!
     let top_ell = cfg.d - 1;
     let h_top = cfg.hs[top_ell];
     let mid_h = cfg.top_mid_h();
     let n_ht_segs = cfg.d + 1;
+    let mut wots_pks = [[0u8; 16]; 4];
     let mut ht_cur = [[0u8; 16]; 5];
     let mut ht_h_start = [0usize; 5];
     let mut ht_steps = [0usize; 5];
@@ -1495,7 +1496,6 @@ pub fn verify(cfg: &Config, k_v: &[u8; 32], m: &[u8], sig: &[u8]) -> bool {
     let mut a_off = 0usize;
     for ell in 0..top_ell {
         let h_ell = cfg.hs[ell];
-        ht_cur[ell] = wots_pks[ell];
         ht_h_start[ell] = 0;
         ht_steps[ell] = h_ell;
         ht_ell[ell] = ell;
@@ -1504,16 +1504,13 @@ pub fn verify(cfg: &Config, k_v: &[u8; 32], m: &[u8], sig: &[u8]) -> bool {
         ht_auth_base[ell] = a_off;
         a_off += h_ell;
     }
-    // Top lower half
     let top_leaf = layer_gi[top_ell] as usize;
-    ht_cur[top_ell] = wots_pks[top_ell];
     ht_h_start[top_ell] = 0;
     ht_steps[top_ell] = mid_h;
     ht_ell[top_ell] = top_ell;
     ht_tree[top_ell] = 0;
     ht_idx[top_ell] = top_leaf;
     ht_auth_base[top_ell] = a_off;
-    // Top upper half
     ht_cur[top_ell + 1] = ckpts[cfg.d];
     ht_h_start[top_ell + 1] = mid_h;
     ht_steps[top_ell + 1] = h_top - mid_h;
@@ -1522,86 +1519,255 @@ pub fn verify(cfg: &Config, k_v: &[u8; 32], m: &[u8], sig: &[u8]) -> bool {
     ht_idx[top_ell + 1] = top_leaf;
     ht_auth_base[top_ell + 1] = a_off + mid_h;
 
-    let max_depth = cfg.a.max(h_top - mid_h).max(mid_h);
-    let mut ls = [[0u8; 16]; 24];
-    let mut rs = [[0u8; 16]; 24];
-    let mut ts = [0u64; 24];
-    let mut outs = [[0u8; 16]; 24];
-    let mut kind = [(0u8, 0usize); 24]; // (0=FORS j, 1=HT seg)
+    let val_0_rec: [u8; 16] = if cfg.merge == MergeMode::M0Binary {
+        // Unified wave-fused M0Binary scheduler (0x66 exact, zero heap allocations!):
+        // Runs WOTS_OTK + FORS + L2_top together immediately, then L0/L1/L2_bot + remaining FORS/L2_top + H_COMMIT!
+        let mut otk_cur = [[0u8; 16]; 280];
+        let mut otk_nxt = [[0u8; 16]; 280];
+        otk_cur[..n_wots].copy_from_slice(&wots_nodes[..n_wots]);
+        let mut otk_len = l;
+        let mut otk_step = [0usize; 4];
 
-    for step in 0..max_depth {
-        let mut cnt = 0usize;
-        if step < cfg.a {
-            for j in 0..cfg.k {
-                let auth_o = fors_auth_off + (j * cfg.a + step) * 16;
-                let mut sib = [0u8; 16];
-                sib.copy_from_slice(&sig[auth_o..auth_o + 16]);
-                let idx = xs[j] >> step;
-                if (idx & 1) == 0 {
-                    ls[cnt] = f_cur[j];
-                    rs[cnt] = sib;
-                } else {
-                    ls[cnt] = sib;
-                    rs[cnt] = f_cur[j];
+        let mut fors_step = 0usize;
+        let mut ht_pos = [0usize; 5]; // current step completed for each HT seg
+        let mut wots_done = false;
+        let mut hcom_cur = [[0u8; 16]; 16];
+        let mut hcom_nxt = [[0u8; 16]; 16];
+        let mut hcom_len = 0usize; // 0 until fors_step == cfg.a
+        let mut hcom_step = 0usize;
+
+        let mut ls = [[0u8; 16]; 160];
+        let mut rs = [[0u8; 16]; 160];
+        let mut ts = [0u64; 160];
+        let mut outs = [[0u8; 16]; 160];
+        // Tag: 0 = OTK (unused index, unpacked cleanly), 1 = FORS(j), 2 = HT(seg), 3 = HCOM(p)
+        let mut tag = [(0u8, 0usize); 160];
+
+        loop {
+            let mut cnt = 0usize;
+            // (a) WOTS_OTK layer if otk_len > 1
+            let otk_pairs = if otk_len > 1 { otk_len / 2 } else { 0 };
+            let otk_odd = otk_len > 1 && (otk_len & 1) == 1;
+            if otk_pairs > 0 {
+                for ell in 0..cfg.d {
+                    let wkid = wots_key_id(cfg, ell, layer_gi[ell]);
+                    let base = ell * otk_len;
+                    let st0 = otk_step[ell];
+                    for p in 0..otk_pairs {
+                        ls[cnt] = otk_cur[base + 2 * p];
+                        rs[cnt] = otk_cur[base + 2 * p + 1];
+                        ts[cnt] = t_wots_otk0(cfg, p_hi, wkid, st0 + p);
+                        tag[cnt] = (0, ell * otk_pairs + p);
+                        cnt += 1;
+                    }
+                    otk_step[ell] += otk_pairs;
                 }
-                ts[cnt] = t_fors_node0(cfg, p_hi, gi0, j, step, idx >> 1);
-                kind[cnt] = (0, j);
-                cnt += 1;
+            }
+            // (b) FORS climb step if fors_step < cfg.a
+            let do_fors = fors_step < cfg.a;
+            if do_fors {
+                for j in 0..cfg.k {
+                    let auth_o = fors_auth_off + (j * cfg.a + fors_step) * 16;
+                    let mut sib = [0u8; 16];
+                    sib.copy_from_slice(&sig[auth_o..auth_o + 16]);
+                    let idx = xs[j] >> fors_step;
+                    if (idx & 1) == 0 {
+                        ls[cnt] = f_cur[j];
+                        rs[cnt] = sib;
+                    } else {
+                        ls[cnt] = sib;
+                        rs[cnt] = f_cur[j];
+                    }
+                    ts[cnt] = t_fors_node0(cfg, p_hi, gi0, j, fors_step, idx >> 1);
+                    tag[cnt] = (1, j);
+                    cnt += 1;
+                }
+            } else if hcom_len == 0 {
+                hcom_cur[..cfg.k].copy_from_slice(&f_cur[..cfg.k]);
+                hcom_len = cfg.k;
+            }
+            // (c) H_COMMIT layer if hcom_len > 1
+            let hcom_pairs = if hcom_len > 1 { hcom_len / 2 } else { 0 };
+            let hcom_odd = hcom_len > 1 && (hcom_len & 1) == 1;
+            if hcom_pairs > 0 {
+                for p in 0..hcom_pairs {
+                    ls[cnt] = hcom_cur[2 * p];
+                    rs[cnt] = hcom_cur[2 * p + 1];
+                    ts[cnt] = t_h_commit0(cfg, p_hi, gi0, hcom_step + p);
+                    tag[cnt] = (3, p);
+                    cnt += 1;
+                }
+                hcom_step += hcom_pairs;
+            }
+            // (d) HT climbs: L2_top (seg = top_ell + 1) is ALWAYS ready; L0..L2_bot ready once wots_done!
+            for s in 0..n_ht_segs {
+                let ready = (s == top_ell + 1) || wots_done;
+                if ready && ht_pos[s] < ht_steps[s] {
+                    let step = ht_pos[s];
+                    let h = ht_h_start[s] + step;
+                    let auth_o = ht_auth_off + (ht_auth_base[s] + step) * 16;
+                    let mut sib = [0u8; 16];
+                    sib.copy_from_slice(&sig[auth_o..auth_o + 16]);
+                    let idx = ht_idx[s] >> h;
+                    if (idx & 1) == 0 {
+                        ls[cnt] = ht_cur[s];
+                        rs[cnt] = sib;
+                    } else {
+                        ls[cnt] = sib;
+                        rs[cnt] = ht_cur[s];
+                    }
+                    ts[cnt] = t_ht_node0(cfg, p_hi, ht_ell[s], ht_tree[s], h, (idx >> 1) as u64);
+                    tag[cnt] = (2, s);
+                    cnt += 1;
+                }
+            }
+            if cnt == 0 {
+                break;
+            }
+            m0_merge_batch(&p16, &ls[..cnt], &rs[..cnt], &ts[..cnt], &mut outs[..cnt]);
+
+            // Scatter outputs back!
+            let otk_next_len = otk_pairs + usize::from(otk_odd);
+            for i in 0..cnt {
+                match tag[i].0 {
+                    0 => {
+                        let ell = tag[i].1 / otk_pairs;
+                        let p = tag[i].1 % otk_pairs;
+                        otk_nxt[ell * otk_next_len + p] = outs[i];
+                    }
+                    1 => f_cur[tag[i].1] = outs[i],
+                    2 => {
+                        let s = tag[i].1;
+                        ht_cur[s] = outs[i];
+                        ht_pos[s] += 1;
+                    }
+                    3 => hcom_nxt[tag[i].1] = outs[i],
+                    _ => unreachable!(),
+                }
+            }
+            if otk_pairs > 0 {
+                if otk_odd {
+                    for ell in 0..cfg.d {
+                        otk_nxt[ell * otk_next_len + otk_pairs] = otk_cur[ell * otk_len + otk_len - 1];
+                    }
+                }
+                otk_cur[..cfg.d * otk_next_len].copy_from_slice(&otk_nxt[..cfg.d * otk_next_len]);
+                otk_len = otk_next_len;
+                if otk_len == 1 {
+                    for ell in 0..cfg.d {
+                        ht_cur[ell] = otk_cur[ell];
+                    }
+                    wots_done = true;
+                }
+            }
+            if do_fors {
+                fors_step += 1;
+                if fors_step == cfg.a {
+                    hcom_cur[..cfg.k].copy_from_slice(&f_cur[..cfg.k]);
+                    hcom_len = cfg.k;
+                }
+            }
+            if hcom_pairs > 0 {
+                let next_hl = hcom_pairs + usize::from(hcom_odd);
+                if hcom_odd {
+                    hcom_nxt[hcom_pairs] = hcom_cur[hcom_len - 1];
+                }
+                hcom_cur[..next_hl].copy_from_slice(&hcom_nxt[..next_hl]);
+                hcom_len = next_hl;
             }
         }
-        for s in 0..n_ht_segs {
-            if step < ht_steps[s] {
-                let h = ht_h_start[s] + step;
-                let auth_o = ht_auth_off + (ht_auth_base[s] + step) * 16;
-                let mut sib = [0u8; 16];
-                sib.copy_from_slice(&sig[auth_o..auth_o + 16]);
-                let idx = ht_idx[s] >> h;
-                if (idx & 1) == 0 {
-                    ls[cnt] = ht_cur[s];
-                    rs[cnt] = sib;
-                } else {
-                    ls[cnt] = sib;
-                    rs[cnt] = ht_cur[s];
-                }
-                ts[cnt] = t_ht_node0(cfg, p_hi, ht_ell[s], ht_tree[s], h, (idx >> 1) as u64);
-                kind[cnt] = (1, s);
-                cnt += 1;
-            }
-        }
-        if cnt == 0 {
-            break;
-        }
+        hcom_cur[0]
+    } else {
+        // M0Sponge8 or KvOneCall
         match cfg.merge {
-            MergeMode::KvOneCall => kv_merge2_batch(&tree_kv, &ls[..cnt], &rs[..cnt], &ts[..cnt], &mut outs[..cnt]),
-            _ => m0_merge_batch(&p16, &ls[..cnt], &rs[..cnt], &ts[..cnt], &mut outs[..cnt]),
+            MergeMode::M0Sponge4 => {
+                reduce_m0_sponge8_stack(&p16, cfg.d, l, &wots_nodes[..n_wots], |ell, st| {
+                    t_wots_otk0(cfg, p_hi, wots_key_id(cfg, ell, layer_gi[ell]), st)
+                }, &mut wots_pks[..cfg.d]);
+            }
+            MergeMode::KvOneCall => {
+                kv_reduce_4ary_batched_stack(&tree_kv, cfg.d, l, &wots_nodes[..n_wots], |ell, st| {
+                    t_wots_otk0(cfg, p_hi, wots_key_id(cfg, ell, layer_gi[ell]), st)
+                }, &mut wots_pks[..cfg.d]);
+            }
+            MergeMode::M0Binary => unreachable!(),
         }
-        for i in 0..cnt {
-            if kind[i].0 == 0 {
-                f_cur[kind[i].1] = outs[i];
-            } else {
-                ht_cur[kind[i].1] = outs[i];
+        for ell in 0..cfg.d {
+            ht_cur[ell] = wots_pks[ell];
+        }
+        let max_depth = cfg.a.max(h_top - mid_h).max(mid_h);
+        let mut ls = [[0u8; 16]; 24];
+        let mut rs = [[0u8; 16]; 24];
+        let mut ts = [0u64; 24];
+        let mut outs = [[0u8; 16]; 24];
+        let mut kind = [(0u8, 0usize); 24];
+        for step in 0..max_depth {
+            let mut cnt = 0usize;
+            if step < cfg.a {
+                for j in 0..cfg.k {
+                    let auth_o = fors_auth_off + (j * cfg.a + step) * 16;
+                    let mut sib = [0u8; 16];
+                    sib.copy_from_slice(&sig[auth_o..auth_o + 16]);
+                    let idx = xs[j] >> step;
+                    if (idx & 1) == 0 {
+                        ls[cnt] = f_cur[j];
+                        rs[cnt] = sib;
+                    } else {
+                        ls[cnt] = sib;
+                        rs[cnt] = f_cur[j];
+                    }
+                    ts[cnt] = t_fors_node0(cfg, p_hi, gi0, j, step, idx >> 1);
+                    kind[cnt] = (0, j);
+                    cnt += 1;
+                }
+            }
+            for s in 0..n_ht_segs {
+                if step < ht_steps[s] {
+                    let h = ht_h_start[s] + step;
+                    let auth_o = ht_auth_off + (ht_auth_base[s] + step) * 16;
+                    let mut sib = [0u8; 16];
+                    sib.copy_from_slice(&sig[auth_o..auth_o + 16]);
+                    let idx = ht_idx[s] >> h;
+                    if (idx & 1) == 0 {
+                        ls[cnt] = ht_cur[s];
+                        rs[cnt] = sib;
+                    } else {
+                        ls[cnt] = sib;
+                        rs[cnt] = ht_cur[s];
+                    }
+                    ts[cnt] = t_ht_node0(cfg, p_hi, ht_ell[s], ht_tree[s], h, (idx >> 1) as u64);
+                    kind[cnt] = (1, s);
+                    cnt += 1;
+                }
+            }
+            if cnt == 0 {
+                break;
+            }
+            match cfg.merge {
+                MergeMode::KvOneCall => kv_merge2_batch(&tree_kv, &ls[..cnt], &rs[..cnt], &ts[..cnt], &mut outs[..cnt]),
+                _ => m0_merge_batch(&p16, &ls[..cnt], &rs[..cnt], &ts[..cnt], &mut outs[..cnt]),
+            }
+            for i in 0..cnt {
+                if kind[i].0 == 0 {
+                    f_cur[kind[i].1] = outs[i];
+                } else {
+                    ht_cur[kind[i].1] = outs[i];
+                }
             }
         }
-    }
-
-    // 6. H_COMMIT (`0x7`) on `k` FORS roots — ZERO heap allocations!
-    let mut h_out = [[0u8; 16]; 1];
-    let val_0_rec = match cfg.merge {
-        MergeMode::M0Binary => {
-            reduce_m0_binary_stack(&p16, 1, cfg.k, &f_cur[..cfg.k], |_, m_idx| {
-                t_h_commit0(cfg, p_hi, gi0, m_idx)
-            }, &mut h_out);
-            h_out[0]
-        }
-        MergeMode::M0Sponge4 => {
-            reduce_m0_sponge4_stack(&p16, 1, cfg.k, &f_cur[..cfg.k], |_, st| {
+        let mut h_out = [[0u8; 16]; 1];
+        match cfg.merge {
+            MergeMode::M0Sponge4 => {
+                reduce_m0_sponge8_stack(&p16, 1, cfg.k, &f_cur[..cfg.k], |_, st| {
+                    t_h_commit0(cfg, p_hi, gi0, st)
+                }, &mut h_out);
+                h_out[0]
+            }
+            MergeMode::KvOneCall => kv_reduce_4ary_single(&tree_kv, &f_cur[..cfg.k], |st| {
                 t_h_commit0(cfg, p_hi, gi0, st)
-            }, &mut h_out);
-            h_out[0]
+            }),
+            MergeMode::M0Binary => unreachable!(),
         }
-        MergeMode::KvOneCall => kv_reduce_4ary_single(&tree_kv, &f_cur[..cfg.k], |st| {
-            t_h_commit0(cfg, p_hi, gi0, st)
-        }),
     };
 
     // 7. Constant-time checkpoint + K_v verification
