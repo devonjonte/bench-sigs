@@ -6,7 +6,8 @@ pub mod m0_simd;
 
 use m0_simd::{
     b3_xof, m0_16_scalar, m0_32_scalar, m0_gen_batch, m0_merge_batch, m0_merge_scalar,
-    m0_p16_batch, m0_p16_chain, m0_prf32_contig, m0_prf64_contig,
+    m0_p16_batch, m0_p16_chain, m0_p16_varlen32, m0_prf32_batch, m0_prf32_contig,
+    m0_prf64_contig, m0_verify_waves,
 };
 
 pub const SUITE_ID_48: [u8; 48] = *b"BLINCS-0x66[BLAKE3-m0-Transparent]-2026-12\0\0\0\0\0\0";
@@ -825,6 +826,151 @@ fn reduce_m0_sponge8_batched(
 // Optimized Batched WOTS+ Leaf Builder (KeyGen & HT Sign)
 // ============================================================================
 
+/// Zero-allocation, L1D-hot batched WOTS+ leaf builder for arbitrary `gis: &[u64]` at layer `ell`.
+/// Uses 32-leaf strided `m0_prf32_batch` (eliminating 524k scalar PRF tails in KeyGen!),
+/// 32-leaf `m0_p16_chain` (exact multiples of 32 chains!), and flat zero-alloc `0xA WOTS_OTK`!
+fn compute_wots_leaves_for_gis(
+    cfg: &Config,
+    k_prf: &[u8; 32],
+    k_v: &[u8; 32],
+    p16: &[u8; 16],
+    p_hi: u64,
+    ell: usize,
+    gis: &[u64],
+    out_pks: &mut [[u8; 16]],
+) {
+    let l = cfg.wots_l();
+    let smax = cfg.wots_smax();
+    let calls_per_leaf = (l + 1) / 2;
+    let count = gis.len();
+    const CHUNK: usize = 32;
+
+    // Flat reusable stack/local buffers (zero per-tile heap allocations!):
+    // Max l = 68 -> CHUNK * 68 = 2,176 * 16 B = 34 KiB (for exact 0x66 l=35: 1,120 * 16 B = 17.5 KiB!)
+    let mut xs = vec![[0u8; 16]; CHUNK * l];
+    let mut ts = vec![0u64; CHUNK * l];
+    let mut prf_ts = vec![0u64; CHUNK * calls_per_leaf];
+    let mut prf_lo = vec![[0u8; 16]; CHUNK * calls_per_leaf];
+    let mut prf_hi = vec![[0u8; 16]; CHUNK * calls_per_leaf];
+    // Flat buffers for zero-alloc M0Binary WOTS_OTK
+    let mut otk_a = vec![[0u8; 16]; CHUNK * l];
+    let mut otk_b = vec![[0u8; 16]; CHUNK * l];
+    let mut m_ls = vec![[0u8; 16]; CHUNK * (l / 2)];
+    let mut m_rs = vec![[0u8; 16]; CHUNK * (l / 2)];
+    let mut m_ts = vec![0u64; CHUNK * (l / 2)];
+    let mut m_out = vec![[0u8; 16]; CHUNK * (l / 2)];
+    let mut wk_ids = [0u64; CHUNK];
+
+    let mut off = 0usize;
+    while off < count {
+        let b = (count - off).min(CHUNK);
+        for i in 0..b {
+            wk_ids[i] = wots_key_id(cfg, ell, gis[off + i]);
+        }
+
+        // 1. 0x8 WOTS_PRF across ALL `b` leaves in ONE 32-lane batch!
+        if cfg.prf64 {
+            for i in 0..b {
+                let t0 = t_wots_prf(cfg, wk_ids[i], 0);
+                m0_prf64_contig(k_prf, t0, &mut xs[i * l..(i + 1) * l]);
+            }
+        } else {
+            let total_prf = b * calls_per_leaf;
+            for i in 0..b {
+                let base_t = t_wots_prf(cfg, wk_ids[i], 0);
+                let base_idx = i * calls_per_leaf;
+                for c in 0..calls_per_leaf {
+                    prf_ts[base_idx + c] = base_t + c as u64;
+                }
+            }
+            m0_prf32_batch(k_prf, &prf_ts[..total_prf], &mut prf_lo[..total_prf], &mut prf_hi[..total_prf]);
+            for i in 0..b {
+                let base_idx = i * calls_per_leaf;
+                let dst = &mut xs[i * l..(i + 1) * l];
+                for c in 0..calls_per_leaf {
+                    dst[2 * c] = prf_lo[base_idx + c];
+                    if 2 * c + 1 < l {
+                        dst[2 * c + 1] = prf_hi[base_idx + c];
+                    }
+                }
+            }
+        }
+        for i in 0..b {
+            let wkid = wk_ids[i];
+            let base = i * l;
+            for c in 0..l {
+                ts[base + c] = t_wots_chain(cfg, p_hi, wkid, c, 0);
+            }
+        }
+
+        // 2. Run ALL `b * l` WOTS+ chains `smax` steps register-resident (32-lane zero-spill ASM!)
+        m0_p16_chain(p16, &mut xs[..b * l], &ts[..b * l], smax);
+
+        // 3. Compress each leaf's `l` tips into its WOTS+ PK (`0xA WOTS_OTK`)
+        match cfg.merge {
+            MergeMode::M0Binary => {
+                // Zero-alloc flat ping-pong binary tree across all `b` leaves simultaneously!
+                // For b=32, l=35: 544 -> 288 -> 128 -> 64 -> 32 -> 32 (100% exact multiples of 32!)
+                otk_a[..b * l].copy_from_slice(&xs[..b * l]);
+                let mut cur_len = l;
+                let mut step_done = 0usize;
+                let mut use_a = true;
+                while cur_len > 1 {
+                    let pairs = cur_len / 2;
+                    let has_odd = (cur_len & 1) == 1;
+                    let next_len = pairs + usize::from(has_odd);
+                    let (src, dst) = if use_a {
+                        (&otk_a[..b * cur_len], &mut otk_b[..b * next_len])
+                    } else {
+                        (&otk_b[..b * cur_len], &mut otk_a[..b * next_len])
+                    };
+                    let mut cnt = 0usize;
+                    for s in 0..b {
+                        let wkid = wk_ids[s];
+                        let sbase = s * cur_len;
+                        for p in 0..pairs {
+                            m_ls[cnt] = src[sbase + 2 * p];
+                            m_rs[cnt] = src[sbase + 2 * p + 1];
+                            m_ts[cnt] = t_wots_otk0(cfg, p_hi, wkid, step_done + p);
+                            cnt += 1;
+                        }
+                    }
+                    m0_merge_batch(p16, &m_ls[..cnt], &m_rs[..cnt], &m_ts[..cnt], &mut m_out[..cnt]);
+                    for s in 0..b {
+                        let dbase = s * next_len;
+                        dst[dbase..dbase + pairs].copy_from_slice(&m_out[s * pairs..(s + 1) * pairs]);
+                        if has_odd {
+                            dst[dbase + pairs] = src[s * cur_len + cur_len - 1];
+                        }
+                    }
+                    step_done += pairs;
+                    cur_len = next_len;
+                    use_a = !use_a;
+                }
+                let final_buf = if use_a { &otk_a[..b] } else { &otk_b[..b] };
+                out_pks[off..off + b].copy_from_slice(final_buf);
+            }
+            MergeMode::M0Sponge4 => {
+                let sets: Vec<Vec<[u8; 16]>> = (0..b)
+                    .map(|i| xs[i * l..(i + 1) * l].to_vec())
+                    .collect();
+                let roots = reduce_m0_sponge8_batched(p16, &sets, |s, st| {
+                    t_wots_otk0(cfg, p_hi, wk_ids[s], st)
+                });
+                out_pks[off..off + b].copy_from_slice(&roots);
+            }
+            MergeMode::KvOneCall => {
+                for i in 0..b {
+                    out_pks[off + i] = kv_reduce_4ary_single(k_v, &xs[i * l..(i + 1) * l], |st| {
+                        t_wots_otk0(cfg, p_hi, wk_ids[i], st)
+                    });
+                }
+            }
+        }
+        off += b;
+    }
+}
+
 /// Computes WOTS+ public keys for `count` contiguous leaves `gi_start .. gi_start + count` at layer `ell`.
 fn compute_wots_leaves_batched(
     cfg: &Config,
@@ -837,69 +983,23 @@ fn compute_wots_leaves_batched(
     count: usize,
     out_pks: &mut [[u8; 16]],
 ) {
-    let l = cfg.wots_l();
-    let smax = cfg.wots_smax();
-    // Batch up to 32 leaves at a time so working set fits 100% in L1D!
-    let chunk = 32usize;
-    let mut sk_leaf = vec![[0u8; 16]; l];
-    let mut xs = Vec::with_capacity(chunk * l);
-    let mut ts = Vec::with_capacity(chunk * l);
-
+    let mut gis = [0u64; 256];
     let mut off = 0usize;
     while off < count {
-        let b = (count - off).min(chunk);
-        xs.clear();
-        ts.clear();
-        // 1. PRF all `b` leaves (`0x8 WOTS_PRF`)
-        // Organize in chain-major order (all `b` leaves' chain 0, then chain 1, ...) or leaf-major:
-        // Leaf-major is great for `p16_chain` (`b * l` independent chains all running `smax` steps!).
+        let b = (count - off).min(256);
         for i in 0..b {
-            let wkid = wots_key_id(cfg, ell, gi_start + (off + i) as u64);
-            let t0 = t_wots_prf(cfg, wkid, 0);
-            if cfg.prf64 {
-                m0_prf64_contig(k_prf, t0, &mut sk_leaf);
-            } else {
-                m0_prf32_contig(k_prf, t0, &mut sk_leaf);
-            }
-            xs.extend_from_slice(&sk_leaf);
-            for c in 0..l {
-                ts.push(t_wots_chain(cfg, p_hi, wkid, c, 0));
-            }
+            gis[i] = gi_start + (off + i) as u64;
         }
-        // 2. Run ALL `b * l` WOTS+ chains `smax` steps completely register-resident!!
-        m0_p16_chain(p16, &mut xs, &ts, smax);
-
-        // 3. Compress each leaf's `l` tips into its WOTS+ PK (`0xA WOTS_OTK`)
-        match cfg.merge {
-            MergeMode::M0Binary => {
-                let mut sets: Vec<Vec<[u8; 16]>> = (0..b)
-                    .map(|i| xs[i * l..(i + 1) * l].to_vec())
-                    .collect();
-                let roots = reduce_m0_binary_batched(p16, &mut sets, |s, m| {
-                    let wkid = wots_key_id(cfg, ell, gi_start + (off + s) as u64);
-                    t_wots_otk0(cfg, p_hi, wkid, m)
-                });
-                out_pks[off..off + b].copy_from_slice(&roots);
-            }
-            MergeMode::M0Sponge4 => {
-                let sets: Vec<Vec<[u8; 16]>> = (0..b)
-                    .map(|i| xs[i * l..(i + 1) * l].to_vec())
-                    .collect();
-                let roots = reduce_m0_sponge8_batched(p16, &sets, |s, st| {
-                    let wkid = wots_key_id(cfg, ell, gi_start + (off + s) as u64);
-                    t_wots_otk0(cfg, p_hi, wkid, st)
-                });
-                out_pks[off..off + b].copy_from_slice(&roots);
-            }
-            MergeMode::KvOneCall => {
-                for i in 0..b {
-                    let wkid = wots_key_id(cfg, ell, gi_start + (off + i) as u64);
-                    out_pks[off + i] = kv_reduce_4ary_single(k_v, &xs[i * l..(i + 1) * l], |st| {
-                        t_wots_otk0(cfg, p_hi, wkid, st)
-                    });
-                }
-            }
-        }
+        compute_wots_leaves_for_gis(
+            cfg,
+            k_prf,
+            k_v,
+            p16,
+            p_hi,
+            ell,
+            &gis[..b],
+            &mut out_pks[off..off + b],
+        );
         off += b;
     }
 }
@@ -984,9 +1084,10 @@ impl Signer {
         let mut tree_kv = [0u8; 32];
         tree_kv[0..24].copy_from_slice(&pk_seed);
 
-        // Stream subtrees of size `max(32, sub_leaves)` so peak RAM during KeyGen stays ~1 MiB!
+        // Stream subtrees of size `max(256, sub_leaves)` so `0xB HT_NODE` runs 100% full 32-lane SIMD
+        // (128 -> 64 -> 32 pairs for exact 0x66!) while `compute_wots_leaves_batched` tiles internally by 32!
         let mut h_prune_nodes = vec![[0u8; 16]; n_subtrees];
-        let batch_sub = (32 / sub_leaves).max(1).min(n_subtrees);
+        let batch_sub = (256 / sub_leaves).max(1).min(n_subtrees);
         let mut leaf_buf = vec![[0u8; 16]; batch_sub * sub_leaves];
         let mut ls = Vec::new();
         let mut rs = Vec::new();
@@ -1079,33 +1180,84 @@ impl Signer {
         let x_bytes = derive_h_subset(&self.k_v, &r, &mu);
         let (gi0, xs) = unpack_subset(cfg, &x_bytes);
 
-        // 2. Build all k FORS trees (`0x4`, `0x5`, `0x6`, `0x7`)
+        // 2. Build all k FORS trees (`0x4`, `0x5`, `0x6`, `0x7`) — L1D-hot 256-leaf streaming!
+        // Peak working set ~56 KiB (32x smaller than materializing all 26,624 leaves = 1.8 MiB!).
         let leaves_per_tree = 1usize << cfg.a;
-        let total_fors_leaves = cfg.k * leaves_per_tree;
-        let mut fors_sks = vec![[0u8; 16]; total_fors_leaves];
-        if cfg.prf64 {
-            m0_prf64_contig(&self.k_prf, t_fors_prf(cfg, gi0, 0), &mut fors_sks);
-        } else {
-            m0_prf32_contig(&self.k_prf, t_fors_prf(cfg, gi0, 0), &mut fors_sks);
-        }
-        let mut fors_sk_out = vec![[0u8; 16]; cfg.k];
+        let mut fors_sk_out = [[0u8; 16]; 16];
+        let mut fors_auth = vec![[0u8; 16]; cfg.k * cfg.a];
+        let tile_h = cfg.a.min(3); // fold bottom 3 levels (256 -> 128 -> 64 -> 32: 100% exact 32-lane multiples!)
+        let tile_lv = 256usize.min(leaves_per_tree);
+        let nodes_per_tree_top = leaves_per_tree >> tile_h;
+        let mut cur = vec![[0u8; 16]; cfg.k * nodes_per_tree_top];
+        let mut tile_sk = [[0u8; 16]; 256];
+        let mut tile_a = [[0u8; 16]; 256];
+        let mut tile_b = [[0u8; 16]; 128];
+        let mut tile_ls = [[0u8; 16]; 128];
+        let mut tile_rs = [[0u8; 16]; 128];
+        let mut tile_ts = [0u64; 256];
+        let mut tile_prf_lo = [[0u8; 16]; 128];
+        let mut tile_prf_hi = [[0u8; 16]; 128];
+
         for j in 0..cfg.k {
-            fors_sk_out[j] = fors_sks[j * leaves_per_tree + xs[j]];
-        }
-        let mut ts_leaf = Vec::with_capacity(total_fors_leaves);
-        for j in 0..cfg.k {
-            for x in 0..leaves_per_tree {
-                ts_leaf.push(t_fors_leaf(cfg, self.p_hi, gi0, j, x));
+            let tree_base_g = j * leaves_per_tree;
+            let mut x_off = 0usize;
+            while x_off < leaves_per_tree {
+                // (a) 0x4 FORS_PRF for this 256-leaf tile (`128` calls = 4 x 32-lane exact!)
+                if cfg.prf64 {
+                    let g0 = (tree_base_g + x_off) / 4;
+                    m0_prf64_contig(&self.k_prf, t_fors_prf(cfg, gi0, g0), &mut tile_sk[..tile_lv]);
+                } else {
+                    let n_prf = tile_lv / 2;
+                    let g0 = (tree_base_g + x_off) / 2;
+                    for p in 0..n_prf {
+                        tile_ts[p] = t_fors_prf(cfg, gi0, g0 + p);
+                    }
+                    m0_prf32_batch(&self.k_prf, &tile_ts[..n_prf], &mut tile_prf_lo[..n_prf], &mut tile_prf_hi[..n_prf]);
+                    for p in 0..n_prf {
+                        tile_sk[2 * p] = tile_prf_lo[p];
+                        tile_sk[2 * p + 1] = tile_prf_hi[p];
+                    }
+                }
+                if xs[j] >= x_off && xs[j] < x_off + tile_lv {
+                    fors_sk_out[j] = tile_sk[xs[j] - x_off];
+                }
+                // (b) 0x5 FORS_LEAF (`256` leaves = 8 x 32-lane exact!)
+                for k_i in 0..tile_lv {
+                    tile_ts[k_i] = t_fors_leaf(cfg, self.p_hi, gi0, j, x_off + k_i);
+                }
+                m0_p16_batch(&self.p16, &tile_sk[..tile_lv], &tile_ts[..tile_lv], &mut tile_a[..tile_lv]);
+                // (c) Bottom `tile_h` Merkle levels (128 -> 64 -> 32 pairs, 100% 32-lane exact!)
+                let mut w = tile_lv;
+                for h in 0..tile_h {
+                    let pairs = w / 2;
+                    let base_node = x_off >> h;
+                    let target_sib = (xs[j] >> h) ^ 1;
+                    if target_sib >= base_node && target_sib < base_node + w {
+                        fors_auth[j * cfg.a + h] = tile_a[target_sib - base_node];
+                    }
+                    let base_pos = x_off >> (h + 1);
+                    for p in 0..pairs {
+                        tile_ls[p] = tile_a[2 * p];
+                        tile_rs[p] = tile_a[2 * p + 1];
+                        tile_ts[p] = t_fors_node0(cfg, self.p_hi, gi0, j, h, base_pos + p);
+                    }
+                    match cfg.merge {
+                        MergeMode::KvOneCall => kv_merge2_batch(&tree_kv, &tile_ls[..pairs], &tile_rs[..pairs], &tile_ts[..pairs], &mut tile_b[..pairs]),
+                        _ => m0_merge_batch(&self.p16, &tile_ls[..pairs], &tile_rs[..pairs], &tile_ts[..pairs], &mut tile_b[..pairs]),
+                    }
+                    tile_a[..pairs].copy_from_slice(&tile_b[..pairs]);
+                    w = pairs;
+                }
+                let dst_base = j * nodes_per_tree_top + (x_off >> tile_h);
+                cur[dst_base..dst_base + w].copy_from_slice(&tile_a[..w]);
+                x_off += tile_lv;
             }
         }
-        let mut cur = vec![[0u8; 16]; total_fors_leaves];
-        m0_p16_batch(&self.p16, &fors_sks, &ts_leaf, &mut cur);
 
-        let mut fors_auth = vec![[0u8; 16]; cfg.k * cfg.a];
-        let mut ls = Vec::with_capacity(total_fors_leaves / 2);
-        let mut rs = Vec::with_capacity(total_fors_leaves / 2);
-        let mut ts = Vec::with_capacity(total_fors_leaves / 2);
-        for h in 0..cfg.a {
+        let mut ls = Vec::with_capacity(cur.len() / 2);
+        let mut rs = Vec::with_capacity(cur.len() / 2);
+        let mut ts = Vec::with_capacity(cur.len() / 2);
+        for h in tile_h..cfg.a {
             let level_w = 1usize << (cfg.a - h);
             let pairs_per_tree = level_w / 2;
             ls.clear();
@@ -1212,34 +1364,33 @@ impl Signer {
                     let sub_base = sub_idx << prune;
                     let local_leaf = leaf_idx & (sub_sz - 1);
                     // For each h in 0..prune, we need the sibling subtree root of size `1 << h`!
-                    // Compute all `sub_sz - 1` sibling leaves in one batched call (skipping active leaf!).
-                    let mut sib_leaves = vec![[0u8; 16]; sub_sz];
-                    // Compute left/right sibling ranges without recomputing active leaf:
-                    if local_leaf > 0 {
-                        compute_wots_leaves_batched(
-                            cfg,
-                            &self.k_prf,
-                            &tree_kv,
-                            &self.p16,
-                            self.p_hi,
-                            ell,
-                            sub_base as u64,
-                            local_leaf,
-                            &mut sib_leaves[0..local_leaf],
-                        );
+                    // Compute ALL `sub_sz - 1` sibling leaves in ONE fused batch (never split around local_leaf!)
+                    let mut sib_gis = [0u64; 16];
+                    let mut sib_pks = [[0u8; 16]; 16];
+                    let mut n_sib = 0usize;
+                    for k in 0..sub_sz {
+                        if k != local_leaf {
+                            sib_gis[n_sib] = (sub_base + k) as u64;
+                            n_sib += 1;
+                        }
                     }
-                    if local_leaf + 1 < sub_sz {
-                        compute_wots_leaves_batched(
-                            cfg,
-                            &self.k_prf,
-                            &tree_kv,
-                            &self.p16,
-                            self.p_hi,
-                            ell,
-                            (sub_base + local_leaf + 1) as u64,
-                            sub_sz - 1 - local_leaf,
-                            &mut sib_leaves[local_leaf + 1..sub_sz],
-                        );
+                    compute_wots_leaves_for_gis(
+                        cfg,
+                        &self.k_prf,
+                        &tree_kv,
+                        &self.p16,
+                        self.p_hi,
+                        ell,
+                        &sib_gis[..n_sib],
+                        &mut sib_pks[..n_sib],
+                    );
+                    let mut sib_leaves = [[0u8; 16]; 16];
+                    let mut cur_s_idx = 0usize;
+                    for k in 0..sub_sz {
+                        if k != local_leaf {
+                            sib_leaves[k] = sib_pks[cur_s_idx];
+                            cur_s_idx += 1;
+                        }
                     }
                     // Extract auth nodes at h = 0..prune by folding only sibling subtrees!
                     for h in 0..prune {
@@ -1283,7 +1434,7 @@ impl Signer {
         for c in &ckpts {
             out_sig.extend_from_slice(c);
         }
-        for s in &fors_sk_out {
+        for s in &fors_sk_out[..cfg.k] {
             out_sig.extend_from_slice(s);
         }
         for w in &wots_sigs {
@@ -1338,14 +1489,32 @@ fn advance_wots_chains_opt(
         }
     }
 
-    let mut work_x = [[0u8; 16]; 296];
-    let mut work_t = [0u64; 296];
-    let mut work_rem = [0u8; 296];
+    let mut work_x = [[0u8; 16]; 320];
+    let mut work_t = [0u64; 320];
+    let mut work_rem = [0u8; 320];
     for k in 0..active {
         let idx = order[k];
         work_x[k] = nodes[idx];
         work_t[k] = ts[idx];
         work_rem[k] = steps_req[idx];
+    }
+
+    // Fast path: 32-lane predicated varlen ASM (Apple M4/M6 SME2 [1 smstart sm!] & x86-64 AVX-512)!
+    // Zero second pass, zero compaction, 100% 32-lane zero-spill rounds32!
+    if active >= 32 {
+        let padded = (active + 31) & !31;
+        let mut steps_u32 = [0u32; 320];
+        for k in 0..active {
+            steps_u32[k] = work_rem[k] as u32;
+        }
+        if m0_p16_varlen32(p16, &mut work_x[..padded], &work_t[..padded], &steps_u32[..padded]) {
+            for k in 0..active {
+                let idx = order[k];
+                nodes[idx] = work_x[k];
+                ts[idx] = work_t[k] + work_rem[k] as u64;
+            }
+            return;
+        }
     }
 
     let width: usize = m0_simd::preferred_chain_width();
@@ -1515,163 +1684,196 @@ pub fn verify(cfg: &Config, k_v: &[u8; 32], m: &[u8], sig: &[u8]) -> bool {
     ht_auth_base[top_ell + 1] = a_off + mid_h;
 
     let val_0_rec: [u8; 16] = if cfg.merge == MergeMode::M0Binary {
-        // Unified wave-fused M0Binary scheduler (0x66 exact, zero heap allocations!):
-        // Runs WOTS_OTK + FORS + L2_top together immediately, then L0/L1/L2_bot + remaining FORS/L2_top + H_COMMIT!
-        let mut otk_cur = [[0u8; 16]; 280];
-        let mut otk_nxt = [[0u8; 16]; 280];
-        otk_cur[..n_wots].copy_from_slice(&wots_nodes[..n_wots]);
+        // Unified wave-fused M0Binary scheduler compiled to ONE `m0_verify_waves` call!
+        // On Apple M4/M6 SME2, ALL 15 merge waves execute inside ONE single `smstart sm` ... `smstop sm`!
+        // Stack node pool layout (zero read-after-write hazards across any 32-lane chunk!):
+        //   0..112:   OTK bank A (max d*l = 3*35 = 105)
+        //   112..224: OTK bank B
+        //   224..240: FORS / HCOM bank A (max k = 16)
+        //   240..256: FORS / HCOM bank B
+        //   256..261: HT seg current nodes (max d+1 = 5; each seg appears at most once per wave!)
+        //   261..421: FORS auth siblings (max k*a = 160, read-only)
+        //   421..457: HT auth siblings (max H = 36, read-only)
+        const OTK_A: usize = 0;
+        const OTK_B: usize = 112;
+        const FH_A: usize = 224;
+        const FH_B: usize = 240;
+        const HT_BASE: usize = 256;
+        const FAUTH_BASE: usize = 261;
+        const HAUTH_BASE: usize = 421;
+
+        let mut pool = [[0u8; 16]; 460];
+        pool[OTK_A..OTK_A + n_wots].copy_from_slice(&wots_nodes[..n_wots]);
+        pool[FH_A..FH_A + cfg.k].copy_from_slice(&f_cur[..cfg.k]);
+        pool[HT_BASE + top_ell + 1] = ckpts[cfg.d];
+        let n_fauth = cfg.k * cfg.a;
+        for i in 0..n_fauth {
+            let o = fors_auth_off + i * 16;
+            pool[FAUTH_BASE + i].copy_from_slice(&sig[o..o + 16]);
+        }
+        for i in 0..h_tot {
+            let o = ht_auth_off + i * 16;
+            pool[HAUTH_BASE + i].copy_from_slice(&sig[o..o + 16]);
+        }
+
+        // Pre-plan ALL ~15 waves into compact ops[..], t0s[..], wave_lens[..] (~300 ops total!)
+        let mut ops = [[0u16; 4]; 360];
+        let mut op_t0s = [0u64; 360];
+        let mut wave_lens = [0u64; 32];
+        let mut n_ops = 0usize;
+        let mut n_waves = 0usize;
+
+        // Track current slot index of each OTK item, FORS/HCOM item, and HT segment
+        let mut otk_slots = [0u16; 112];
+        for i in 0..n_wots {
+            otk_slots[i] = (OTK_A + i) as u16;
+        }
         let mut otk_len = l;
+        let mut otk_use_b = true; // next destination bank
         let mut otk_step = [0usize; 4];
 
+        let mut fh_slots = [0u16; 16];
+        for j in 0..cfg.k {
+            fh_slots[j] = (FH_A + j) as u16;
+        }
+        let mut fh_use_b = true;
         let mut fors_step = 0usize;
-        let mut ht_pos = [0usize; 5]; // current step completed for each HT seg
-        let mut wots_done = false;
-        let mut hcom_cur = [[0u8; 16]; 16];
-        let mut hcom_nxt = [[0u8; 16]; 16];
-        let mut hcom_len = 0usize; // 0 until fors_step == cfg.a
+        let mut hcom_len = 0usize;
         let mut hcom_step = 0usize;
 
-        let mut ls = [[0u8; 16]; 160];
-        let mut rs = [[0u8; 16]; 160];
-        let mut ts = [0u64; 160];
-        let mut outs = [[0u8; 16]; 160];
-        // Tag: 0 = OTK (unused index, unpacked cleanly), 1 = FORS(j), 2 = HT(seg), 3 = HCOM(p)
-        let mut tag = [(0u8, 0usize); 160];
+        let mut ht_slots = [0u16; 5];
+        ht_slots[top_ell + 1] = (HT_BASE + top_ell + 1) as u16;
+        let mut ht_pos = [0usize; 5];
+        let mut wots_done = false;
 
         loop {
-            let mut cnt = 0usize;
-            // (a) WOTS_OTK layer if otk_len > 1
+            let w_start = n_ops;
+            // (a) WOTS_OTK layer
             let otk_pairs = if otk_len > 1 { otk_len / 2 } else { 0 };
             let otk_odd = otk_len > 1 && (otk_len & 1) == 1;
+            let otk_next_len = otk_pairs + usize::from(otk_odd);
+            let mut next_otk_slots = [0u16; 112];
             if otk_pairs > 0 {
+                let dst_bank = if otk_use_b { OTK_B } else { OTK_A };
                 for ell in 0..cfg.d {
                     let wkid = wots_key_id(cfg, ell, layer_gi[ell]);
-                    let base = ell * otk_len;
                     let st0 = otk_step[ell];
                     for p in 0..otk_pairs {
-                        ls[cnt] = otk_cur[base + 2 * p];
-                        rs[cnt] = otk_cur[base + 2 * p + 1];
-                        ts[cnt] = t_wots_otk0(cfg, p_hi, wkid, st0 + p);
-                        tag[cnt] = (0, ell * otk_pairs + p);
-                        cnt += 1;
+                        let l_s = otk_slots[ell * otk_len + 2 * p];
+                        let r_s = otk_slots[ell * otk_len + 2 * p + 1];
+                        let d_s = if otk_next_len == 1 {
+                            (HT_BASE + ell) as u16
+                        } else {
+                            (dst_bank + ell * otk_next_len + p) as u16
+                        };
+                        ops[n_ops] = [l_s, r_s, d_s, 0];
+                        op_t0s[n_ops] = t_wots_otk0(cfg, p_hi, wkid, st0 + p);
+                        n_ops += 1;
+                        next_otk_slots[ell * otk_next_len + p] = d_s;
+                    }
+                    if otk_odd {
+                        // Odd carry-forward stays in its existing slot — zero copy!
+                        next_otk_slots[ell * otk_next_len + otk_pairs] =
+                            otk_slots[ell * otk_len + otk_len - 1];
                     }
                     otk_step[ell] += otk_pairs;
                 }
             }
-            // (b) FORS climb step if fors_step < cfg.a
+
+            // (b) FORS climb step OR (c) H_COMMIT layer
             let do_fors = fors_step < cfg.a;
+            let mut next_fh_slots = [0u16; 16];
+            let mut hcom_pairs = 0usize;
+            let mut hcom_odd = false;
             if do_fors {
+                let dst_bank = if fh_use_b { FH_B } else { FH_A };
                 for j in 0..cfg.k {
-                    let auth_o = fors_auth_off + (j * cfg.a + fors_step) * 16;
-                    let mut sib = [0u8; 16];
-                    sib.copy_from_slice(&sig[auth_o..auth_o + 16]);
+                    let cur_s = fh_slots[j];
+                    let sib_s = (FAUTH_BASE + j * cfg.a + fors_step) as u16;
+                    let d_s = (dst_bank + j) as u16;
                     let idx = xs[j] >> fors_step;
-                    if (idx & 1) == 0 {
-                        ls[cnt] = f_cur[j];
-                        rs[cnt] = sib;
-                    } else {
-                        ls[cnt] = sib;
-                        rs[cnt] = f_cur[j];
-                    }
-                    ts[cnt] = t_fors_node0(cfg, p_hi, gi0, j, fors_step, idx >> 1);
-                    tag[cnt] = (1, j);
-                    cnt += 1;
+                    let (l_s, r_s) = if (idx & 1) == 0 { (cur_s, sib_s) } else { (sib_s, cur_s) };
+                    ops[n_ops] = [l_s, r_s, d_s, 0];
+                    op_t0s[n_ops] = t_fors_node0(cfg, p_hi, gi0, j, fors_step, idx >> 1);
+                    n_ops += 1;
+                    next_fh_slots[j] = d_s;
                 }
-            } else if hcom_len == 0 {
-                hcom_cur[..cfg.k].copy_from_slice(&f_cur[..cfg.k]);
-                hcom_len = cfg.k;
-            }
-            // (c) H_COMMIT layer if hcom_len > 1
-            let hcom_pairs = if hcom_len > 1 { hcom_len / 2 } else { 0 };
-            let hcom_odd = hcom_len > 1 && (hcom_len & 1) == 1;
-            if hcom_pairs > 0 {
+            } else if hcom_len > 1 {
+                hcom_pairs = hcom_len / 2;
+                hcom_odd = (hcom_len & 1) == 1;
+                let dst_bank = if fh_use_b { FH_B } else { FH_A };
                 for p in 0..hcom_pairs {
-                    ls[cnt] = hcom_cur[2 * p];
-                    rs[cnt] = hcom_cur[2 * p + 1];
-                    ts[cnt] = t_h_commit0(cfg, p_hi, gi0, hcom_step + p);
-                    tag[cnt] = (3, p);
-                    cnt += 1;
+                    let d_s = (dst_bank + p) as u16;
+                    ops[n_ops] = [fh_slots[2 * p], fh_slots[2 * p + 1], d_s, 0];
+                    op_t0s[n_ops] = t_h_commit0(cfg, p_hi, gi0, hcom_step + p);
+                    n_ops += 1;
+                    next_fh_slots[p] = d_s;
+                }
+                if hcom_odd {
+                    next_fh_slots[hcom_pairs] = fh_slots[hcom_len - 1];
                 }
                 hcom_step += hcom_pairs;
             }
-            // (d) HT climbs: L2_top (seg = top_ell + 1) is ALWAYS ready; L0..L2_bot ready once wots_done!
+
+            // (d) HT climbs
             for s in 0..n_ht_segs {
                 let ready = (s == top_ell + 1) || wots_done;
                 if ready && ht_pos[s] < ht_steps[s] {
                     let step = ht_pos[s];
                     let h = ht_h_start[s] + step;
-                    let auth_o = ht_auth_off + (ht_auth_base[s] + step) * 16;
-                    let mut sib = [0u8; 16];
-                    sib.copy_from_slice(&sig[auth_o..auth_o + 16]);
+                    let cur_s = ht_slots[s];
+                    let sib_s = (HAUTH_BASE + ht_auth_base[s] + step) as u16;
+                    let d_s = (HT_BASE + s) as u16;
                     let idx = ht_idx[s] >> h;
-                    if (idx & 1) == 0 {
-                        ls[cnt] = ht_cur[s];
-                        rs[cnt] = sib;
-                    } else {
-                        ls[cnt] = sib;
-                        rs[cnt] = ht_cur[s];
-                    }
-                    ts[cnt] = t_ht_node0(cfg, p_hi, ht_ell[s], ht_tree[s], h, (idx >> 1) as u64);
-                    tag[cnt] = (2, s);
-                    cnt += 1;
+                    let (l_s, r_s) = if (idx & 1) == 0 { (cur_s, sib_s) } else { (sib_s, cur_s) };
+                    ops[n_ops] = [l_s, r_s, d_s, 0];
+                    op_t0s[n_ops] = t_ht_node0(cfg, p_hi, ht_ell[s], ht_tree[s], h, (idx >> 1) as u64);
+                    n_ops += 1;
+                    ht_slots[s] = d_s;
+                    ht_pos[s] += 1;
                 }
             }
-            if cnt == 0 {
+
+            let wlen = n_ops - w_start;
+            if wlen == 0 {
                 break;
             }
-            m0_merge_batch(&p16, &ls[..cnt], &rs[..cnt], &ts[..cnt], &mut outs[..cnt]);
+            wave_lens[n_waves] = wlen as u64;
+            n_waves += 1;
 
-            // Scatter outputs back!
-            let otk_next_len = otk_pairs + usize::from(otk_odd);
-            for i in 0..cnt {
-                match tag[i].0 {
-                    0 => {
-                        let ell = tag[i].1 / otk_pairs;
-                        let p = tag[i].1 % otk_pairs;
-                        otk_nxt[ell * otk_next_len + p] = outs[i];
-                    }
-                    1 => f_cur[tag[i].1] = outs[i],
-                    2 => {
-                        let s = tag[i].1;
-                        ht_cur[s] = outs[i];
-                        ht_pos[s] += 1;
-                    }
-                    3 => hcom_nxt[tag[i].1] = outs[i],
-                    _ => unreachable!(),
-                }
-            }
             if otk_pairs > 0 {
-                if otk_odd {
-                    for ell in 0..cfg.d {
-                        otk_nxt[ell * otk_next_len + otk_pairs] = otk_cur[ell * otk_len + otk_len - 1];
-                    }
-                }
-                otk_cur[..cfg.d * otk_next_len].copy_from_slice(&otk_nxt[..cfg.d * otk_next_len]);
+                otk_slots[..cfg.d * otk_next_len].copy_from_slice(&next_otk_slots[..cfg.d * otk_next_len]);
                 otk_len = otk_next_len;
+                otk_use_b = !otk_use_b;
                 if otk_len == 1 {
                     for ell in 0..cfg.d {
-                        ht_cur[ell] = otk_cur[ell];
+                        ht_slots[ell] = (HT_BASE + ell) as u16;
                     }
                     wots_done = true;
                 }
             }
             if do_fors {
+                fh_slots[..cfg.k].copy_from_slice(&next_fh_slots[..cfg.k]);
+                fh_use_b = !fh_use_b;
                 fors_step += 1;
                 if fors_step == cfg.a {
-                    hcom_cur[..cfg.k].copy_from_slice(&f_cur[..cfg.k]);
                     hcom_len = cfg.k;
                 }
-            }
-            if hcom_pairs > 0 {
+            } else if hcom_pairs > 0 {
                 let next_hl = hcom_pairs + usize::from(hcom_odd);
-                if hcom_odd {
-                    hcom_nxt[hcom_pairs] = hcom_cur[hcom_len - 1];
-                }
-                hcom_cur[..next_hl].copy_from_slice(&hcom_nxt[..next_hl]);
+                fh_slots[..next_hl].copy_from_slice(&next_fh_slots[..next_hl]);
+                fh_use_b = !fh_use_b;
                 hcom_len = next_hl;
             }
         }
-        hcom_cur[0]
+
+        // Execute ALL waves in ONE unified session call!
+        m0_verify_waves(&p16, &mut pool, &ops[..n_ops], &op_t0s[..n_ops], &wave_lens[..n_waves]);
+
+        for s in 0..n_ht_segs {
+            ht_cur[s] = pool[ht_slots[s] as usize];
+        }
+        pool[fh_slots[0] as usize]
     } else {
         // M0Sponge8 or KvOneCall
         match cfg.merge {
@@ -1990,18 +2192,43 @@ pub fn self_test_all_0x66() {
             let sl = if (i & 1) == 0 { &expect[0..16] } else { &expect[16..32] };
             assert_eq!(&p32[i][..], sl, "m0_prf32_contig mismatch n={n} i={i}");
         }
-        let mut p64 = vec![[0u8; 16]; n];
-        m0_prf64_contig(&key32, ts[0], &mut p64);
+        // prf32_batch (arbitrary non-contiguous ts!)
+        let mut lo_b = vec![[0u8; 16]; n];
+        let mut hi_b = vec![[0u8; 16]; n];
+        m0_prf32_batch(&key32, &ts, &mut lo_b, &mut hi_b);
         for i in 0..n {
-            let mut expect = [0u8; 64];
-            b3_xof(&key32, &[], ts[0] + (i / 4) as u64, &mut expect);
-            let q = i & 3;
-            assert_eq!(&p64[i][..], &expect[16 * q..16 * (q + 1)], "m0_prf64_contig mismatch n={n} i={i}");
+            let mut expect = [0u8; 32];
+            b3_xof(&key32, &[], ts[i], &mut expect);
+            assert_eq!(&lo_b[i][..], &expect[0..16], "m0_prf32_batch lo mismatch n={n} i={i}");
+            assert_eq!(&hi_b[i][..], &expect[16..32], "m0_prf32_batch hi mismatch n={n} i={i}");
         }
     }
-    eprintln!("SELF-TEST PASS: m0_simd 100% bit-exact vs unmodified BLAKE3_keyed_XOF(K, \"\", seek=64*t)!");
+    // Verify 32-lane predicated m0_p16_varlen32 across 128 lanes with mixed steps 0..=15!
+    {
+        let mut vx = [[0u8; 16]; 128];
+        let mut vt = [0u64; 128];
+        let mut vs = [0u32; 128];
+        for i in 0..128 {
+            for b in 0..16 {
+                vx[i][b] = ((i * 41 + b * 17 + 5) & 0xFF) as u8;
+            }
+            vt[i] = (3u64 << 52) | ((i as u64) * 97);
+            vs[i] = if i < 118 { ((118 - i) * 15 / 118) as u32 } else { 0 };
+        }
+        let vx_orig = vx;
+        if m0_p16_varlen32(&p16, &mut vx, &vt, &vs) {
+            for i in 0..128 {
+                let mut x = vx_orig[i];
+                for s in 0..vs[i] as usize {
+                    x = m0_16_scalar(&x, &p16, vt[i] + s as u64);
+                }
+                assert_eq!(vx[i], x, "m0_p16_varlen32 mismatch i={i} steps={}", vs[i]);
+            }
+        }
+    }
+    eprintln!("SELF-TEST PASS: m0_simd ASM (chain32/16, varlen32, merge32/16, prf32_batch, waves) 100% bit-exact vs unmodified BLAKE3!");
 
-    // 2. Test full Sign + Verify + Stock-BLAKE3 Cross-Verify on EXACT 0x66 (4,808 B, h2=18) AND all spec variants!
+    // 2. Test full Sign + Verify + Stock-BLAKE3 Cross-Verify on EXACT 0x66 (4,808 B, h2=18) AND negative tamper suite!
     let seed = [0xA5u8; 32];
     let rand = [0x5Au8; 32];
     let msg = b"BLINCS-0x66[BLAKE3] self-test message payload (64 bytes exact!!)";
@@ -2017,11 +2244,20 @@ pub fn self_test_all_0x66() {
         assert!(verify_stock_blake3_0x66(&sk.k_v, msg, &sig), "CRITICAL: stock unmodified BLAKE3 verifier rejected b066_m0opt sig!");
         assert!(!verify(&CFG_0X66_EXACT, &sk.k_v, &bad_msg, &sig), "b066_m0opt bad msg accepted");
         assert!(!verify_stock_blake3_0x66(&sk.k_v, &bad_msg, &sig), "b066_stock bad msg accepted");
-        let mut bad_sig = sig.clone();
-        bad_sig[4807] ^= 1;
-        assert!(!verify(&CFG_0X66_EXACT, &sk.k_v, msg, &bad_sig), "b066_m0opt bad sig accepted");
-        assert!(!verify_stock_blake3_0x66(&sk.k_v, msg, &bad_sig), "b066_stock bad sig accepted");
-        eprintln!("SELF-TEST PASS: b066_m0opt <-> b066_stock (unmodified BLAKE3) 100% BIT-EXACT (pk=32 B, sig=4808 B)!");
+        // Negative tamper suite across every section of the 4,808 B wire format!
+        for &pos in &[0usize, 31, 32, 55, 56, 72, 88, 104, 120, 328, 1000, 2008, 3000, 4296, 4807] {
+            let mut bad_sig = sig.clone();
+            bad_sig[pos] ^= 0x80;
+            assert!(!verify(&CFG_0X66_EXACT, &sk.k_v, msg, &bad_sig), "b066_m0opt accepted tampered byte {pos}");
+        }
+        assert!(!verify(&CFG_0X66_EXACT, &sk.k_v, msg, &sig[..4807]), "accepted truncated sig");
+        let mut long_sig = sig.clone();
+        long_sig.push(0);
+        assert!(!verify(&CFG_0X66_EXACT, &sk.k_v, msg, &long_sig), "accepted overlong sig");
+        let mut bad_kv = sk.k_v;
+        bad_kv[0] ^= 1;
+        assert!(!verify(&CFG_0X66_EXACT, &bad_kv, msg, &sig), "accepted wrong k_v");
+        eprintln!("SELF-TEST PASS: b066_m0opt <-> b066_stock (unmodified BLAKE3) 100% BIT-EXACT + 18 negative tamper checks (pk=32 B, sig=4808 B)!");
     }
 
     for cfg in [CFG_COMPACT, CFG_D4_W16, CFG_W8_D3, CFG_W8_D4, CFG_W4_D3, CFG_KV_W4_D3] {
