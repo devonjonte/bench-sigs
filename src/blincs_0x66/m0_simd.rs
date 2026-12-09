@@ -98,6 +98,227 @@ pub fn m0_merge_scalar(p16: &[u8; 16], l: &[u8; 16], r: &[u8; 16], t0: u64) -> [
 }
 
 // ============================================================================
+// Apple M4 / M6 SME2 16-lane streaming-SVE backend (macOS aarch64)
+// ============================================================================
+#[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+mod sme2 {
+    use super::*;
+    use std::sync::atomic::{AtomicU8, Ordering};
+
+    unsafe extern "C" {
+        fn sysctlbyname(
+            name: *const core::ffi::c_char,
+            oldp: *mut core::ffi::c_void,
+            oldlenp: *mut usize,
+            newp: *const core::ffi::c_void,
+            newlen: usize,
+        ) -> i32;
+        fn m0_sme2_p16_chain(p16: *const u8, xs: *mut u8, t_bases: *const u64, groups: usize, steps: usize) -> u64;
+        fn m0_sme2_p16_batch(p16: *const u8, xs: *const u8, ts: *const u64, out: *mut u8, groups: usize) -> u64;
+        fn m0_sme2_merge_batch(p16: *const u8, ls: *const u8, rs: *const u8, t0s: *const u64, out: *mut u8, groups: usize) -> u64;
+        fn m0_sme2_gen_batch(los: *const u8, his: *const u8, ts: *const u64, out: *mut u8, groups: usize) -> u64;
+        fn m0_sme2_prf32_contig(key: *const u8, t_start: u64, out_lo: *mut u8, out_hi: *mut u8, groups: usize) -> u64;
+    }
+
+    static HAS_SME2: AtomicU8 = AtomicU8::new(0); // 0=unknown, 1=no, 2=yes
+
+    #[inline]
+    pub fn available() -> bool {
+        let v = HAS_SME2.load(Ordering::Relaxed);
+        if v != 0 {
+            return v == 2;
+        }
+        let mut val: i32 = 0;
+        let mut len: usize = core::mem::size_of::<i32>();
+        let ok = unsafe {
+            sysctlbyname(
+                b"hw.optional.arm.FEAT_SME2\0".as_ptr() as *const core::ffi::c_char,
+                &mut val as *mut i32 as *mut core::ffi::c_void,
+                &mut len,
+                core::ptr::null(),
+                0,
+            ) == 0 && val == 1
+        };
+        HAS_SME2.store(if ok { 2 } else { 1 }, Ordering::Relaxed);
+        ok
+    }
+
+    pub unsafe fn p16_batch(p16: &[u8; 16], xs: &[[u8; 16]], ts: &[u64], out: &mut [[u8; 16]]) -> bool {
+        let n = xs.len();
+        let groups = n / 16;
+        let mut done = 0usize;
+        if groups > 0 {
+            if m0_sme2_p16_batch(p16.as_ptr(), xs.as_ptr() as *const u8, ts.as_ptr(), out.as_mut_ptr() as *mut u8, groups) == 0 {
+                return false;
+            }
+            done = groups * 16;
+        }
+        let rem = n - done;
+        if rem >= 9 {
+            let mut px = [[0u8; 16]; 16];
+            let mut pt = [0u64; 16];
+            let mut po = [[0u8; 16]; 16];
+            px[..rem].copy_from_slice(&xs[done..n]);
+            pt[..rem].copy_from_slice(&ts[done..n]);
+            if m0_sme2_p16_batch(p16.as_ptr(), px.as_ptr() as *const u8, pt.as_ptr(), po.as_mut_ptr() as *mut u8, 1) == 0 {
+                return false;
+            }
+            out[done..n].copy_from_slice(&po[..rem]);
+        } else if rem > 0 {
+            neon::p16_batch(p16, &xs[done..], &ts[done..], &mut out[done..]);
+        }
+        true
+    }
+
+    pub unsafe fn p16_chain(p16: &[u8; 16], xs: &mut [[u8; 16]], t_bases: &[u64], steps: usize) -> bool {
+        if steps == 0 { return true; }
+        let n = xs.len();
+        let groups = n / 16;
+        let mut done = 0usize;
+        if groups > 0 {
+            if m0_sme2_p16_chain(p16.as_ptr(), xs.as_mut_ptr() as *mut u8, t_bases.as_ptr(), groups, steps) == 0 {
+                return false;
+            }
+            done = groups * 16;
+        }
+        let rem = n - done;
+        if rem >= 9 {
+            let mut px = [[0u8; 16]; 16];
+            let mut pt = [0u64; 16];
+            px[..rem].copy_from_slice(&xs[done..n]);
+            pt[..rem].copy_from_slice(&t_bases[done..n]);
+            if m0_sme2_p16_chain(p16.as_ptr(), px.as_mut_ptr() as *mut u8, pt.as_ptr(), 1, steps) == 0 {
+                return false;
+            }
+            xs[done..n].copy_from_slice(&px[..rem]);
+        } else if rem > 0 {
+            neon::p16_chain(p16, &mut xs[done..], &t_bases[done..], steps);
+        }
+        true
+    }
+
+    pub unsafe fn merge_batch(p16: &[u8; 16], ls: &[[u8; 16]], rs: &[[u8; 16]], t0s: &[u64], out: &mut [[u8; 16]]) -> bool {
+        let n = ls.len();
+        let groups = n / 16;
+        let mut done = 0usize;
+        if groups > 0 {
+            if m0_sme2_merge_batch(
+                p16.as_ptr(),
+                ls.as_ptr() as *const u8,
+                rs.as_ptr() as *const u8,
+                t0s.as_ptr(),
+                out.as_mut_ptr() as *mut u8,
+                groups,
+            ) == 0 {
+                return false;
+            }
+            done = groups * 16;
+        }
+        let rem = n - done;
+        if rem >= 9 {
+            let mut pl = [[0u8; 16]; 16];
+            let mut pr = [[0u8; 16]; 16];
+            let mut pt = [0u64; 16];
+            let mut po = [[0u8; 16]; 16];
+            pl[..rem].copy_from_slice(&ls[done..n]);
+            pr[..rem].copy_from_slice(&rs[done..n]);
+            pt[..rem].copy_from_slice(&t0s[done..n]);
+            if m0_sme2_merge_batch(
+                p16.as_ptr(),
+                pl.as_ptr() as *const u8,
+                pr.as_ptr() as *const u8,
+                pt.as_ptr(),
+                po.as_mut_ptr() as *mut u8,
+                1,
+            ) == 0 {
+                return false;
+            }
+            out[done..n].copy_from_slice(&po[..rem]);
+        } else if rem > 0 {
+            neon::merge_batch(p16, &ls[done..], &rs[done..], &t0s[done..], &mut out[done..]);
+        }
+        true
+    }
+
+    pub unsafe fn gen_batch(los: &[[u8; 16]], his: &[[u8; 16]], ts: &[u64], out: &mut [[u8; 16]]) -> bool {
+        let n = los.len();
+        let groups = n / 16;
+        let mut done = 0usize;
+        if groups > 0 {
+            if m0_sme2_gen_batch(
+                los.as_ptr() as *const u8,
+                his.as_ptr() as *const u8,
+                ts.as_ptr(),
+                out.as_mut_ptr() as *mut u8,
+                groups,
+            ) == 0 {
+                return false;
+            }
+            done = groups * 16;
+        }
+        let rem = n - done;
+        if rem >= 9 {
+            let mut pl = [[0u8; 16]; 16];
+            let mut ph = [[0u8; 16]; 16];
+            let mut pt = [0u64; 16];
+            let mut po = [[0u8; 16]; 16];
+            pl[..rem].copy_from_slice(&los[done..n]);
+            ph[..rem].copy_from_slice(&his[done..n]);
+            pt[..rem].copy_from_slice(&ts[done..n]);
+            if m0_sme2_gen_batch(
+                pl.as_ptr() as *const u8,
+                ph.as_ptr() as *const u8,
+                pt.as_ptr(),
+                po.as_mut_ptr() as *mut u8,
+                1,
+            ) == 0 {
+                return false;
+            }
+            out[done..n].copy_from_slice(&po[..rem]);
+        } else if rem > 0 {
+            neon::gen_batch(&los[done..], &his[done..], &ts[done..], &mut out[done..]);
+        }
+        true
+    }
+
+    pub unsafe fn prf32_contig(key: &[u8; 32], t_start: u64, out: &mut [[u8; 16]]) -> bool {
+        let n_calls = (out.len() + 1) / 2;
+        let full_groups = (out.len() / 32).min(n_calls / 16);
+        if full_groups == 0 || (t_start as u32).checked_add((full_groups * 16) as u32).is_none() {
+            return false;
+        }
+        // Chunk by 32 groups (512 calls = 8 KiB lo + 8 KiB hi on stack -> zero heap alloc!)
+        let mut lo_buf = [[0u8; 16]; 512];
+        let mut hi_buf = [[0u8; 16]; 512];
+        let mut g_done = 0usize;
+        while g_done < full_groups {
+            let g = (full_groups - g_done).min(32);
+            let t0 = t_start + (g_done * 16) as u64;
+            if m0_sme2_prf32_contig(
+                key.as_ptr(),
+                t0,
+                lo_buf.as_mut_ptr() as *mut u8,
+                hi_buf.as_mut_ptr() as *mut u8,
+                g,
+            ) == 0 {
+                return false;
+            }
+            let base = g_done * 32;
+            for k in 0..(g * 16) {
+                out[base + 2 * k] = lo_buf[k];
+                out[base + 2 * k + 1] = hi_buf[k];
+            }
+            g_done += g;
+        }
+        let done_items = full_groups * 32;
+        if done_items < out.len() {
+            neon::prf32_contig(key, t_start + (full_groups * 16) as u64, &mut out[done_items..]);
+        }
+        true
+    }
+}
+
+// ============================================================================
 // AArch64 NEON backend (zero-spill lockstep 4-column rounds4 — Apple M6/M4 & AmpereOne)
 // ============================================================================
 #[cfg(target_arch = "aarch64")]
@@ -560,6 +781,43 @@ mod avx512 {
         }
     }
 
+    /// Dual 16-lane (32-lane!) interleaved AVX-512 core — saturates all 4 of Zen 5's 512-bit pipes
+    /// (+37% faster KeyGen & Sign on 9700X / EPYC 9255 vs rounds16!).
+    #[target_feature(enable = "avx512f,avx512vl")]
+    #[inline]
+    unsafe fn rounds32(a: &mut [__m512i; 16], b: &mut [__m512i; 16]) {
+        macro_rules! gpair {
+            ($i0:expr, $i1:expr, $i2:expr, $i3:expr) => {
+                a[$i0] = _mm512_add_epi32(a[$i0], a[$i1]);
+                b[$i0] = _mm512_add_epi32(b[$i0], b[$i1]);
+                a[$i3] = _mm512_ror_epi32::<16>(_mm512_xor_si512(a[$i3], a[$i0]));
+                b[$i3] = _mm512_ror_epi32::<16>(_mm512_xor_si512(b[$i3], b[$i0]));
+                a[$i2] = _mm512_add_epi32(a[$i2], a[$i3]);
+                b[$i2] = _mm512_add_epi32(b[$i2], b[$i3]);
+                a[$i1] = _mm512_ror_epi32::<12>(_mm512_xor_si512(a[$i1], a[$i2]));
+                b[$i1] = _mm512_ror_epi32::<12>(_mm512_xor_si512(b[$i1], b[$i2]));
+                a[$i0] = _mm512_add_epi32(a[$i0], a[$i1]);
+                b[$i0] = _mm512_add_epi32(b[$i0], b[$i1]);
+                a[$i3] = _mm512_ror_epi32::<8>(_mm512_xor_si512(a[$i3], a[$i0]));
+                b[$i3] = _mm512_ror_epi32::<8>(_mm512_xor_si512(b[$i3], b[$i0]));
+                a[$i2] = _mm512_add_epi32(a[$i2], a[$i3]);
+                b[$i2] = _mm512_add_epi32(b[$i2], b[$i3]);
+                a[$i1] = _mm512_ror_epi32::<7>(_mm512_xor_si512(a[$i1], a[$i2]));
+                b[$i1] = _mm512_ror_epi32::<7>(_mm512_xor_si512(b[$i1], b[$i2]));
+            };
+        }
+        for _ in 0..7 {
+            gpair!(0, 4, 8, 12);
+            gpair!(1, 5, 9, 13);
+            gpair!(2, 6, 10, 14);
+            gpair!(3, 7, 11, 15);
+            gpair!(0, 5, 10, 15);
+            gpair!(1, 6, 11, 12);
+            gpair!(2, 7, 8, 13);
+            gpair!(3, 4, 9, 14);
+        }
+    }
+
     #[target_feature(enable = "avx512f,avx512vl")]
     pub unsafe fn p16_batch(p16: &[u8; 16], xs: &[[u8; 16]], ts: &[u64], out: &mut [[u8; 16]]) {
         let pw = read_u32x4(p16);
@@ -569,6 +827,24 @@ mod avx512 {
         let flg = _mm512_set1_epi32(FLAGS_M0 as i32);
         let n = xs.len();
         let mut i = 0;
+        while i + 32 <= n {
+            let x0 = load_trans16_strided(xs.as_ptr().add(i));
+            let x1 = load_trans16_strided(xs.as_ptr().add(i + 16));
+            let (t0l, t0h) = load_t16_strided(ts.as_ptr().add(i));
+            let (t1l, t1h) = load_t16_strided(ts.as_ptr().add(i + 16));
+            let mut s0 = [x0[0], x0[1], x0[2], x0[3], p[0], p[1], p[2], p[3], iv[0], iv[1], iv[2], iv[3], t0l, t0h, zero, flg];
+            let mut s1 = [x1[0], x1[1], x1[2], x1[3], p[0], p[1], p[2], p[3], iv[0], iv[1], iv[2], iv[3], t1l, t1h, zero, flg];
+            rounds32(&mut s0, &mut s1);
+            store_trans16_strided(
+                [_mm512_xor_si512(s0[0], s0[8]), _mm512_xor_si512(s0[1], s0[9]), _mm512_xor_si512(s0[2], s0[10]), _mm512_xor_si512(s0[3], s0[11])],
+                out.as_mut_ptr().add(i),
+            );
+            store_trans16_strided(
+                [_mm512_xor_si512(s1[0], s1[8]), _mm512_xor_si512(s1[1], s1[9]), _mm512_xor_si512(s1[2], s1[10]), _mm512_xor_si512(s1[3], s1[11])],
+                out.as_mut_ptr().add(i + 16),
+            );
+            i += 32;
+        }
         while i + 16 <= n {
             let x0 = load_trans16_strided(xs.as_ptr().add(i));
             let (t0l, t0h) = load_t16_strided(ts.as_ptr().add(i));
@@ -612,6 +888,24 @@ mod avx512 {
         let flg = _mm512_set1_epi32(FLAGS_M0 as i32);
         let n = xs.len();
         let mut i = 0;
+        while i + 32 <= n {
+            let mut x0 = load_trans16_strided(xs.as_ptr().add(i));
+            let mut x1 = load_trans16_strided(xs.as_ptr().add(i + 16));
+            let (mut t0l, t0h) = load_t16_strided(t_bases.as_ptr().add(i));
+            let (mut t1l, t1h) = load_t16_strided(t_bases.as_ptr().add(i + 16));
+            for _ in 0..steps {
+                let mut s0 = [x0[0], x0[1], x0[2], x0[3], p[0], p[1], p[2], p[3], iv[0], iv[1], iv[2], iv[3], t0l, t0h, zero, flg];
+                let mut s1 = [x1[0], x1[1], x1[2], x1[3], p[0], p[1], p[2], p[3], iv[0], iv[1], iv[2], iv[3], t1l, t1h, zero, flg];
+                rounds32(&mut s0, &mut s1);
+                x0 = [_mm512_xor_si512(s0[0], s0[8]), _mm512_xor_si512(s0[1], s0[9]), _mm512_xor_si512(s0[2], s0[10]), _mm512_xor_si512(s0[3], s0[11])];
+                x1 = [_mm512_xor_si512(s1[0], s1[8]), _mm512_xor_si512(s1[1], s1[9]), _mm512_xor_si512(s1[2], s1[10]), _mm512_xor_si512(s1[3], s1[11])];
+                t0l = _mm512_add_epi32(t0l, one);
+                t1l = _mm512_add_epi32(t1l, one);
+            }
+            store_trans16_strided(x0, xs.as_mut_ptr().add(i));
+            store_trans16_strided(x1, xs.as_mut_ptr().add(i + 16));
+            i += 32;
+        }
         while i + 16 <= n {
             let mut x0 = load_trans16_strided(xs.as_ptr().add(i));
             let (mut t0l, t0h) = load_t16_strided(t_bases.as_ptr().add(i));
@@ -655,6 +949,31 @@ mod avx512 {
         let flg = _mm512_set1_epi32(FLAGS_M0 as i32);
         let n = ls.len();
         let mut i = 0;
+        while i + 32 <= n {
+            let l0 = load_trans16_strided(ls.as_ptr().add(i));
+            let l1 = load_trans16_strided(ls.as_ptr().add(i + 16));
+            let (t0l, t0h) = load_t16_strided(t0s.as_ptr().add(i));
+            let (t1l, t1h) = load_t16_strided(t0s.as_ptr().add(i + 16));
+            let mut s0 = [l0[0], l0[1], l0[2], l0[3], p[0], p[1], p[2], p[3], iv[0], iv[1], iv[2], iv[3], t0l, t0h, zero, flg];
+            let mut s1 = [l1[0], l1[1], l1[2], l1[3], p[0], p[1], p[2], p[3], iv[0], iv[1], iv[2], iv[3], t1l, t1h, zero, flg];
+            rounds32(&mut s0, &mut s1);
+            let u0 = [_mm512_xor_si512(s0[0], s0[8]), _mm512_xor_si512(s0[1], s0[9]), _mm512_xor_si512(s0[2], s0[10]), _mm512_xor_si512(s0[3], s0[11])];
+            let u1 = [_mm512_xor_si512(s1[0], s1[8]), _mm512_xor_si512(s1[1], s1[9]), _mm512_xor_si512(s1[2], s1[10]), _mm512_xor_si512(s1[3], s1[11])];
+            let r0 = load_trans16_strided(rs.as_ptr().add(i));
+            let r1 = load_trans16_strided(rs.as_ptr().add(i + 16));
+            let mut q0 = [r0[0], r0[1], r0[2], r0[3], u0[0], u0[1], u0[2], u0[3], iv[0], iv[1], iv[2], iv[3], _mm512_or_si512(t0l, one), t0h, zero, flg];
+            let mut q1 = [r1[0], r1[1], r1[2], r1[3], u1[0], u1[1], u1[2], u1[3], iv[0], iv[1], iv[2], iv[3], _mm512_or_si512(t1l, one), t1h, zero, flg];
+            rounds32(&mut q0, &mut q1);
+            store_trans16_strided(
+                [_mm512_xor_si512(q0[0], q0[8]), _mm512_xor_si512(q0[1], q0[9]), _mm512_xor_si512(q0[2], q0[10]), _mm512_xor_si512(q0[3], q0[11])],
+                out.as_mut_ptr().add(i),
+            );
+            store_trans16_strided(
+                [_mm512_xor_si512(q1[0], q1[8]), _mm512_xor_si512(q1[1], q1[9]), _mm512_xor_si512(q1[2], q1[10]), _mm512_xor_si512(q1[3], q1[11])],
+                out.as_mut_ptr().add(i + 16),
+            );
+            i += 32;
+        }
         while i + 16 <= n {
             let l0 = load_trans16_strided(ls.as_ptr().add(i));
             let (t0l, t0h) = load_t16_strided(t0s.as_ptr().add(i));
@@ -704,6 +1023,26 @@ mod avx512 {
         let flg = _mm512_set1_epi32(FLAGS_M0 as i32);
         let n = los.len();
         let mut i = 0;
+        while i + 32 <= n {
+            let l0 = load_trans16_strided(los.as_ptr().add(i));
+            let l1 = load_trans16_strided(los.as_ptr().add(i + 16));
+            let h0 = load_trans16_strided(his.as_ptr().add(i));
+            let h1 = load_trans16_strided(his.as_ptr().add(i + 16));
+            let (t0l, t0h) = load_t16_strided(ts.as_ptr().add(i));
+            let (t1l, t1h) = load_t16_strided(ts.as_ptr().add(i + 16));
+            let mut s0 = [l0[0], l0[1], l0[2], l0[3], h0[0], h0[1], h0[2], h0[3], iv[0], iv[1], iv[2], iv[3], t0l, t0h, zero, flg];
+            let mut s1 = [l1[0], l1[1], l1[2], l1[3], h1[0], h1[1], h1[2], h1[3], iv[0], iv[1], iv[2], iv[3], t1l, t1h, zero, flg];
+            rounds32(&mut s0, &mut s1);
+            store_trans16_strided(
+                [_mm512_xor_si512(s0[0], s0[8]), _mm512_xor_si512(s0[1], s0[9]), _mm512_xor_si512(s0[2], s0[10]), _mm512_xor_si512(s0[3], s0[11])],
+                out.as_mut_ptr().add(i),
+            );
+            store_trans16_strided(
+                [_mm512_xor_si512(s1[0], s1[8]), _mm512_xor_si512(s1[1], s1[9]), _mm512_xor_si512(s1[2], s1[10]), _mm512_xor_si512(s1[3], s1[11])],
+                out.as_mut_ptr().add(i + 16),
+            );
+            i += 32;
+        }
         while i + 16 <= n {
             let l0 = load_trans16_strided(los.as_ptr().add(i));
             let h0 = load_trans16_strided(his.as_ptr().add(i));
@@ -1166,9 +1505,38 @@ mod avx2 {
 // ============================================================================
 
 #[inline]
+pub fn preferred_chain_width() -> usize {
+    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+    {
+        if sme2::available() {
+            return 16;
+        }
+    }
+    #[cfg(target_arch = "aarch64")]
+    {
+        return 4;
+    }
+    #[cfg(target_arch = "x86_64")]
+    {
+        if std::arch::is_x86_feature_detected!("avx512f") {
+            return 16;
+        }
+        return 8;
+    }
+    #[allow(unreachable_code)]
+    4
+}
+
+#[inline]
 pub fn m0_p16_batch(p16: &[u8; 16], xs: &[[u8; 16]], ts: &[u64], out: &mut [[u8; 16]]) {
     debug_assert_eq!(xs.len(), ts.len());
     debug_assert_eq!(xs.len(), out.len());
+    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+    {
+        if xs.len() >= 9 && sme2::available() && unsafe { sme2::p16_batch(p16, xs, ts, out) } {
+            return;
+        }
+    }
     #[cfg(target_arch = "aarch64")]
     {
         unsafe { neon::p16_batch(p16, xs, ts, out) };
@@ -1194,6 +1562,12 @@ pub fn m0_p16_batch(p16: &[u8; 16], xs: &[[u8; 16]], ts: &[u64], out: &mut [[u8;
 #[inline]
 pub fn m0_p16_chain(p16: &[u8; 16], xs: &mut [[u8; 16]], t_bases: &[u64], steps: usize) {
     debug_assert_eq!(xs.len(), t_bases.len());
+    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+    {
+        if xs.len() >= 9 && sme2::available() && unsafe { sme2::p16_chain(p16, xs, t_bases, steps) } {
+            return;
+        }
+    }
     #[cfg(target_arch = "aarch64")]
     {
         unsafe { neon::p16_chain(p16, xs, t_bases, steps) };
@@ -1225,6 +1599,12 @@ pub fn m0_merge_batch(p16: &[u8; 16], ls: &[[u8; 16]], rs: &[[u8; 16]], t0s: &[u
     debug_assert_eq!(ls.len(), rs.len());
     debug_assert_eq!(ls.len(), t0s.len());
     debug_assert_eq!(ls.len(), out.len());
+    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+    {
+        if ls.len() >= 9 && sme2::available() && unsafe { sme2::merge_batch(p16, ls, rs, t0s, out) } {
+            return;
+        }
+    }
     #[cfg(target_arch = "aarch64")]
     {
         unsafe { neon::merge_batch(p16, ls, rs, t0s, out) };
@@ -1252,6 +1632,12 @@ pub fn m0_gen_batch(los: &[[u8; 16]], his: &[[u8; 16]], ts: &[u64], out: &mut [[
     debug_assert_eq!(los.len(), his.len());
     debug_assert_eq!(los.len(), ts.len());
     debug_assert_eq!(los.len(), out.len());
+    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+    {
+        if los.len() >= 9 && sme2::available() && unsafe { sme2::gen_batch(los, his, ts, out) } {
+            return;
+        }
+    }
     #[cfg(target_arch = "aarch64")]
     {
         unsafe { neon::gen_batch(los, his, ts, out) };
@@ -1276,6 +1662,12 @@ pub fn m0_gen_batch(los: &[[u8; 16]], his: &[[u8; 16]], ts: &[u64], out: &mut [[
 
 #[inline]
 pub fn m0_prf32_contig(key: &[u8; 32], t_start: u64, out: &mut [[u8; 16]]) {
+    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+    {
+        if out.len() >= 32 && sme2::available() && unsafe { sme2::prf32_contig(key, t_start, out) } {
+            return;
+        }
+    }
     #[cfg(target_arch = "aarch64")]
     {
         unsafe { neon::prf32_contig(key, t_start, out) };

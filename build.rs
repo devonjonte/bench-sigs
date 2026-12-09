@@ -9,8 +9,10 @@ fn main() {
         .unwrap_or_else(|_| PathBuf::from("/home/agent/bench-sigs-deps"));
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
     let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
+    let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap();
 
     println!("cargo:rerun-if-env-changed=BENCH_SIGS_DEPS");
+    println!("cargo:rerun-if-changed=csrc/m0_sme2_aarch64.S");
     println!("cargo:rerun-if-changed=csrc/mldsa44_wrap.c");
     println!("cargo:rerun-if-changed=csrc/faest_em_128s_wrap.cpp");
     println!("cargo:rerun-if-changed=csrc/slhdsa_sha2_128s_wrap.c");
@@ -22,6 +24,11 @@ fn main() {
     build_slhdsa_sha2_128s(&deps_dir, &arch);
     build_slhdsa_sha2_128f(&deps_dir, &out_dir, &arch);
     build_fndsa512(&deps_dir, &arch);
+    if arch == "aarch64" && target_os == "macos" {
+        let mut b = cc::Build::new();
+        b.file("csrc/m0_sme2_aarch64.S").flag("-march=armv9-a+sme2");
+        b.compile("m0_sme2_aarch64");
+    }
 }
 
 fn build_mldsa44(deps_dir: &Path, arch: &str) {

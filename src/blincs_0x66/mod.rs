@@ -1348,12 +1348,7 @@ fn advance_wots_chains_opt(
         work_rem[k] = steps_req[idx];
     }
 
-    #[cfg(target_arch = "x86_64")]
-    let width: usize = if std::arch::is_x86_feature_detected!("avx512f") { 16 } else { 8 };
-    #[cfg(target_arch = "aarch64")]
-    let width: usize = 4;
-    #[cfg(not(any(target_arch = "x86_64", target_arch = "aarch64")))]
-    let width: usize = 4;
+    let width: usize = m0_simd::preferred_chain_width();
 
     // Pass 1: full `width`-lane register-resident multi-step chunks!
     let mut off = 0usize;
