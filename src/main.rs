@@ -1,6 +1,8 @@
 //! Head-to-head single-core benchmark: BLINCS-128 (0x63) vs Bonsai (Regular & Custody) vs leanSPHINCS vs pre-quantum Ed25519, ECDSA and RSA-2048 vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
 //! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
 
+mod blincs_0x66;
+
 use blincs::{IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet};
 use blincs_verify::SignetId as VerifySignetId;
 use leansphincs_layered::{PUB_KEY_SIZE as LEAN_PK_BYTES, SIG_SIZE as LEAN_SIG_BYTES, Signer as LeanSigner, verify as lean_verify};
@@ -80,6 +82,14 @@ unsafe extern "C" {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Contender {
     Blincs0x63,
+    B066Stock,
+    B066M0Opt,
+    B066SCompact,
+    B066SD4W16,
+    B066SW8D3,
+    B066SW8D4,
+    B066SW4D3,
+    B066KvW4D3,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -103,6 +113,14 @@ impl Contender {
     fn from_str(s: &str) -> Self {
         match s {
             "blincs_0x63" => Self::Blincs0x63,
+            "b066_stock" => Self::B066Stock,
+            "b066_m0opt" => Self::B066M0Opt,
+            "b066_s_compact" => Self::B066SCompact,
+            "b066_s_d4w16" => Self::B066SD4W16,
+            "b066_s_w8d3" => Self::B066SW8D3,
+            "b066_s_w8d4" => Self::B066SW8D4,
+            "b066_s_w4d3" => Self::B066SW4D3,
+            "b066_kv_w4d3" => Self::B066KvW4D3,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -127,6 +145,14 @@ impl Contender {
     fn key(self) -> &'static str {
         match self {
             Self::Blincs0x63 => "blincs_0x63",
+            Self::B066Stock => "b066_stock",
+            Self::B066M0Opt => "b066_m0opt",
+            Self::B066SCompact => "b066_s_compact",
+            Self::B066SD4W16 => "b066_s_d4w16",
+            Self::B066SW8D3 => "b066_s_w8d3",
+            Self::B066SW8D4 => "b066_s_w8d4",
+            Self::B066SW4D3 => "b066_s_w4d3",
+            Self::B066KvW4D3 => "b066_kv_w4d3",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -155,6 +181,19 @@ impl Contender {
                 "0.1.0 (BLINCS-128 0x63, PR #25 + blake3-servil-core PR #654)",
                 "b7630560baad36f24304e7f7589f1fdf6270330b",
                 "e62ff7e8c4ab1142771ac807fa8a15a9d528d9aec567b72626c65b9909de94e9",
+            ),
+            Self::B066Stock
+            | Self::B066M0Opt
+            | Self::B066SCompact
+            | Self::B066SD4W16
+            | Self::B066SW8D3
+            | Self::B066SW8D4
+            | Self::B066SW4D3
+            | Self::B066KvW4D3 => (
+                "https://github.com/servil-software-factory/blincs/issues/28",
+                "BLINCS-0x66[BLAKE3] analysis & optimization suite (exp/blincs-0x66-opt)",
+                "exp/blincs-0x66-opt",
+                "prototype",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
                 "https://github.com/valargroup/bonsai",
@@ -222,6 +261,13 @@ impl Contender {
     fn sizes(self) -> (usize, usize, usize) {
         match self {
             Self::Blincs0x63 => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
+            Self::B066Stock | Self::B066M0Opt => (32, 32, blincs_0x66::CFG_0X66_EXACT.sig_bytes()),
+            Self::B066SCompact => (32, 32, blincs_0x66::CFG_COMPACT.sig_bytes()),
+            Self::B066SD4W16 => (32, 32, blincs_0x66::CFG_D4_W16.sig_bytes()),
+            Self::B066SW8D3 => (32, 32, blincs_0x66::CFG_W8_D3.sig_bytes()),
+            Self::B066SW8D4 => (32, 32, blincs_0x66::CFG_W8_D4.sig_bytes()),
+            Self::B066SW4D3 => (32, 32, blincs_0x66::CFG_W4_D3.sig_bytes()),
+            Self::B066KvW4D3 => (32, 32, blincs_0x66::CFG_KV_W4_D3.sig_bytes()),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -947,6 +993,94 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
     ];
 
     match c {
+        Contender::B066Stock
+        | Contender::B066M0Opt
+        | Contender::B066SCompact
+        | Contender::B066SD4W16
+        | Contender::B066SW8D3
+        | Contender::B066SW8D4
+        | Contender::B066SW4D3
+        | Contender::B066KvW4D3 => {
+            blake3_servil_core::initialize();
+            let cfg = match c {
+                Contender::B066Stock | Contender::B066M0Opt => blincs_0x66::CFG_0X66_EXACT,
+                Contender::B066SCompact => blincs_0x66::CFG_COMPACT,
+                Contender::B066SD4W16 => blincs_0x66::CFG_D4_W16,
+                Contender::B066SW8D3 => blincs_0x66::CFG_W8_D3,
+                Contender::B066SW8D4 => blincs_0x66::CFG_W8_D4,
+                Contender::B066SW4D3 => blincs_0x66::CFG_W4_D3,
+                Contender::B066KvW4D3 => blincs_0x66::CFG_KV_W4_D3,
+                _ => unreachable!(),
+            };
+            let is_stock = c == Contender::B066Stock;
+            let h_top = cfg.hs[cfg.d - 1];
+            let pool_n = if h_top >= 17 { 2usize } else { 4usize };
+            let sks: Vec<blincs_0x66::Signer> = seeds[..pool_n]
+                .iter()
+                .map(|s| blincs_0x66::Signer::keygen(cfg, s))
+                .collect();
+            let vks: Vec<[u8; 32]> = sks.iter().map(|s| s.k_v).collect();
+            let mut sig_buf = Vec::with_capacity(cfg.sig_bytes());
+
+            // Warmup
+            for i in 0..pool_n {
+                sks[i].sign(b"warmup", &rnds[i], &mut sig_buf);
+                if is_stock {
+                    assert!(blincs_0x66::verify_stock_blake3_0x66(&vks[i], b"warmup", &sig_buf));
+                } else {
+                    assert!(blincs_0x66::verify(&cfg, &vks[i], b"warmup", &sig_buf));
+                }
+            }
+
+            if !is_stock {
+                let kg_batches = if h_top >= 18 { batches.min(3) } else if h_top >= 17 { batches.min(4) } else { batches };
+                let mut ki = 0usize;
+                let b = clocks::measure(kg_batches, batch_ns, || {
+                    let s = &seeds[ki % POOL_SIZE];
+                    ki += 1;
+                    black_box(blincs_0x66::Signer::keygen(cfg, black_box(s)));
+                });
+                emit_batches(c.key(), "keygen", "seed", 32, &b);
+            }
+
+            let probe_sizes: &[(&str, usize)] = &[("64 B", 64), ("1 MiB", 1_048_576)];
+            for &(label, len) in probe_sizes {
+                let msg = make_msg(len);
+                let mut sigs = Vec::with_capacity(pool_n * 4);
+                let mut sig_vks = Vec::with_capacity(pool_n * 4);
+                for i in 0..(pool_n * 4) {
+                    let mut s = Vec::with_capacity(cfg.sig_bytes());
+                    sks[i % pool_n].sign(&msg, &rnds[i % POOL_SIZE], &mut s);
+                    assert!(blincs_0x66::verify(&cfg, &vks[i % pool_n], &msg, &s));
+                    sigs.push(s);
+                    sig_vks.push(vks[i % pool_n]);
+                }
+
+                if !is_stock {
+                    let mut si = 0usize;
+                    let sb = clocks::measure(batches, batch_ns, || {
+                        let idx = si % pool_n;
+                        let ridx = si % POOL_SIZE;
+                        si += 1;
+                        sks[idx].sign(black_box(&msg), black_box(&rnds[ridx]), black_box(&mut sig_buf));
+                    });
+                    emit_batches(c.key(), "sign", label, len, &sb);
+                }
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % sigs.len();
+                    vi += 1;
+                    let ok = if is_stock {
+                        blincs_0x66::verify_stock_blake3_0x66(black_box(&sig_vks[idx]), black_box(&msg), black_box(&sigs[idx]))
+                    } else {
+                        blincs_0x66::verify(&cfg, black_box(&sig_vks[idx]), black_box(&msg), black_box(&sigs[idx]))
+                    };
+                    assert!(black_box(ok));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+            }
+        }
         Contender::Blincs0x63 => {
             let dir = env::temp_dir().join(format!("bench-sigs-blincs0x63-{}", process::id()));
             let _ = fs::remove_dir_all(&dir);
@@ -2149,6 +2283,7 @@ fn main() {
     let args: Vec<String> = env::args().collect();
     let mut contender: Option<Contender> = None;
     let mut self_test = false;
+    let mut self_test_0x66 = false;
     let mut when_quiet = false;
     let mut batches = 8usize;
     let mut batch_ms = 120u64;
@@ -2159,6 +2294,7 @@ fn main() {
     while i < args.len() {
         match args[i].as_str() {
             "--self-test" => self_test = true,
+            "--self-test-0x66" => self_test_0x66 = true,
             "--when-quiet" => when_quiet = true,
             "--contender" => {
                 i += 1;
@@ -2185,8 +2321,13 @@ fn main() {
         i += 1;
     }
 
+    if self_test_0x66 {
+        blincs_0x66::self_test_all_0x66();
+        return;
+    }
     if self_test {
         self_test_all();
+        blincs_0x66::self_test_all_0x66();
         return;
     }
 
