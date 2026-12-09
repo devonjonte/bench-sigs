@@ -113,6 +113,7 @@ mod sme2 {
             newp: *const core::ffi::c_void,
             newlen: usize,
         ) -> i32;
+        fn m0_sme2_p16_chain35(p16: *const u8, xs: *mut u8, t_bases: *const u64, groups35: usize, steps: usize) -> u64;
         fn m0_sme2_p16_chain32(p16: *const u8, xs: *mut u8, t_bases: *const u64, groups32: usize, steps: usize) -> u64;
         fn m0_sme2_p16_chain16(p16: *const u8, xs: *mut u8, t_bases: *const u64, groups16: usize, steps: usize) -> u64;
         fn m0_sme2_p16_batch32(p16: *const u8, xs: *const u8, ts: *const u64, out: *mut u8, groups32: usize) -> u64;
@@ -120,6 +121,13 @@ mod sme2 {
         fn m0_sme2_merge_batch16(p16: *const u8, ls: *const u8, rs: *const u8, t0s: *const u64, out: *mut u8, groups16: usize) -> u64;
         fn m0_sme2_prf32_batch32(key: *const u8, ts: *const u64, out_lo: *mut u8, out_hi: *mut u8, groups32: usize) -> u64;
         fn m0_sme2_p16_varlen32(p16: *const u8, xs: *mut u8, ts: *const u64, steps_u32: *const u32, groups32: usize) -> u64;
+        fn m0_sme2_verify_chains_session(
+            p16: *const u8,
+            xs: *mut u8,
+            ts: *const u64,
+            plans_u64: *const [u64; 3],
+            n_plans: usize,
+        ) -> u64;
         fn m0_sme2_verify_waves_session(
             p16: *const u8,
             nodes: *mut u8,
@@ -180,13 +188,21 @@ mod sme2 {
     pub unsafe fn p16_chain(p16: &[u8; 16], xs: &mut [[u8; 16]], t_bases: &[u64], steps: usize) -> bool {
         if steps == 0 { return true; }
         let n = xs.len();
-        let g32 = n / 32;
         let mut done = 0usize;
-        if g32 > 0 {
-            if m0_sme2_p16_chain32(p16.as_ptr(), xs.as_mut_ptr() as *mut u8, t_bases.as_ptr(), g32, steps) == 0 {
+        // 35-lane hybrid (32 SME2 + 3 scalar GPRs): exact match for BLINCS-0x66 L=35!
+        let g35 = n / 35;
+        if g35 > 0 && steps >= 2 {
+            if m0_sme2_p16_chain35(p16.as_ptr(), xs.as_mut_ptr() as *mut u8, t_bases.as_ptr(), g35, steps) == 0 {
                 return false;
             }
-            done = g32 * 32;
+            done = g35 * 35;
+        }
+        let g32 = (n - done) / 32;
+        if g32 > 0 {
+            if m0_sme2_p16_chain32(p16.as_ptr(), xs[done..].as_mut_ptr() as *mut u8, t_bases[done..].as_ptr(), g32, steps) == 0 {
+                return false;
+            }
+            done += g32 * 32;
         }
         let g16 = (n - done) / 16;
         if g16 > 0 {
@@ -209,6 +225,21 @@ mod sme2 {
             neon::p16_chain(p16, &mut xs[done..], &t_bases[done..], steps);
         }
         true
+    }
+
+    pub unsafe fn verify_chains_session(
+        p16: &[u8; 16],
+        xs: &mut [[u8; 16]],
+        ts: &[u64],
+        plans: &[[u64; 3]],
+    ) -> bool {
+        m0_sme2_verify_chains_session(
+            p16.as_ptr(),
+            xs.as_mut_ptr() as *mut u8,
+            ts.as_ptr(),
+            plans.as_ptr(),
+            plans.len(),
+        ) != 0
     }
 
     pub unsafe fn p16_varlen32(p16: &[u8; 16], xs: &mut [[u8; 16]], ts: &[u64], steps: &[u32]) -> bool {
@@ -345,6 +376,7 @@ mod neon_asm {
     use super::*;
 
     unsafe extern "C" {
+        fn m0_neon_p16_chain5(p16: *const u8, xs: *mut u8, t_bases: *const u64, groups5: usize, steps: usize);
         fn m0_neon_p16_chain4(p16: *const u8, xs: *mut u8, t_bases: *const u64, groups4: usize, steps: usize);
         fn m0_neon_p16_batch4(p16: *const u8, xs: *const u8, ts: *const u64, out: *mut u8, groups4: usize);
         fn m0_neon_merge_batch4(p16: *const u8, ls: *const u8, rs: *const u8, t0s: *const u64, out: *mut u8, groups4: usize);
@@ -363,11 +395,20 @@ mod neon_asm {
 
     pub unsafe fn p16_chain(p16: &[u8; 16], xs: &mut [[u8; 16]], t_bases: &[u64], steps: usize) {
         if steps == 0 { return; }
-        let g = xs.len() / 4;
-        if g > 0 {
-            m0_neon_p16_chain4(p16.as_ptr(), xs.as_mut_ptr() as *mut u8, t_bases.as_ptr(), g, steps);
+        let n = xs.len();
+        let mut done = 0usize;
+        // 5-lane hybrid (4 NEON + 1 scalar GPR): exact divisor of BLINCS-0x66 L=35 = 7 x 5!
+        let g5 = n / 5;
+        if g5 > 0 {
+            m0_neon_p16_chain5(p16.as_ptr(), xs.as_mut_ptr() as *mut u8, t_bases.as_ptr(), g5, steps);
+            done = g5 * 5;
         }
-        for i in (g * 4)..xs.len() {
+        let g4 = (n - done) / 4;
+        if g4 > 0 {
+            m0_neon_p16_chain4(p16.as_ptr(), xs[done..].as_mut_ptr() as *mut u8, t_bases[done..].as_ptr(), g4, steps);
+            done += g4 * 4;
+        }
+        for i in done..n {
             let mut x = xs[i];
             for s in 0..steps {
                 x = m0_16_scalar(&x, p16, t_bases[i] + s as u64);
@@ -1979,6 +2020,28 @@ pub fn m0_p16_chain(p16: &[u8; 16], xs: &mut [[u8; 16]], t_bases: &[u64], steps:
             x = m0_16_scalar(&x, p16, t_bases[i] + s as u64);
         }
         xs[i] = x;
+    }
+}
+
+/// Execute a list of exact-work `(start_lane, count_mult16, steps)` chain plans inside ONE session!
+/// On Apple M4/M6 SME2, enters `smstart sm` ONCE for all plans (zero wasted steps, zero `sel` overhead!).
+#[inline]
+pub fn m0_verify_chains_session(
+    p16: &[u8; 16],
+    xs: &mut [[u8; 16]],
+    ts: &[u64],
+    plans: &[[u64; 3]],
+) {
+    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+    {
+        if !plans.is_empty() && sme2::available() && unsafe { sme2::verify_chains_session(p16, xs, ts, plans) } {
+            return;
+        }
+    }
+    for &[start, count, steps] in plans {
+        let s = start as usize;
+        let c = count as usize;
+        m0_p16_chain(p16, &mut xs[s..s + c], &ts[s..s + c], steps as usize);
     }
 }
 

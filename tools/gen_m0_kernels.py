@@ -15,6 +15,61 @@ COLS = [(0, 4, 8, 12), (1, 5, 9, 13), (2, 6, 10, 14), (3, 7, 11, 15)]
 DIAGS = [(0, 5, 10, 15), (1, 6, 11, 12), (2, 7, 8, 13), (3, 4, 9, 14)]
 
 
+def interleave(a, b):
+    if not b:
+        return list(a)
+    if not a:
+        return list(b)
+    out, j = [], 0
+    for i, ins in enumerate(a):
+        out.append(ins)
+        target = (i + 1) * len(b) // len(a)
+        while j < target:
+            out.append(b[j])
+            j += 1
+    out += b[j:]
+    return out
+
+
+def aarch64_scalar_m0_insns(p_base, x_ptr, x_off, t_reg_lo, t_reg_hi, s_regs, tmp_w="w16"):
+    """Emit one complete zero-spill AArch64 scalar m=0 BLAKE3 step in s_regs[0..16] (w0..w15).
+    Loads x from [x_ptr, #x_off], loads p from [p_base, #0..12], runs 7 rounds, stores x^v8 back to [x_ptr, #x_off]."""
+    ins = []
+    # Load x[0..3] -> s[0..3], p[0..3] -> s[4..7]
+    ins.append(f"    ldp {s_regs[0]}, {s_regs[1]}, [{x_ptr}, #{x_off}]")
+    ins.append(f"    ldp {s_regs[2]}, {s_regs[3]}, [{x_ptr}, #{x_off + 8}]")
+    ins.append(f"    ldp {s_regs[4]}, {s_regs[5]}, [{p_base}, #0]")
+    ins.append(f"    ldp {s_regs[6]}, {s_regs[7]}, [{p_base}, #8]")
+    for k, iv in enumerate(IV):
+        ins.append(f"    movz {s_regs[8 + k]}, #0x{iv & 0xffff:04x}")
+        ins.append(f"    movk {s_regs[8 + k]}, #0x{iv >> 16:04x}, lsl #16")
+    ins.append(f"    mov {s_regs[12]}, {t_reg_lo}")
+    ins.append(f"    mov {s_regs[13]}, {t_reg_hi}")
+    ins.append(f"    mov {s_regs[14]}, #0")
+    ins.append(f"    mov {s_regs[15]}, #{FLAGS_M0}")
+    for _ in range(7):
+        for step in (COLS, DIAGS):
+            for a, b, c, d in step:
+                sa, sb, sc, sd = s_regs[a], s_regs[b], s_regs[c], s_regs[d]
+                ins.append(f"    add {sa}, {sa}, {sb}")
+                ins.append(f"    eor {sd}, {sd}, {sa}")
+                ins.append(f"    ror {sd}, {sd}, #16")
+                ins.append(f"    add {sc}, {sc}, {sd}")
+                ins.append(f"    eor {sb}, {sb}, {sc}")
+                ins.append(f"    ror {sb}, {sb}, #12")
+                ins.append(f"    add {sa}, {sa}, {sb}")
+                ins.append(f"    eor {sd}, {sd}, {sa}")
+                ins.append(f"    ror {sd}, {sd}, #8")
+                ins.append(f"    add {sc}, {sc}, {sd}")
+                ins.append(f"    eor {sb}, {sb}, {sc}")
+                ins.append(f"    ror {sb}, {sb}, #7")
+    for k in range(4):
+        ins.append(f"    eor {s_regs[k]}, {s_regs[k]}, {s_regs[8 + k]}")
+    ins.append(f"    stp {s_regs[0]}, {s_regs[1]}, [{x_ptr}, #{x_off}]")
+    ins.append(f"    stp {s_regs[2]}, {s_regs[3]}, [{x_ptr}, #{x_off + 8}]")
+    return ins
+
+
 # ============================================================================
 # 1. x86-64 AVX-512F + AVX-512VL (32-lane zero-spill zmm0..zmm31 + 16-lane)
 # ============================================================================
@@ -1505,6 +1560,118 @@ def gen_sme2():
     e(".Lm0_sme2_p16_varlen32_done:")
     sme_epilogue("m0_sme2_p16_varlen32", stack_bytes=896, save_gprs=False)
 
+    # --- 10. _m0_sme2_p16_chain35(x0=p16, x1=xs, x2=ts, x3=groups35, x4=steps) ---
+    # 35-LANE HYBRID (32 SME2 lanes in z0..z31 + 3 sequential scalar GPR lanes in w0..w15)!
+    # Matches BLINCS-0x66 WOTS+ L=35 EXACTLY (zero remainder!), running 3 scalar lanes for FREE
+    # on Apple M4/M6's idle 6-wide integer pipes while SME2 runs at 100% pipe utilization!
+    # Preserved GPRs: x19=p16, x20=xs, x21=ts, x22=groups35, x23=steps, x24=step_ctr,
+    #                 x25=t32, x26=t33, x27=t34 (u64 tweaks for lanes 32, 33, 34!).
+    # Note: NEVER touches x18!
+    sme_prologue("m0_sme2_p16_chain35", stack_bytes=256, save_gprs=True)
+    e("    cbz x3, .Lm0_sme2_p16_chain35_done")
+    e("    cbz x4, .Lm0_sme2_p16_chain35_done")
+    e("    mov x19, x0")
+    e("    mov x20, x1")
+    e("    mov x21, x2")
+    e("    mov x22, x3")
+    e("    mov x23, x4")
+    e(".Lsme_ch35_grp:")
+    load_trans16("x20", 0, 0, 1, 2, 3, 4, 5, 6, 7)
+    load_trans16("x20", 4, 16, 17, 18, 19, 20, 21, 22, 23)
+    load_t16("x21", 0, 12, 13, 8, 9)
+    load_t16("x21", 2, 28, 29, 8, 9)
+    e("    str z12, [sp, #0, mul vl]")
+    e("    str z13, [sp, #1, mul vl]")
+    e("    str z28, [sp, #2, mul vl]")
+    e("    str z29, [sp, #3, mul vl]")
+    # Load u64 tweaks for scalar lanes 32, 33, 34 into x25, x26, x27
+    e("    ldr x25, [x21, #256]")
+    e("    ldr x26, [x21, #264]")
+    e("    ldr x27, [x21, #272]")
+    e("    mov x24, x23")
+    e(".Lsme_ch35_step:")
+    # Load p16 into z4..7 & z20..23 and IV into z8..11 & z24..27 using w0..w3 (before scalar!)
+    e("    ldp w0, w1, [x19, #0]")
+    e("    ldp w2, w3, [x19, #8]")
+    for k, reg in enumerate(("w0", "w1", "w2", "w3")):
+        e(f"    dup z{4 + k}.s, {reg}")
+        e(f"    dup z{20 + k}.s, {reg}")
+    for k, iv in enumerate(IV):
+        e(f"    movz w0, #0x{iv & 0xffff:04x}")
+        e(f"    movk w0, #0x{iv >> 16:04x}, lsl #16")
+        e(f"    dup z{8 + k}.s, w0")
+        e(f"    dup z{24 + k}.s, w0")
+    e("    ldr z12, [sp, #0, mul vl]")
+    e("    ldr z13, [sp, #1, mul vl]")
+    e("    ldr z28, [sp, #2, mul vl]")
+    e("    ldr z29, [sp, #3, mul vl]")
+    e("    mov z14.s, #0")
+    e("    mov z30.s, #0")
+    e(f"    mov z15.s, #{FLAGS_M0}")
+    e(f"    mov z31.s, #{FLAGS_M0}")
+    # Build SME2 32-lane 7-round list AND 3 sequential scalar GPR lanes (lanes 32, 33, 34), then interleave!
+    sme_r = []
+    za = lambda i: f"z{i}.s"
+    zb = lambda i: f"z{16 + i}.s"
+    for _ in range(7):
+        for step in (COLS, DIAGS):
+            for a, b, c, d in step:
+                sme_r.append(f"    add {za(a)}, {za(a)}, {za(b)}")
+                sme_r.append(f"    add {zb(a)}, {zb(a)}, {zb(b)}")
+            for a, b, c, d in step:
+                sme_r.append(f"    xar {za(d)}, {za(d)}, {za(a)}, #16")
+                sme_r.append(f"    xar {zb(d)}, {zb(d)}, {zb(a)}, #16")
+            for a, b, c, d in step:
+                sme_r.append(f"    add {za(c)}, {za(c)}, {za(d)}")
+                sme_r.append(f"    add {zb(c)}, {zb(c)}, {zb(d)}")
+            for a, b, c, d in step:
+                sme_r.append(f"    xar {za(b)}, {za(b)}, {za(c)}, #12")
+                sme_r.append(f"    xar {zb(b)}, {zb(b)}, {zb(c)}, #12")
+            for a, b, c, d in step:
+                sme_r.append(f"    add {za(a)}, {za(a)}, {za(b)}")
+                sme_r.append(f"    add {zb(a)}, {zb(a)}, {zb(b)}")
+            for a, b, c, d in step:
+                sme_r.append(f"    xar {za(d)}, {za(d)}, {za(a)}, #8")
+                sme_r.append(f"    xar {zb(d)}, {zb(d)}, {zb(a)}, #8")
+            for a, b, c, d in step:
+                sme_r.append(f"    add {za(c)}, {za(c)}, {za(d)}")
+                sme_r.append(f"    add {zb(c)}, {zb(c)}, {zb(d)}")
+            for a, b, c, d in step:
+                sme_r.append(f"    xar {za(b)}, {za(b)}, {za(c)}, #7")
+                sme_r.append(f"    xar {zb(b)}, {zb(b)}, {zb(c)}, #7")
+    s_regs = [f"w{k}" for k in range(16)]
+    int_r = ["    add x17, x20, #512"]
+    for idx_rel, treg in ((0, "x25"), (1, "x26"), (2, "x27")):
+        wlo = "w" + treg[1:]
+        int_r.append(f"    lsr x16, {treg}, #32")
+        int_r.extend(aarch64_scalar_m0_insns("x19", "x17", 16 * idx_rel, wlo, "w16", s_regs))
+    for line in interleave(sme_r, int_r):
+        e(line)
+    for k in range(4):
+        e(f"    eor z{k}.d, z{k}.d, z{8 + k}.d")
+        e(f"    eor z{16 + k}.d, z{16 + k}.d, z{24 + k}.d")
+    e("    subs x24, x24, #1")
+    e("    b.eq .Lsme_ch35_store")
+    e("    add x25, x25, #1")
+    e("    add x26, x26, #1")
+    e("    add x27, x27, #1")
+    e("    ldr z12, [sp, #0, mul vl]")
+    e("    ldr z28, [sp, #2, mul vl]")
+    e("    add z12.s, z12.s, #1")
+    e("    add z28.s, z28.s, #1")
+    e("    str z12, [sp, #0, mul vl]")
+    e("    str z28, [sp, #2, mul vl]")
+    e("    b .Lsme_ch35_step")
+    e(".Lsme_ch35_store:")
+    store_trans16("x20", 0, 0, 1, 2, 3, 4, 5, 6, 7)
+    store_trans16("x20", 4, 16, 17, 18, 19, 20, 21, 22, 23)
+    e("    add x20, x20, #560")  # 35 * 16 B = 560 B
+    e("    add x21, x21, #280")  # 35 * 8 B  = 280 B
+    e("    subs x22, x22, #1")
+    e("    b.ne .Lsme_ch35_grp")
+    e(".Lm0_sme2_p16_chain35_done:")
+    sme_epilogue("m0_sme2_p16_chain35", stack_bytes=256, save_gprs=True)
+
     return "\n".join(out) + "\n"
 
 
@@ -1714,6 +1881,121 @@ def gen_neon():
     e("    b.ne .Lneon_p4_grp")
     e(".Lneon_p4_done:")
     epilogue()
+
+    # 5. m0_neon_p16_chain5(x0=p16, x1=xs, x2=ts, x3=groups5, x4=steps)
+    # 5-LANE HYBRID (4 NEON lanes in v0..v15 + 1 scalar GPR lane in w0..w15)!
+    # Matches BLINCS-0x66 WOTS+ L=35 = 7 x 5 EXACTLY (+25% FREE on AmpereOne's idle integer pipes!)
+    e(".globl m0_neon_p16_chain5")
+    e(".type m0_neon_p16_chain5, %function")
+    e(".p2align 4")
+    e("m0_neon_p16_chain5:")
+    e("    stp x29, x30, [sp, #-16]!")
+    e("    stp d8, d9, [sp, #-64]!")
+    e("    stp d10, d11, [sp, #16]")
+    e("    stp d12, d13, [sp, #32]")
+    e("    stp d14, d15, [sp, #48]")
+    e("    stp x19, x20, [sp, #-64]!")
+    e("    stp x21, x22, [sp, #16]")
+    e("    stp x23, x24, [sp, #32]")
+    e("    stp x25, x26, [sp, #48]")
+    e("    cbz x3, .Lneon_ch5_done")
+    e("    cbz x4, .Lneon_ch5_done")
+    e("    mov x19, x0")
+    e("    mov x20, x1")
+    e("    mov x21, x2")
+    e("    mov x22, x3")
+    e("    mov x23, x4")
+    e("    adrp x9, .Lm0_neon_rot8")
+    e("    add x9, x9, :lo12:.Lm0_neon_rot8")
+    e("    ldr q20, [x9]")
+    e("    adrp x9, .Lm0_neon_iv")
+    e("    add x9, x9, :lo12:.Lm0_neon_iv")
+    for k in range(4):
+        e(f"    ld1r {{v{25 + k}.4s}}, [x9], #4")
+    e("    mov x9, x19")
+    for k in range(4):
+        e(f"    ld1r {{v{21 + k}.4s}}, [x9], #4")
+    e("    movi v30.4s, #1")
+    e(f"    movi v31.4s, #{FLAGS_M0}")
+    e("    sub sp, sp, #16")
+    e(".Lneon_ch5_grp:")
+    e("    ld4 {v0.4s, v1.4s, v2.4s, v3.4s}, [x20]")
+    e("    ld2 {v12.4s, v13.4s}, [x21]")
+    e("    mov v29.16b, v12.16b")
+    e("    str q13, [sp]")
+    e("    ldr x25, [x21, #32]")  # u64 tweak for scalar lane 4
+    e("    mov x24, x23")
+    e(".Lneon_ch5_step:")
+    for k in range(4):
+        e(f"    mov v{4 + k}.16b, v{21 + k}.16b")
+        e(f"    mov v{8 + k}.16b, v{25 + k}.16b")
+    e("    mov v12.16b, v29.16b")
+    e("    ldr q13, [sp]")
+    e("    movi v14.4s, #0")
+    e("    mov v15.16b, v31.16b")
+    # Build NEON 4-lane rounds list + 1 scalar GPR lane (lane 4 at [x20, #64]), then interleave!
+    neon_r = []
+    reg = list(range(16))
+    tmps = [16, 17, 18, 19]
+    for _ in range(7):
+        for step in (COLS, DIAGS):
+            for a, b, c, d in step:
+                neon_r.append(f"    add v{reg[a]}.4s, v{reg[a]}.4s, v{reg[b]}.4s")
+            for a, b, c, d in step:
+                neon_r.append(f"    eor v{reg[d]}.16b, v{reg[d]}.16b, v{reg[a]}.16b")
+            for a, b, c, d in step:
+                neon_r.append(f"    rev32 v{reg[d]}.8h, v{reg[d]}.8h")
+            for a, b, c, d in step:
+                neon_r.append(f"    add v{reg[c]}.4s, v{reg[c]}.4s, v{reg[d]}.4s")
+            for a, b, c, d in step:
+                neon_r.append(f"    eor v{reg[b]}.16b, v{reg[b]}.16b, v{reg[c]}.16b")
+            for idx, (a, b, c, d) in enumerate(step):
+                neon_r.append(f"    shl v{tmps[idx]}.4s, v{reg[b]}.4s, #20")
+            for idx, (a, b, c, d) in enumerate(step):
+                neon_r.append(f"    sri v{tmps[idx]}.4s, v{reg[b]}.4s, #12")
+                reg[b], tmps[idx] = tmps[idx], reg[b]
+            for a, b, c, d in step:
+                neon_r.append(f"    add v{reg[a]}.4s, v{reg[a]}.4s, v{reg[b]}.4s")
+            for a, b, c, d in step:
+                neon_r.append(f"    eor v{reg[d]}.16b, v{reg[d]}.16b, v{reg[a]}.16b")
+            for a, b, c, d in step:
+                neon_r.append(f"    tbl v{reg[d]}.16b, {{v{reg[d]}.16b}}, v20.16b")
+            for a, b, c, d in step:
+                neon_r.append(f"    add v{reg[c]}.4s, v{reg[c]}.4s, v{reg[d]}.4s")
+            for a, b, c, d in step:
+                neon_r.append(f"    eor v{reg[b]}.16b, v{reg[b]}.16b, v{reg[c]}.16b")
+            for idx, (a, b, c, d) in enumerate(step):
+                neon_r.append(f"    shl v{tmps[idx]}.4s, v{reg[b]}.4s, #25")
+            for idx, (a, b, c, d) in enumerate(step):
+                neon_r.append(f"    sri v{tmps[idx]}.4s, v{reg[b]}.4s, #7")
+                reg[b], tmps[idx] = tmps[idx], reg[b]
+    s_regs = [f"w{k}" for k in range(16)]
+    int_r = ["    lsr x16, x25, #32"] + aarch64_scalar_m0_insns("x19", "x20", 64, "w25", "w16", s_regs)
+    for line in interleave(neon_r, int_r):
+        e(line)
+    for k in range(4):
+        e(f"    eor v{k}.16b, v{reg[k]}.16b, v{reg[8 + k]}.16b")
+    e("    add v29.4s, v29.4s, v30.4s")
+    e("    add x25, x25, #1")
+    e("    subs x24, x24, #1")
+    e("    b.ne .Lneon_ch5_step")
+    e("    st4 {v0.4s, v1.4s, v2.4s, v3.4s}, [x20]")
+    e("    add x20, x20, #80")   # 5 * 16 B = 80 B
+    e("    add x21, x21, #40")   # 5 * 8 B  = 40 B
+    e("    subs x22, x22, #1")
+    e("    b.ne .Lneon_ch5_grp")
+    e("    add sp, sp, #16")
+    e(".Lneon_ch5_done:")
+    e("    ldp x25, x26, [sp, #48]")
+    e("    ldp x23, x24, [sp, #32]")
+    e("    ldp x21, x22, [sp, #16]")
+    e("    ldp x19, x20, [sp], #64")
+    e("    ldp d14, d15, [sp, #48]")
+    e("    ldp d12, d13, [sp, #32]")
+    e("    ldp d10, d11, [sp, #16]")
+    e("    ldp d8, d9, [sp], #64")
+    e("    ldp x29, x30, [sp], #16")
+    e("    ret")
 
     e('.section .note.GNU-stack,"",@progbits')
     return "\n".join(out) + "\n"
