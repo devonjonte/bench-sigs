@@ -58,7 +58,7 @@ CONTENDER_INFO = {
         "repo_url": "https://github.com/servil-software-factory/blincs",
         "commit": "b7630560baad36f24304e7f7589f1fdf6270330b",
         "b3_tar": "e62ff7e8c4ab1142771ac807fa8a15a9d528d9aec567b72626c65b9909de94e9",
-        "assumption": "Hash-only (standard BLAKE3 keyed XOF, N = 16 B, 130.98 b @ U = 10¹⁵, q ≤ 10⁹)",
+        "assumption": "Hash-only (standard BLAKE3 keyed XOF, N = 16 B, 130.77 b @ U = 10¹⁵, q ≤ 10⁹)",
         "pk_bytes": 32,
         "sk_bytes": 32,
         "sig_bytes": 6520,
@@ -403,7 +403,7 @@ CORTEX_M_DATA = {
             "flash_bytes": 3032,
             "flash_src": "thumbv8m.main blincs-verify own code (0 B tables; 38.3 KiB M33 / 66.4 KiB M55 full linked ELF incl. BLAKE3 asm & self-test)",
             "verify_stack": 3300,
-            "note": "BLINCS-128 (0x63: 6,520 B sig, 32 B vk = K_V, q ≤ 10⁹, 130.98 b @ U = 10¹⁵, d = 3 [7,8,16], WOTS+C w = 4 L = 64 σ = 72, FORS 16×2¹⁰, gf = 8, 4-ary 64 B folds, standard BLAKE3 keyed XOF t < 2⁵⁸; exact 498-compression Verify schedule in servil-software-factory/blincs SPEC.md §5). Linked bare-metal thumbv8m.main-none-eabihf ELFs (opt-level=s, LTO, 0 B ROM tables, 0 B data, 4 B bss): blincs-verify verify_streaming = 3.0 KiB own code (38.3 KiB M33 / 66.4 KiB M55 full linked ELF incl. BLAKE3 asm & self-test; ~3.2 KiB peak stack consuming 0 → 6,520 B monotonically); CompactSignet = 38.4 KiB M33 / 66.6 KiB M55 KeyGen ELF and 50.3 KiB M33 / 81.4 KiB M55 Sign ELF.",
+            "note": "BLINCS-128 (0x63: 6,520 B sig, 32 B vk = K_V, q ≤ 10⁹, 130.77 b @ U = 10¹⁵, d = 3 [7,8,16], WOTS+C w = 4 L = 64 σ = 72, FORS 16×2¹⁰, gf = 8, 4-ary 64 B folds, standard BLAKE3 keyed XOF t < 2⁵⁸; exact 498-compression Verify schedule in servil-software-factory/blincs SPEC.md §5). Linked bare-metal thumbv8m.main-none-eabihf ELFs (opt-level=s, LTO, 0 B ROM tables, 0 B data, 4 B bss): blincs-verify verify_streaming = 3.0 KiB own code (38.3 KiB M33 / 66.4 KiB M55 full linked ELF incl. BLAKE3 asm & self-test; ~3.2 KiB peak stack consuming 0 → 6,520 B monotonically); CompactSignet = 38.4 KiB M33 / 66.6 KiB M55 KeyGen ELF and 50.3 KiB M33 / 81.4 KiB M55 Sign ELF.",
         },
         "bonsai_regular": {
             "m4_kind": "hw",
@@ -944,7 +944,7 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
     <dt>Primitive cycle calibration</dt>
     <dd><b>BLAKE3</b>: Z3-proved &amp; QEMU Cortex-M33/M55 verified <code>blake3-servil-core</code> Thumb-2 kernels (pure integer — leaves <code>CONTROL.FPCA = 0</code> untouched on RTOSes) using deferred-rotation barrel-shifter fusion (-220 <code>ror.w</code>) and <code>r12</code> column↔diagonal handoff (-26 <code>ldr/str</code>): <code>w4</code>/<code>w0</code> ~730 cyc/blk, <code>w8</code> ~795 cyc/blk, <code>w16</code> ~970 cyc/blk, and 4-lane Helium <code>c/blake3_mve_thumbv8m.S</code> (1,589 insns / 4 → ~660 cyc/block on M55 across <code>compress_many_at</code>, <code>compress_counter_range</code>, and <code>compress_chains_16</code>). <b>SHA-256 / SHA-512</b>: Keystone 3 hardware measures ~2,822 cyc/SHA-256 and 9,384 cyc/SHA-512 (46 µs @ 204 MHz with <code>lib25519</code> asm); zero-wait-state M55 models 4-lane MVE SHA-256 (~1,250 cyc/block) + scalar SHA-512 (~3,600 cyc/block — Helium MVE has no 64-bit integer SIMD).</dd>
     <dt>Key takeaways</dt>
-    <dd>With Bonsai's real Keystone 3 Cortex-M4 hardware cycles (4.04M Verify / 712M Sign) and Z3-proved Thumb-2 &amp; Helium MVE counter-tweak kernels, <b>BLINCS-128 (0x63)</b> verifies in <b>498 single-block compressions</b> (<b>393k cyc = 2.34 ms</b> on M4F @ 168 MHz — <b>10.3× (faster)</b> than Bonsai, <b>3.62× (faster)</b> than <code>pqm4</code> ML-DSA-44, and faster than <code>pqm4</code> FN-DSA-512) and signs in <b>0.57 s</b> on M4F / <b>0.21 s</b> on M55 Helium MVE, with <b>6,520 B</b> signatures (6,552 B VK+Sig), <code>130.98 b</code> exact-rational multi-user security at <code>U = 10¹⁵</code>, and zero ROM lookup tables.</dd>
+    <dd>With Bonsai's real Keystone 3 Cortex-M4 hardware cycles (4.04M Verify / 712M Sign) and Z3-proved Thumb-2 &amp; Helium MVE counter-tweak kernels, <b>BLINCS-128 (0x63)</b> verifies in <b>498 single-block compressions</b> (<b>393k cyc = 2.34 ms</b> on M4F @ 168 MHz — <b>10.3× (faster)</b> than Bonsai, <b>3.62× (faster)</b> than <code>pqm4</code> ML-DSA-44, and faster than <code>pqm4</code> FN-DSA-512) and signs in <b>0.57 s</b> on M4F / <b>0.21 s</b> on M55 Helium MVE, with <b>6,520 B</b> signatures (6,552 B VK+Sig), <code>130.77 b</code> exact-rational multi-user security at <code>U = 10¹⁵</code>, and zero ROM lookup tables.</dd>
   </dl>
 </details>
 
