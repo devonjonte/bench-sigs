@@ -5,8 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
-blincs = { git = "https://github.com/devonjonte/signet", rev = "6e38a3495f244b0fe05f3cc51d8c6646ca2c6112" }
-blincs-verify = { git = "https://github.com/devonjonte/signet", rev = "6e38a3495f244b0fe05f3cc51d8c6646ca2c6112" }
+blincs = { git = "https://github.com/devonjonte/signet", rev = "1fe5e78086a08e4c74cd3c0517689865bf3a4196" }
+blincs-verify = { git = "https://github.com/devonjonte/signet", rev = "1fe5e78086a08e4c74cd3c0517689865bf3a4196" }
 zpq-blake2-160 = { git = "https://github.com/valargroup/bonsai", rev = "55798ebb147b4293c4d7708e15b458645a407941", default-features = false, features = ["sign"] }
 # leanSPHINCS as EthLib specifies it (layered 10+8+8). default-features = false leaves out rayon: one core, like every contender.
 leansphincs-layered = { git = "https://github.com/partylikeits1983/leanSPHINCS", rev = "8c06e0dd19b6025b3a98ad159099a4dd7d089905", default-features = false }
