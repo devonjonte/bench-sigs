@@ -36,29 +36,30 @@ dependencies = [
 
 [[package]]
 name = "blake3-servil-core"
-version = "0.17.0"
-source = "git+https://github.com/devonjonte/BLAKE3?rev=7e5dd78bf95cc36453011fa64edc492fc89374c7#7e5dd78bf95cc36453011fa64edc492fc89374c7"
+version = "0.15.0+dev"
+source = "git+https://github.com/devonjonte/BLAKE3.git?rev=7e26fe6ce2c2753b8b40eb1352668c7682a17b7c#7e26fe6ce2c2753b8b40eb1352668c7682a17b7c"
 dependencies = [
  "blake3-servil-version",
 ]
 
 [[package]]
 name = "blake3-servil-version"
-version = "0.17.0"
-source = "git+https://github.com/devonjonte/BLAKE3?rev=7e5dd78bf95cc36453011fa64edc492fc89374c7#7e5dd78bf95cc36453011fa64edc492fc89374c7"
+version = "0.15.0+dev"
+source = "git+https://github.com/devonjonte/BLAKE3.git?rev=7e26fe6ce2c2753b8b40eb1352668c7682a17b7c#7e26fe6ce2c2753b8b40eb1352668c7682a17b7c"
 
 [[package]]
 name = "blincs"
 version = "0.1.0"
-source = "git+https://github.com/devonjonte/signet?rev=b7630560baad36f24304e7f7589f1fdf6270330b#b7630560baad36f24304e7f7589f1fdf6270330b"
+source = "git+https://github.com/devonjonte/signet?rev=6e38a3495f244b0fe05f3cc51d8c6646ca2c6112#6e38a3495f244b0fe05f3cc51d8c6646ca2c6112"
 dependencies = [
  "blake3-servil-core",
+ "blincs-verify",
 ]
 
 [[package]]
 name = "blincs-verify"
 version = "0.1.0"
-source = "git+https://github.com/devonjonte/signet?rev=b7630560baad36f24304e7f7589f1fdf6270330b#b7630560baad36f24304e7f7589f1fdf6270330b"
+source = "git+https://github.com/devonjonte/signet?rev=6e38a3495f244b0fe05f3cc51d8c6646ca2c6112#6e38a3495f244b0fe05f3cc51d8c6646ca2c6112"
 dependencies = [
  "blake3-servil-core",
 ]
