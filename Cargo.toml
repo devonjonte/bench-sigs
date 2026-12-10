@@ -5,13 +5,14 @@ edition = "2024"
 publish = false
 
 [dependencies]
-blincs = { git = "https://github.com/devonjonte/signet", rev = "1fe5e78086a08e4c74cd3c0517689865bf3a4196" }
-blincs-verify = { git = "https://github.com/devonjonte/signet", rev = "1fe5e78086a08e4c74cd3c0517689865bf3a4196" }
-zpq-blake2-160 = { git = "https://github.com/valargroup/bonsai", rev = "55798ebb147b4293c4d7708e15b458645a407941", default-features = false, features = ["sign"] }
-# leanSPHINCS as EthLib specifies it (layered 10+8+8). default-features = false leaves out rayon: one core, like every contender.
-leansphincs-layered = { git = "https://github.com/partylikeits1983/leanSPHINCS", rev = "8c06e0dd19b6025b3a98ad159099a4dd7d089905", default-features = false }
-# Keccak-256 of the message: leanSPHINCS signs a 32-byte message, so the harness hashes longer ones first.
-tiny-keccak = { version = "2", features = ["keccak"] }
+blincs = { git = "https://github.com/servil-software-factory/blincs", rev = "5b6e809b3dccd3e831af444880438979f7b211f3" }
+blincs-verify = { git = "https://github.com/servil-software-factory/blincs", rev = "5b6e809b3dccd3e831af444880438979f7b211f3" }
+zpq-blake2-160 = { git = "https://github.com/valargroup/bonsai", rev = "8b4c6d7087b2683f7feca6bfa0b8f242496d946d", default-features = false, features = ["sign"] }
+# leanSPHINCS as ethereum/lean-sphincs specifies it (36 B PK, 5,646 B sig, [5,5,18] HT, 16x2^10 FORS, WOTS+C 36x16 sum 340).
+# default-features = false, features = ["signing"] disables parallel keygen: strictly single-core, like every contender.
+leansphincs = { git = "https://github.com/symbolicsoft/leansphincs-rs", rev = "466894536bf9032231f72fb170184fa564bf1796", default-features = false, features = ["signing"] }
+# SHAKE256 of the message to 36 bytes: ethereum/lean-sphincs signs a 36-byte message, so the harness hashes longer ones first.
+tiny-keccak = { version = "2", features = ["shake"] }
 # Pre-quantum baselines, in libraries most deployments use: ring (BoringSSL's assembly), OpenSSL and Bitcoin Core's libsecp256k1.
 ring = "=0.17.14"
 # RSA-2048 comes from OpenSSL, which generates keys as well as signing with them; built from source so every host runs one version.
@@ -27,4 +28,11 @@ cc = "1"
 opt-level = 3
 lto = "thin"
 codegen-units = 1
+
+# Landed servil-software-factory/BLAKE3 next @ 06050b98f1305d670a382ad3b5f3b7a59b51a89b
+# (bench/0.17-shim-06050b98 sets only Cargo version = "0.17.0" for crates.io resolution until 0.18.0 publishes):
+# adds Z3-proved range0 kernels (AVX-512 x32/x16, AVX2 p9/p8, SME2, NEON p11), AVX2 seq32_p9, and Zen 5 scalar compress_in_place.
+[patch.crates-io]
+blake3-servil-core = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "e074dc0fe764cd5ffb6be856f7a1228b93ba3499" }
+blake3-servil-version = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "e074dc0fe764cd5ffb6be856f7a1228b93ba3499" }
 
