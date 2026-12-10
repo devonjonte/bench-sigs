@@ -222,6 +222,7 @@
 <main class="page">
   <header class="topbar">
     <div class="title-block">
+      <div style="font-size:12px;margin-bottom:6px"><a href="./index.html" style="color:#1e40af;text-decoration:none;font-weight:600">&larr; Back to full 7-host bench-sigs dashboard</a> &middot; <a href="./bench-sigs-report.pdf" style="color:#52525b;text-decoration:none">Printable PDF report</a></div>
       <h1>Three-Way Post-Quantum Signature Trade-Offs</h1>
       <p class="subtitle">
         Three linked orthographic planes unfolded around one shared ideal corner &mdash; closer to the center is faster to sign, faster to verify, and smaller.
@@ -254,6 +255,8 @@
     </div>
 
     <aside class="rail" aria-label="Contender classes and dominance inspector">
+      <div class="rail-block" id="inspector"></div>
+
       <div class="rail-block">
         <div class="rail-label">Contender classes</div>
         <div class="class-list" role="group" aria-label="Toggle contender classes">
@@ -281,8 +284,6 @@
           <label class="opt-chk" title="Show Monge fold loop tracing the active scheme across all 3 planes"><input type="checkbox" id="chk-threads" checked> Fold loop</label>
         </div>
       </div>
-
-      <div class="rail-block" id="inspector"></div>
 
       <div class="rail-block legend-compact">
         <span class="leg-item"><svg width="11" height="11" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.6" fill="#1e40af"/></svg> <strong>BLINCS</strong> &middot; filled = 3-way Pareto-optimal</span>
@@ -313,39 +314,396 @@
       <tbody id="ref-tbody"></tbody>
     </table>
     <p class="footnote">
-      Measured Apple M6 numbers from <code>bench-sigs</code>; <code>leanSPHINCS</code> uses live <code>144-multi-trees</code> (<code>t=340</code>, p99 sign <code>≈14.5 ms</code> on M6, <code>5,826 B</code> sig, <code>36 B</code> pk, <code>q ≤ 1.3B</code> @ 143-bit; <code>#b</code> variant <code>5,736 B</code>). Cortex-M55 (400 MHz Helium SIMD) and Cortex-M33 (100 MHz) show cycle-scaled estimates (ML-DSA-44 M33 Verify <code>≈14.2 ms</code>). Public key size is shown for reference and is not one of the three plotted Pareto axes.
+      Native silicon measurements from <code>servil-software-factory/bench-sigs</code> (dataset <code>2026-12-10-blincs-128</code>, 4 alternating quiet rounds, layout pads 0/512/1024/1536): <strong>BLINCS-128</strong> (<code>SLINCS-128[BLAKE3]</code>, <code>rev 2026-12-10-r2</code>, <code>6,656 B</code> sig, <code>48 B</code> pk, zero grinding, <code>q &le; 2&sup3;&sup0;</code>), <strong>Bonsai</strong> (<code>valargroup/bonsai</code> <code>0.4.0-rc.2</code> Regular, <code>7,812 B</code> sig, <code>40 B</code> pk, <code>q &le; 2&sup2;&sup1;</code>), and <strong>leanSPHINCS</strong> (<code>symbolicsoft/leansphincs-rs</code> <code>0.1.0</code> implementing <code>ethereum/lean-sphincs</code>, <code>5,646 B</code> sig, <code>36 B</code> pk, single-core <code>Profile::Standard</code> <code>q &le; 340,000</code>). Cortex-M55 (400 MHz Helium) and Cortex-M33 (100 MHz) show calibrated cycle estimates and <code>pqm4</code> STM32F407 hardware measurements scaled to 100 MHz. Public key size is listed for reference and is not one of the three plotted Pareto axes.
     </p>
   </section>
 </main>
 
 <script>
 const PLATFORMS = [
-  { id: 'm6_64',  label: 'Apple M6 · 64 B',   signLabel: 'Sign time (64 B)',       verifyLabel: 'Verify time (64 B)',       note: 'Apple M6 (64 B message, native bench-sigs; leanSPHINCS p99)' },
-  { id: 'm6_1m',  label: 'Apple M6 · 1 MiB',  signLabel: 'Sign time (64 B)',       verifyLabel: 'Verify time (1 MiB)',      note: 'Apple M6 (Verify 1 MiB file vs. Sign 64 B)' },
-  { id: 'm55_64', label: 'Cortex-M55 · 64 B', signLabel: 'Sign time (M55 400 MHz)',verifyLabel: 'Verify time (M55 400 MHz)',note: 'Arm Cortex-M55 @ 400 MHz with Helium SIMD (64 B)' },
-  { id: 'm33_64', label: 'Cortex-M33 · 64 B', signLabel: 'Sign time (M33 100 MHz)',verifyLabel: 'Verify time (M33 100 MHz)',note: 'Embedded Arm Cortex-M33 @ 100 MHz (64 B)' }
+  {
+    "id": "m6_64",
+    "label": "Apple M6 \u00b7 64 B",
+    "signLabel": "Sign time (64 B)",
+    "verifyLabel": "Verify time (64 B)",
+    "note": "Apple M6 single-core native medians (bench-sigs 2026-12-10-blincs-128)"
+  },
+  {
+    "id": "m6_1m",
+    "label": "Apple M6 \u00b7 1 MiB",
+    "signLabel": "Sign time (64 B)",
+    "verifyLabel": "Verify time (1 MiB)",
+    "note": "Apple M6: Verify 1 MiB payload vs. Sign 64 B (single-core native medians)"
+  },
+  {
+    "id": "zen5_64",
+    "label": "Ryzen 7 9700X \u00b7 64 B",
+    "signLabel": "Sign time (64 B)",
+    "verifyLabel": "Verify time (64 B)",
+    "note": "AMD Ryzen 7 9700X (Zen 5 AVX-512, 64 B single-core native medians)"
+  },
+  {
+    "id": "m4_64",
+    "label": "Apple M4 \u00b7 64 B",
+    "signLabel": "Sign time (64 B)",
+    "verifyLabel": "Verify time (64 B)",
+    "note": "Apple M4 single-core native medians (64 B message)"
+  },
+  {
+    "id": "m55_64",
+    "label": "Cortex-M55 \u00b7 64 B",
+    "signLabel": "Sign time (M55 400 MHz)",
+    "verifyLabel": "Verify time (M55 400 MHz)",
+    "note": "Arm Cortex-M55 @ 400 MHz with Helium SIMD (64 B, calibrated models)"
+  },
+  {
+    "id": "m33_64",
+    "label": "Cortex-M33 \u00b7 64 B",
+    "signLabel": "Sign time (M33 100 MHz)",
+    "verifyLabel": "Verify time (M33 100 MHz)",
+    "note": "Embedded Arm Cortex-M33 / M4F @ 100 MHz (64 B, pqm4 + calibrated models)"
+  }
 ];
 
 const SCHEMES = [
-  { id: 'blincs',      name: 'BLINCS',        short: 'BLINCS',      cls: 'hash',      assumption: 'Hash (BLAKE3, 128-bit)',     budget: 'stateless, q ≤ 10⁹',                  sig: 6520,  pk: 32,
-    m: { m6_64: { sign: 933, verify: 6.87, approx: false }, m6_1m: { sign: 933, verify: 145, approx: false }, m55_64: { sign: 267000, verify: 840, approx: true }, m33_64: { sign: 1230000, verify: 3920, approx: true } } },
-  { id: 'leansphincs', name: 'leanSPHINCS',   short: 'leanSPHINCS', cls: 'hash',      assumption: 'Hash (Keccak-256, 143-bit)', budget: '144-multi-trees t=340, q ≤ 1.3B srv', sig: 5826,  pk: 36,
-    m: { m6_64: { sign: 14500, verify: 124, approx: true }, m6_1m: { sign: 14500, verify: 1150, approx: true }, m55_64: { sign: 2210000, verify: 13700, approx: true }, m33_64: { sign: 15000000, verify: 92900, approx: true } } },
-  { id: 'bonsai',      name: 'Bonsai',        short: 'Bonsai',      cls: 'hash',      assumption: 'Hash (BLAKE2, 160-bit*)',    budget: 'q ≤ 2²¹ Reg / 2²⁸ Cust',              sig: 7812,  pk: 40,
-    m: { m6_64: { sign: 11550, verify: 43.3, approx: false }, m6_1m: { sign: 11550, verify: 625, approx: false }, m55_64: { sign: 459000, verify: 1920, approx: true }, m33_64: { sign: 2080000, verify: 8600, approx: true } } },
-  { id: 'slh128s',     name: 'SLH-DSA-128s',  short: 'SLH-128s',    cls: 'hash',      assumption: 'Hash (SHA-256, 128-bit)',    budget: 'stateless, q ≤ 2⁶⁴',                  sig: 7856,  pk: 32,
-    m: { m6_64: { sign: 246400, verify: 246.8, approx: false }, m6_1m: { sign: 246400, verify: 1810, approx: false }, m55_64: { sign: 3860000, verify: 4460, approx: true }, m33_64: { sign: 22200000, verify: 25500, approx: true } } },
-  { id: 'slh128f',     name: 'SLH-DSA-128f',  short: 'SLH-128f',    cls: 'hash',      assumption: 'Hash (SHA-256, 128-bit)',    budget: 'stateless, q ≤ 2⁶⁴',                  sig: 17088, pk: 32,
-    m: { m6_64: { sign: 11870, verify: 713.5, approx: false }, m6_1m: { sign: 11870, verify: 2290, approx: false }, m55_64: { sign: 204000, verify: 12700, approx: true }, m33_64: { sign: 1180000, verify: 72800, approx: true } } },
-  { id: 'faest',       name: 'FAEST-EM-128s', short: 'FAEST',       cls: 'symmetric', assumption: 'Symmetric (AES-128 + VOLE)', budget: 'stateless, 128-bit',                  sig: 3466,  pk: 32,
-    m: { m6_64: { sign: 1820, verify: 1490, approx: false }, m6_1m: { sign: 1820, verify: 2210, approx: false }, m55_64: { sign: 338000, verify: 300000, approx: true }, m33_64: { sign: 2300000, verify: 2050000, approx: true } } },
-  { id: 'mldsa',       name: 'ML-DSA-44',     short: 'ML-DSA-44',   cls: 'lattice',   assumption: 'Lattice (Module-LWE)',       budget: 'NIST FIPS 204',                       sig: 2420,  pk: 1312,
-    m: { m6_64: { sign: 25.4, verify: 8.73, approx: false }, m6_1m: { sign: 25.4, verify: 845, approx: false }, m55_64: { sign: 5250, verify: 1880, approx: true }, m33_64: { sign: 39400, verify: 14200, approx: true } } },
-  { id: 'fndsa',       name: 'FN-DSA-512',    short: 'FN-DSA-512',  cls: 'lattice',   assumption: 'Lattice (NTRU + FFT)',       budget: 'NIST FIPS 206 draft',                 sig: 666,   pk: 897,
-    m: { m6_64: { sign: 81.0, verify: 11.8, approx: false }, m6_1m: { sign: 81.0, verify: 2190, approx: false }, m55_64: { sign: 16300, verify: 600, approx: true }, m33_64: { sign: 225000, verify: 4000, approx: true } } }
+  {
+    "id": "blincs",
+    "name": "BLINCS",
+    "short": "BLINCS",
+    "cls": "hash",
+    "assumption": "Hash (BLAKE3, 128-bit)",
+    "budget": "stateless, q \u2264 2\u00b3\u2070 @ U = 2\u2075\u2070, zero grinding",
+    "sig": 6656,
+    "pk": 48,
+    "m": {
+      "m6_64": {
+        "sign": 1730.017,
+        "verify": 10.254,
+        "approx": false
+      },
+      "m6_1m": {
+        "sign": 1730.017,
+        "verify": 147.739,
+        "approx": false
+      },
+      "zen5_64": {
+        "sign": 677.1,
+        "verify": 5.397,
+        "approx": false
+      },
+      "m4_64": {
+        "sign": 2003.358,
+        "verify": 11.531,
+        "approx": false
+      },
+      "m55_64": {
+        "sign": 455600,
+        "verify": 945,
+        "approx": true
+      },
+      "m33_64": {
+        "sign": 2123000,
+        "verify": 4393,
+        "approx": true
+      }
+    }
+  },
+  {
+    "id": "leansphincs",
+    "name": "leanSPHINCS",
+    "short": "leanSPHINCS",
+    "cls": "hash",
+    "assumption": "Hash (Keccak-256 + SHAKE256, 143-bit)",
+    "budget": "ethereum/lean-sphincs (Std q \u2264 340k / Auto 32.6M)",
+    "sig": 5646,
+    "pk": 36,
+    "m": {
+      "m6_64": {
+        "sign": 4667.448,
+        "verify": 107.986,
+        "approx": false
+      },
+      "m6_1m": {
+        "sign": 4667.448,
+        "verify": 1163.811,
+        "approx": false
+      },
+      "zen5_64": {
+        "sign": 11308.867,
+        "verify": 160.816,
+        "approx": false
+      },
+      "m4_64": {
+        "sign": 5616.388,
+        "verify": 118.042,
+        "approx": false
+      },
+      "m55_64": {
+        "sign": 720000,
+        "verify": 11900,
+        "approx": true
+      },
+      "m33_64": {
+        "sign": 4900000,
+        "verify": 81000,
+        "approx": true
+      }
+    }
+  },
+  {
+    "id": "bonsai",
+    "name": "Bonsai (Reg)",
+    "short": "Bonsai",
+    "cls": "hash",
+    "assumption": "Hash (BLAKE2s/2b, 160-bit*)",
+    "budget": "0.4.0-rc.2, q \u2264 2\u00b2\u00b9 Reg / 2\u00b2\u2078 Cust",
+    "sig": 7812,
+    "pk": 40,
+    "m": {
+      "m6_64": {
+        "sign": 11017.287,
+        "verify": 43.391,
+        "approx": false
+      },
+      "m6_1m": {
+        "sign": 11017.287,
+        "verify": 625.676,
+        "approx": false
+      },
+      "zen5_64": {
+        "sign": 10748.841,
+        "verify": 43.722,
+        "approx": false
+      },
+      "m4_64": {
+        "sign": 12253.348,
+        "verify": 48.905,
+        "approx": false
+      },
+      "m55_64": {
+        "sign": 751200,
+        "verify": 3628,
+        "approx": true
+      },
+      "m33_64": {
+        "sign": 7120000,
+        "verify": 40392,
+        "approx": true
+      }
+    }
+  },
+  {
+    "id": "slh128s",
+    "name": "SLH-DSA-128s",
+    "short": "SLH-128s",
+    "cls": "hash",
+    "assumption": "Hash (SHA-256, 128-bit)",
+    "budget": "FIPS 205, stateless, q \u2264 2\u2076\u2074",
+    "sig": 7856,
+    "pk": 32,
+    "m": {
+      "m6_64": {
+        "sign": 246353.604,
+        "verify": 246.813,
+        "approx": false
+      },
+      "m6_1m": {
+        "sign": 246353.604,
+        "verify": 1814.22,
+        "approx": false
+      },
+      "zen5_64": {
+        "sign": 77125.971,
+        "verify": 118.452,
+        "approx": false
+      },
+      "m4_64": {
+        "sign": 282496.542,
+        "verify": 280.941,
+        "approx": false
+      },
+      "m55_64": {
+        "sign": 6936000,
+        "verify": 7783,
+        "approx": true
+      },
+      "m33_64": {
+        "sign": 76576000,
+        "verify": 74718,
+        "approx": true
+      }
+    }
+  },
+  {
+    "id": "slh128f",
+    "name": "SLH-DSA-128f",
+    "short": "SLH-128f",
+    "cls": "hash",
+    "assumption": "Hash (SHA-256, 128-bit)",
+    "budget": "FIPS 205, stateless, q \u2264 2\u2076\u2074",
+    "sig": 17088,
+    "pk": 32,
+    "m": {
+      "m6_64": {
+        "sign": 11870.697,
+        "verify": 713.484,
+        "approx": false
+      },
+      "m6_1m": {
+        "sign": 11870.697,
+        "verify": 2293.007,
+        "approx": false
+      },
+      "zen5_64": {
+        "sign": 3763.687,
+        "verify": 316.0,
+        "approx": false
+      },
+      "m4_64": {
+        "sign": 13823.47,
+        "verify": 826.454,
+        "approx": false
+      },
+      "m55_64": {
+        "sign": 333850,
+        "verify": 22837,
+        "approx": true
+      },
+      "m33_64": {
+        "sign": 3685750,
+        "verify": 219236,
+        "approx": true
+      }
+    }
+  },
+  {
+    "id": "faest",
+    "name": "FAEST-EM-128s",
+    "short": "FAEST",
+    "cls": "symmetric",
+    "assumption": "Symmetric (AES-128 + VOLE)",
+    "budget": "stateless, 128-bit",
+    "sig": 3466,
+    "pk": 32,
+    "m": {
+      "m6_64": {
+        "sign": 1817.322,
+        "verify": 1491.25,
+        "approx": false
+      },
+      "m6_1m": {
+        "sign": 1817.322,
+        "verify": 2206.383,
+        "approx": false
+      },
+      "zen5_64": {
+        "sign": 1337.097,
+        "verify": 1122.304,
+        "approx": false
+      },
+      "m4_64": {
+        "sign": 2203.675,
+        "verify": 1810.077,
+        "approx": false
+      },
+      "m55_64": {
+        "sign": 337500,
+        "verify": 300000,
+        "approx": true
+      },
+      "m33_64": {
+        "sign": 2300000,
+        "verify": 2050000,
+        "approx": true
+      }
+    }
+  },
+  {
+    "id": "mldsa",
+    "name": "ML-DSA-44",
+    "short": "ML-DSA-44",
+    "cls": "lattice",
+    "assumption": "Lattice (Module-LWE)",
+    "budget": "NIST FIPS 204 (verified-garbage)",
+    "sig": 2420,
+    "pk": 1312,
+    "m": {
+      "m6_64": {
+        "sign": 25.384,
+        "verify": 8.734,
+        "approx": false
+      },
+      "m6_1m": {
+        "sign": 25.384,
+        "verify": 844.887,
+        "approx": false
+      },
+      "zen5_64": {
+        "sign": 21.944,
+        "verify": 7.005,
+        "approx": false
+      },
+      "m4_64": {
+        "sign": 28.586,
+        "verify": 9.933,
+        "approx": false
+      },
+      "m55_64": {
+        "sign": 5250,
+        "verify": 1875,
+        "approx": true
+      },
+      "m33_64": {
+        "sign": 39431,
+        "verify": 14216,
+        "approx": true
+      }
+    }
+  },
+  {
+    "id": "fndsa",
+    "name": "FN-DSA-512",
+    "short": "FN-DSA-512",
+    "cls": "lattice",
+    "assumption": "Lattice (NTRU + FFT)",
+    "budget": "NIST FIPS 206 draft",
+    "sig": 666,
+    "pk": 897,
+    "m": {
+      "m6_64": {
+        "sign": 80.962,
+        "verify": 11.832,
+        "approx": false
+      },
+      "m6_1m": {
+        "sign": 80.962,
+        "verify": 2185.823,
+        "approx": false
+      },
+      "zen5_64": {
+        "sign": 100.799,
+        "verify": 20.365,
+        "approx": false
+      },
+      "m4_64": {
+        "sign": 101.002,
+        "verify": 14.567,
+        "approx": false
+      },
+      "m55_64": {
+        "sign": 16250,
+        "verify": 600,
+        "approx": true
+      },
+      "m33_64": {
+        "sign": 224697,
+        "verify": 3969,
+        "approx": true
+      }
+    }
+  }
 ];
 
-// Compact, balanced 920 x 598 Monge Unfolded Pareto Net geometry — breathes cleanly above the fold!
 const G = { OX: 300, OY: 338, Q1_R: 904, Q1_T: 24, SIZE_ARM: 202 };
 G.Q2_L = G.OX - G.SIZE_ARM; // 98
 G.Q4_B = G.OY + G.SIZE_ARM; // 540 (58px below for Sign ticks, axis title, and fold caption!)
@@ -358,7 +716,7 @@ const state = {
   showSteps: true,
   showThreads: true,
   hovered: null,
-  pinned: null
+  pinned: 'blincs'
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -417,9 +775,9 @@ function computeDomains(pool) {
     return [lo * loF, hi * hiF];
   };
   return {
-    sign:   pad(src.map(s => vals(s).sign),   0.52, 1.55),
-    verify: pad(src.map(s => vals(s).verify), 0.52, 1.55),
-    sig:    pad(src.map(s => vals(s).sig),    0.46, 1.32)
+    sign:   pad(src.map(s => vals(s).sign),   0.52, 2.40),
+    verify: pad(src.map(s => vals(s).verify), 0.52, 2.20),
+    sig:    pad(src.map(s => vals(s).sig),    0.46, 1.65)
   };
 }
 function makeScales(dom) {
@@ -461,7 +819,7 @@ function placeHeroLabels(items, coords, isFront) {
     mldsa:       [[12, -13, 'start'], [12, 14, 'start']],
     fndsa:       [[12, 13, 'start'], [12, -11, 'start']],
     bonsai:      [[12, -7, 'start'], [-12, -7, 'end']],
-    leansphincs: [[12, -7, 'start'], [-12, 4, 'end']],
+    leansphincs: [[-13, -10, 'end'], [13, -10, 'start']],
     slh128s:     [[-12, -7, 'end'], [-12, 12, 'end']],
     slh128f:     [[12, -7, 'start'], [-12, -7, 'end']],
     faest:       [[12, 4, 'start'], [-12, 4, 'end']]
@@ -731,15 +1089,16 @@ function render() {
     if (isFocus) {
       const v = vals(s);
       const col = isBlincs ? '#1e40af' : '#18181b';
-      const q2Left = c.x2 > G.Q2_L + 66;
+      const q2Left = c.x2 > G.Q2_L + 74;
       L.labels.appendChild(el('text', {
-        x: q2Left ? c.x2 - 10 : c.x2 + 10, y: c.y2 - 9,
+        x: q2Left ? c.x2 - 10 : c.x2 + 10, y: c.y2 < G.Q1_T + 30 ? c.y2 + 16 : c.y2 - 11,
         'text-anchor': q2Left ? 'end' : 'start', class: 'coord-tag halo-wing', fill: col
       }, fmtBytes(s.sig)));
       const q4Right = c.x4 < G.Q1_R - 135;
+      const q4Left = c.x4 > G.OX + 130;
       L.labels.appendChild(el('text', {
-        x: q4Right ? c.x4 + 11 : c.x4 - 11, y: c.y4 + 14,
-        'text-anchor': q4Right ? 'start' : 'end', class: 'coord-tag halo-wing', fill: col
+        x: q4Left ? c.x4 - 12 : c.x4 + 12, y: c.y4 > G.Q4_B - 30 ? c.y4 - 10 : c.y4 + 16,
+        'text-anchor': q4Left ? 'end' : 'start', class: 'coord-tag halo-wing', fill: col
       }, `${fmtTime(v.sign, v.approx)} · ${fmtBytes(s.sig)}`));
     }
   }
@@ -788,15 +1147,9 @@ function renderInspector(active, frontier, focusScheme, doms, domBy, isFront, pl
   const chips = frontier.map(s => `<button type="button" class="scheme-chip${s.id === 'blincs' ? ' blincs' : ''}" data-chip="${s.id}">${s.short}</button>`).join('');
   let note = '';
   if (!active.length) {
-    note = 'No contender classes active. Enable at least one class above.';
-  } else if (!state.classes.lattice && !state.classes.symmetric && state.classes.hash && state.platform === 'm6_64') {
-    note = '<strong>BLINCS</strong> beats every other hash scheme on both Sign and Verify, dominating Bonsai, SLH-128s, and SLH-128f on all 3 axes. <strong>leanSPHINCS</strong> is 10.6% smaller at 15.5× slower sign and 18× slower verify.';
-  } else if (!state.classes.lattice && state.classes.hash && state.classes.symmetric && state.platform === 'm6_64') {
-    note = 'Without lattices, <strong>BLINCS</strong> (fastest Sign &amp; Verify), <strong>leanSPHINCS</strong> (5,826 B hash), and <strong>FAEST</strong> (3,466 B AES+VOLE) form the 3-way frontier.';
-  } else if (frontier.length === 3 && state.platform === 'm6_64' && active.length === 8) {
-    note = 'Only 3 of 8 schemes sit on the 3-way frontier: <strong>BLINCS</strong> (fastest Verify), <strong>ML-DSA-44</strong> (fastest Sign), and <strong>FN-DSA-512</strong> (smallest Sig). Toggle off Lattice-based above to watch the non-lattice frontier emerge.';
+    note = 'No contender classes active. Enable at least one class below.';
   } else {
-    note = `${frontier.length} of ${active.length} active schemes sit on the 3-way Pareto frontier (${active.length - frontier.length} strictly dominated). Hover any point or chip to trace its dominance region across all three planes.`;
+    note = `${frontier.length} of ${active.length} active schemes sit on the 3-way Pareto frontier (${active.length - frontier.length} strictly dominated). Click any scheme or toggle classes below to trace dominance across all three planes.`;
   }
 
   box.innerHTML = `
