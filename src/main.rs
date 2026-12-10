@@ -1,6 +1,8 @@
 //! Head-to-head single-core benchmark: BLINCS-128 (0x63) vs Bonsai (Regular & Custody) vs leanSPHINCS vs pre-quantum Ed25519, ECDSA and RSA-2048 vs SLH-DSA-SHA2-128s/128f vs ML-DSA-44 vs FN-DSA-512 vs FAEST-EM-128s.
 //! Uses bench-hashes' `clocks` crate (wall time + core cycles + instructions + cache misses + load/power).
 
+mod blincs_0x67;
+
 use blincs::{IMPRINT_LEN, Imprint, Randomness, SEED_LEN, SIGNET_ID_LEN, Signet};
 use blincs_verify::SignetId as VerifySignetId;
 use leansphincs_layered::{PUB_KEY_SIZE as LEAN_PK_BYTES, SIG_SIZE as LEAN_SIG_BYTES, Signer as LeanSigner, verify as lean_verify};
@@ -80,6 +82,9 @@ unsafe extern "C" {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Contender {
     Blincs0x63,
+    Blincs0x67F,
+    Blincs0x67S,
+    Blincs0x67F4,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -103,6 +108,9 @@ impl Contender {
     fn from_str(s: &str) -> Self {
         match s {
             "blincs_0x63" => Self::Blincs0x63,
+            "blincs_0x67_f" => Self::Blincs0x67F,
+            "blincs_0x67_s" => Self::Blincs0x67S,
+            "blincs_0x67_f4" => Self::Blincs0x67F4,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -127,6 +135,9 @@ impl Contender {
     fn key(self) -> &'static str {
         match self {
             Self::Blincs0x63 => "blincs_0x63",
+            Self::Blincs0x67F => "blincs_0x67_f",
+            Self::Blincs0x67S => "blincs_0x67_s",
+            Self::Blincs0x67F4 => "blincs_0x67_f4",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -155,6 +166,12 @@ impl Contender {
                 "0.1.0 (BLINCS-128 0x63, PR #25 + blake3-servil-core PR #654)",
                 "b7630560baad36f24304e7f7589f1fdf6270330b",
                 "e62ff7e8c4ab1142771ac807fa8a15a9d528d9aec567b72626c65b9909de94e9",
+            ),
+            Self::Blincs0x67F | Self::Blincs0x67S | Self::Blincs0x67F4 => (
+                "https://github.com/devonjonte/bench-sigs",
+                "Option-4 BLINCS-0x67[BLAKE3] (t=0, binary C_2, 14R H_MSG, 4-arch zero-spill SIMD)",
+                "exp/blincs-0x67-opt",
+                "local-opt4",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
                 "https://github.com/valargroup/bonsai",
@@ -222,6 +239,9 @@ impl Contender {
     fn sizes(self) -> (usize, usize, usize) {
         match self {
             Self::Blincs0x63 => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
+            Self::Blincs0x67F => (blincs_0x67::VK_BYTES, 96, blincs_0x67::PROF_F.sig_bytes),
+            Self::Blincs0x67S => (blincs_0x67::VK_BYTES, 96, blincs_0x67::PROF_S.sig_bytes),
+            Self::Blincs0x67F4 => (blincs_0x67::VK_BYTES, 96, blincs_0x67::PROF_F4.sig_bytes),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -613,6 +633,8 @@ fn read_governor() -> String {
 }
 
 fn self_test_all() {
+    blincs_0x67::self_test_all();
+    eprintln!("self-test: blincs_0x67 (F/S/F4 + 4-arch kernels vs blake3::keyed_hash) PASS");
     let dir = env::temp_dir().join(format!("bench-sigs-selftest-{}", process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
@@ -947,6 +969,136 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
     ];
 
     match c {
+        Contender::Blincs0x67F | Contender::Blincs0x67S | Contender::Blincs0x67F4 => {
+            let prof = match c {
+                Contender::Blincs0x67F => blincs_0x67::PROF_F,
+                Contender::Blincs0x67S => blincs_0x67::PROF_S,
+                Contender::Blincs0x67F4 => blincs_0x67::PROF_F4,
+                _ => unreachable!(),
+            };
+            let pool_n = 4usize; // 4 distinct 96B keypairs (1 MiB cache each -> 4 MiB pool)
+            let seeds96: Vec<[u8; 96]> = (0..POOL_SIZE)
+                .map(|i| {
+                    let mut s = [0u8; 96];
+                    for b in 0..96 {
+                        s[b] = ((i * 37 + b * 17 + 0x67) & 0xFF) as u8;
+                    }
+                    s
+                })
+                .collect();
+            let kps: Vec<blincs_0x67::Keypair> = seeds96[..pool_n]
+                .iter()
+                .map(|s| blincs_0x67::Keypair::keygen(prof, s))
+                .collect();
+            let vks: Vec<[u8; blincs_0x67::VK_BYTES]> = kps.iter().map(|kp| kp.vk_bytes).collect();
+            let rand = [0xA5u8; 32];
+
+            // Warmup + scalar reference cross-check
+            let mut warm_sig = vec![0u8; prof.sig_bytes];
+            for i in 0..pool_n {
+                kps[i].sign(b"warmup", &rand, &mut warm_sig);
+                assert!(blincs_0x67::verify_from_bytes(&prof, &vks[i], b"warmup", &warm_sig));
+                assert!(blincs_0x67::verify_scalar_ref(&prof, &vks[i], b"warmup", &warm_sig));
+            }
+
+            let mut ki = 0usize;
+            let kb = clocks::measure(batches, batch_ns, || {
+                let s = &seeds96[ki % POOL_SIZE];
+                ki += 1;
+                black_box(blincs_0x67::Keypair::keygen(prof, black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 96, &kb);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let mut sigs: Vec<Vec<u8>> = Vec::with_capacity(POOL_SIZE);
+                let mut sig_vks: Vec<[u8; blincs_0x67::VK_BYTES]> = Vec::with_capacity(POOL_SIZE);
+                for i in 0..POOL_SIZE {
+                    let mut r_i = rand;
+                    r_i[0] = i as u8;
+                    let mut s = vec![0u8; prof.sig_bytes];
+                    kps[i % pool_n].sign(&msg, &r_i, &mut s);
+                    assert!(blincs_0x67::verify_from_bytes(&prof, &vks[i % pool_n], &msg, &s));
+                    sigs.push(s);
+                    sig_vks.push(vks[i % pool_n]);
+                }
+
+                let mut si = 0usize;
+                let mut sbuf = vec![0u8; prof.sig_bytes];
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % pool_n;
+                    let mut r_i = rand;
+                    r_i[0] = si as u8;
+                    si += 1;
+                    kps[idx].sign(black_box(&msg), black_box(&r_i), black_box(&mut sbuf));
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(blincs_0x67::verify_from_bytes(
+                        &prof,
+                        black_box(&sig_vks[idx]),
+                        black_box(&msg),
+                        black_box(&sigs[idx]),
+                    )));
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let mut isbuf = vec![0u8; prof.sig_bytes];
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % pool_n;
+                                    isi += 1;
+                                },
+                                |idx| {
+                                    let mut r_i = rand;
+                                    r_i[0] = (*idx) as u8;
+                                    kps[*idx].sign(black_box(&msg), black_box(&r_i), black_box(&mut isbuf));
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % POOL_SIZE;
+                                    ivi += 1;
+                                },
+                                |idx| {
+                                    assert!(black_box(blincs_0x67::verify_from_bytes(
+                                        &prof,
+                                        black_box(&sig_vks[*idx]),
+                                        black_box(&msg),
+                                        black_box(&sigs[*idx]),
+                                    )));
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
         Contender::Blincs0x63 => {
             let dir = env::temp_dir().join(format!("bench-sigs-blincs0x63-{}", process::id()));
             let _ = fs::remove_dir_all(&dir);

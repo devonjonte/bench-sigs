@@ -9,8 +9,13 @@ fn main() {
         .unwrap_or_else(|_| PathBuf::from("/home/agent/bench-sigs-deps"));
     let out_dir = PathBuf::from(env::var("OUT_DIR").unwrap());
     let arch = env::var("CARGO_CFG_TARGET_ARCH").unwrap();
+    let target_os = env::var("CARGO_CFG_TARGET_OS").unwrap();
 
     println!("cargo:rerun-if-env-changed=BENCH_SIGS_DEPS");
+    println!("cargo:rerun-if-changed=csrc/opt4_sme2_aarch64.S");
+    println!("cargo:rerun-if-changed=csrc/opt4_avx512_x86_64.S");
+    println!("cargo:rerun-if-changed=csrc/opt4_avx2_x86_64.S");
+    println!("cargo:rerun-if-changed=csrc/opt4_neon_aarch64.S");
     println!("cargo:rerun-if-changed=csrc/mldsa44_wrap.c");
     println!("cargo:rerun-if-changed=csrc/faest_em_128s_wrap.cpp");
     println!("cargo:rerun-if-changed=csrc/slhdsa_sha2_128s_wrap.c");
@@ -22,6 +27,23 @@ fn main() {
     build_slhdsa_sha2_128s(&deps_dir, &arch);
     build_slhdsa_sha2_128f(&deps_dir, &out_dir, &arch);
     build_fndsa512(&deps_dir, &arch);
+
+    if arch == "aarch64" && target_os == "macos" {
+        let mut b = cc::Build::new();
+        b.file("csrc/opt4_sme2_aarch64.S").flag("-march=armv9-a+sme2");
+        b.compile("opt4_sme2_aarch64");
+    } else if arch == "aarch64" && target_os == "linux" {
+        let mut b = cc::Build::new();
+        b.file("csrc/opt4_neon_aarch64.S").flag("-march=armv8-a");
+        b.compile("opt4_neon_aarch64");
+    } else if arch == "x86_64" && target_os == "linux" {
+        let mut b512 = cc::Build::new();
+        b512.file("csrc/opt4_avx512_x86_64.S").flag("-mavx512f").flag("-mavx512vl");
+        b512.compile("opt4_avx512_x86_64");
+        let mut b2 = cc::Build::new();
+        b2.file("csrc/opt4_avx2_x86_64.S").flag("-mavx2");
+        b2.compile("opt4_avx2_x86_64");
+    }
 }
 
 fn build_mldsa44(deps_dir: &Path, arch: &str) {
