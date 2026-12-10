@@ -82,9 +82,8 @@ unsafe extern "C" {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Contender {
     Blincs0x63,
-    Blincs0x67F,
-    Blincs0x67S,
-    Blincs0x67F4,
+    Blincs0x67_128F,
+    Blincs0x67_128S,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -108,9 +107,8 @@ impl Contender {
     fn from_str(s: &str) -> Self {
         match s {
             "blincs_0x63" => Self::Blincs0x63,
-            "blincs_0x67_f" => Self::Blincs0x67F,
-            "blincs_0x67_s" => Self::Blincs0x67S,
-            "blincs_0x67_f4" => Self::Blincs0x67F4,
+            "blincs_0x67_128f" => Self::Blincs0x67_128F,
+            "blincs_0x67_128s" => Self::Blincs0x67_128S,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -135,9 +133,8 @@ impl Contender {
     fn key(self) -> &'static str {
         match self {
             Self::Blincs0x63 => "blincs_0x63",
-            Self::Blincs0x67F => "blincs_0x67_f",
-            Self::Blincs0x67S => "blincs_0x67_s",
-            Self::Blincs0x67F4 => "blincs_0x67_f4",
+            Self::Blincs0x67_128F => "blincs_0x67_128f",
+            Self::Blincs0x67_128S => "blincs_0x67_128s",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -167,11 +164,11 @@ impl Contender {
                 "b7630560baad36f24304e7f7589f1fdf6270330b",
                 "e62ff7e8c4ab1142771ac807fa8a15a9d528d9aec567b72626c65b9909de94e9",
             ),
-            Self::Blincs0x67F | Self::Blincs0x67S | Self::Blincs0x67F4 => (
+            Self::Blincs0x67_128F | Self::Blincs0x67_128S => (
                 "https://github.com/devonjonte/bench-sigs",
-                "Option-4 BLINCS-0x67[BLAKE3] (t=0, binary C_2, 14R H_MSG, 4-arch zero-spill SIMD)",
+                "LOCKED Option-4 BLINCS-0x67[BLAKE3] (KAT @ c960253; 4-arch x2 SIMD + pure NEON M4/M6 Verify)",
                 "exp/blincs-0x67-opt",
-                "local-opt4",
+                "kat-c960253",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
                 "https://github.com/valargroup/bonsai",
@@ -239,9 +236,8 @@ impl Contender {
     fn sizes(self) -> (usize, usize, usize) {
         match self {
             Self::Blincs0x63 => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
-            Self::Blincs0x67F => (blincs_0x67::VK_BYTES, 96, blincs_0x67::PROF_F.sig_bytes),
-            Self::Blincs0x67S => (blincs_0x67::VK_BYTES, 96, blincs_0x67::PROF_S.sig_bytes),
-            Self::Blincs0x67F4 => (blincs_0x67::VK_BYTES, 96, blincs_0x67::PROF_F4.sig_bytes),
+            Self::Blincs0x67_128F => (blincs_0x67::VK_BYTES, blincs_0x67::SEED_BYTES, blincs_0x67::PROF_128F.sig_bytes),
+            Self::Blincs0x67_128S => (blincs_0x67::VK_BYTES, blincs_0x67::SEED_BYTES, blincs_0x67::PROF_128S.sig_bytes),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, leansphincs_layered::SEED_LEN, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -634,7 +630,7 @@ fn read_governor() -> String {
 
 fn self_test_all() {
     blincs_0x67::self_test_all();
-    eprintln!("self-test: blincs_0x67 (F/S/F4 + 4-arch kernels vs blake3::keyed_hash) PASS");
+    eprintln!("self-test: blincs_0x67 (LOCKED 128F/128S + OFFICIAL 3/3 E2E KATs @ c960253 + 4-arch x2 kernels) PASS");
     let dir = env::temp_dir().join(format!("bench-sigs-selftest-{}", process::id()));
     let _ = fs::remove_dir_all(&dir);
     fs::create_dir_all(&dir).unwrap();
@@ -969,31 +965,29 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
     ];
 
     match c {
-        Contender::Blincs0x67F | Contender::Blincs0x67S | Contender::Blincs0x67F4 => {
+        Contender::Blincs0x67_128F | Contender::Blincs0x67_128S => {
             let prof = match c {
-                Contender::Blincs0x67F => blincs_0x67::PROF_F,
-                Contender::Blincs0x67S => blincs_0x67::PROF_S,
-                Contender::Blincs0x67F4 => blincs_0x67::PROF_F4,
+                Contender::Blincs0x67_128F => blincs_0x67::PROF_128F,
+                Contender::Blincs0x67_128S => blincs_0x67::PROF_128S,
                 _ => unreachable!(),
             };
-            let pool_n = 4usize; // 4 distinct 96B keypairs (1 MiB cache each -> 4 MiB pool)
-            let seeds96: Vec<[u8; 96]> = (0..POOL_SIZE)
+            let pool_n = 8usize; // 8 distinct 64B keypairs (128 KiB / 64 KiB cache each -> <= 1 MiB pool!)
+            let seeds64: Vec<[u8; 64]> = (0..POOL_SIZE)
                 .map(|i| {
-                    let mut s = [0u8; 96];
-                    for b in 0..96 {
+                    let mut s = [0u8; 64];
+                    for b in 0..64 {
                         s[b] = ((i * 37 + b * 17 + 0x67) & 0xFF) as u8;
                     }
                     s
                 })
                 .collect();
-            let kps: Vec<blincs_0x67::Keypair> = seeds96[..pool_n]
+            let kps: Vec<blincs_0x67::Keypair> = seeds64[..pool_n]
                 .iter()
                 .map(|s| blincs_0x67::Keypair::keygen(prof, s))
                 .collect();
             let vks: Vec<[u8; blincs_0x67::VK_BYTES]> = kps.iter().map(|kp| kp.vk_bytes).collect();
             let rand = [0xA5u8; 32];
 
-            // Warmup + scalar reference cross-check
             let mut warm_sig = vec![0u8; prof.sig_bytes];
             for i in 0..pool_n {
                 kps[i].sign(b"warmup", &rand, &mut warm_sig);
@@ -1003,11 +997,11 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
 
             let mut ki = 0usize;
             let kb = clocks::measure(batches, batch_ns, || {
-                let s = &seeds96[ki % POOL_SIZE];
+                let s = &seeds64[ki % POOL_SIZE];
                 ki += 1;
                 black_box(blincs_0x67::Keypair::keygen(prof, black_box(s)));
             });
-            emit_batches(c.key(), "keygen", "seed", 96, &kb);
+            emit_batches(c.key(), "keygen", "seed", 64, &kb);
 
             for &(label, len) in sizes {
                 let msg = make_msg(len);

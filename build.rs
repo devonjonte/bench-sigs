@@ -16,6 +16,7 @@ fn main() {
     println!("cargo:rerun-if-changed=csrc/opt4_avx512_x86_64.S");
     println!("cargo:rerun-if-changed=csrc/opt4_avx2_x86_64.S");
     println!("cargo:rerun-if-changed=csrc/opt4_neon_aarch64.S");
+    println!("cargo:rerun-if-changed=csrc/opt4_neon_darwin.S");
     println!("cargo:rerun-if-changed=csrc/mldsa44_wrap.c");
     println!("cargo:rerun-if-changed=csrc/faest_em_128s_wrap.cpp");
     println!("cargo:rerun-if-changed=csrc/slhdsa_sha2_128s_wrap.c");
@@ -32,13 +33,19 @@ fn main() {
         let mut b = cc::Build::new();
         b.file("csrc/opt4_sme2_aarch64.S").flag("-march=armv9-a+sme2");
         b.compile("opt4_sme2_aarch64");
+        let mut bn = cc::Build::new();
+        bn.file("csrc/opt4_neon_darwin.S").flag("-march=armv8-a");
+        bn.compile("opt4_neon_darwin");
     } else if arch == "aarch64" && target_os == "linux" {
         let mut b = cc::Build::new();
         b.file("csrc/opt4_neon_aarch64.S").flag("-march=armv8-a");
         b.compile("opt4_neon_aarch64");
     } else if arch == "x86_64" && target_os == "linux" {
         let mut b512 = cc::Build::new();
-        b512.file("csrc/opt4_avx512_x86_64.S").flag("-mavx512f").flag("-mavx512vl");
+        b512.file("csrc/opt4_avx512_x86_64.S")
+            .flag("-mavx512f")
+            .flag("-mavx512vl")
+            .flag("-mavx512bw");
         b512.compile("opt4_avx512_x86_64");
         let mut b2 = cc::Build::new();
         b2.file("csrc/opt4_avx2_x86_64.S").flag("-mavx2");

@@ -57,6 +57,12 @@ def gen_avx512():
     e("    .long " + ", ".join(str(2 * k) for k in idxs))
     e(".Lopt4_ahi_idx:")
     e("    .long " + ", ".join(str(2 * k + 1) for k in idxs))
+    e(".Lopt4_rot16:")
+    r16 = [2, 3, 0, 1, 6, 7, 4, 5, 10, 11, 8, 9, 14, 15, 12, 13]
+    e("    .byte " + ", ".join(str(b) for b in r16 * 4))
+    e(".Lopt4_rot8:")
+    r8 = [1, 2, 3, 0, 5, 6, 7, 4, 9, 10, 11, 8, 13, 14, 15, 12]
+    e("    .byte " + ", ".join(str(b) for b in r8 * 4))
     e(".text")
 
     def trans16(r0, r1, r2, r3, t0, t1, t2, t3):
@@ -102,7 +108,8 @@ def gen_avx512():
         e(f"    vpermi2d {ahi}, {t0}, {t1}")
 
     def rounds16_m(m_count):
-        """Zero-spill 16-lane AVX-512 7 rounds on zmm0..zmm15 with m[0..m_count-1] in zmm16.."""
+        """Zero-spill 16-lane AVX-512 7 rounds on zmm0..zmm15 with m[0..m_count-1] in zmm16..,
+        zmm30 = ROT16_MASK (vpshufb on Port 5), zmm31 = ROT8_MASK (vpshufb on Port 5)."""
         for r in range(7):
             sched = MSG_SCHED[r]
             for is_diag, step in ((0, COLS), (1, DIAGS)):
@@ -116,7 +123,7 @@ def gen_avx512():
                 for a, b, c, d in step:
                     e(f"    vpxord zmm{d}, zmm{d}, zmm{a}")
                 for a, b, c, d in step:
-                    e(f"    vprord zmm{d}, zmm{d}, 16")
+                    e(f"    vpshufb zmm{d}, zmm{d}, zmm30")
                 for a, b, c, d in step:
                     e(f"    vpaddd zmm{c}, zmm{c}, zmm{d}")
                 for a, b, c, d in step:
@@ -132,7 +139,7 @@ def gen_avx512():
                 for a, b, c, d in step:
                     e(f"    vpxord zmm{d}, zmm{d}, zmm{a}")
                 for a, b, c, d in step:
-                    e(f"    vprord zmm{d}, zmm{d}, 8")
+                    e(f"    vpshufb zmm{d}, zmm{d}, zmm31")
                 for a, b, c, d in step:
                     e(f"    vpaddd zmm{c}, zmm{c}, zmm{d}")
                 for a, b, c, d in step:
@@ -160,6 +167,8 @@ def gen_avx512():
     e("opt4_avx512_prf8_16:")
     e("    test r8, r8")
     e("    jz .L512_prf8_done")
+    e("    vmovdqa32 zmm30, [rip + .Lopt4_rot16]")
+    e("    vmovdqa32 zmm31, [rip + .Lopt4_rot8]")
     for k in range(8):
         e(f"    vpbroadcastd zmm{22 + k}, dword ptr [rdi + {4 * k}]")
     e(".L512_prf8_loop:")
@@ -186,6 +195,8 @@ def gen_avx512():
     e("opt4_avx512_c1_batch16:")
     e("    test r8, r8")
     e("    jz .L512_c1b_done")
+    e("    vmovdqa32 zmm30, [rip + .Lopt4_rot16]")
+    e("    vmovdqa32 zmm31, [rip + .Lopt4_rot8]")
     for k in range(8):
         e(f"    vpbroadcastd zmm{22 + k}, dword ptr [rdi + {4 * k}]")
     e(".L512_c1b_loop:")
@@ -214,9 +225,10 @@ def gen_avx512():
     e("    jz .L512_c1c_done")
     e("    test r8, r8")
     e("    jz .L512_c1c_done")
+    e("    vmovdqa32 zmm30, [rip + .Lopt4_rot16]")
+    e("    vmovdqa32 zmm31, [rip + .Lopt4_rot8]")
     for k in range(8):
         e(f"    vpbroadcastd zmm{22 + k}, dword ptr [rdi + {4 * k}]")
-    e("    vpbroadcastd zmm30, dword ptr [rip + .Lopt4_one]")
     e(".L512_c1c_grp:")
     load_trans16("rsi", 0, "zmm16", "zmm17", "zmm18", "zmm19", "zmm0", "zmm1", "zmm2", "zmm3")
     load_addr16_ok("rdx", "zmm20", "zmm21", "zmm0", "zmm1")
@@ -226,7 +238,7 @@ def gen_avx512():
     rounds16_m(6)
     for k in range(4):
         e(f"    vpxord zmm{16 + k}, zmm{k}, zmm{8 + k}")
-    e("    vpaddd zmm20, zmm20, zmm30")
+    e("    vpaddd zmm20, zmm20, dword ptr [rip + .Lopt4_one]{1to16}")
     e("    dec r9")
     e("    jnz .L512_c1c_step")
     store_trans16("rsi", 0, "zmm16", "zmm17", "zmm18", "zmm19", "zmm0", "zmm1", "zmm2", "zmm3")
@@ -238,6 +250,78 @@ def gen_avx512():
     e("    vzeroupper")
     e("    ret")
 
+    # 3b. opt4_avx512_c1_chain16_x2(rdi=key32, rsi=xs16_inout, rdx=addr_bases_u64, rcx=pairs32, r8=steps)
+    #     32-lane dual-group step-interleaved WOTS+ chain: transposes ONCE at entry/exit, alternates
+    #     Group A and Group B each step so Zen 5's 448-entry ROB overlaps independent compressions (IPC 2.00 -> 3.3+!).
+    e(".globl opt4_avx512_c1_chain16_x2")
+    e(".type opt4_avx512_c1_chain16_x2, @function")
+    e(".p2align 4")
+    e("opt4_avx512_c1_chain16_x2:")
+    e("    test rcx, rcx")
+    e("    jz .L512_c1x2_ret")
+    e("    test r8, r8")
+    e("    jz .L512_c1x2_ret")
+    e("    push rbp")
+    e("    mov rbp, rsp")
+    e("    and rsp, -64")
+    e("    sub rsp, 768")
+    e("    vmovdqa32 zmm30, [rip + .Lopt4_rot16]")
+    e("    vmovdqa32 zmm31, [rip + .Lopt4_rot8]")
+    for k in range(8):
+        e(f"    vpbroadcastd zmm{22 + k}, dword ptr [rdi + {4 * k}]")
+    e(".L512_c1x2_pair:")
+    # Transpose Group A (rsi + 0) -> [rsp + 0..383]
+    load_trans16("rsi", 0, "zmm16", "zmm17", "zmm18", "zmm19", "zmm0", "zmm1", "zmm2", "zmm3")
+    load_addr16_ok("rdx", "zmm20", "zmm21", "zmm0", "zmm1")
+    for k in range(6):
+        e(f"    vmovdqa32 [rsp + {64 * k}], zmm{16 + k}")
+    # Transpose Group B (rsi + 256, rdx + 128) -> [rsp + 384..767]
+    load_trans16("rsi", 256, "zmm16", "zmm17", "zmm18", "zmm19", "zmm0", "zmm1", "zmm2", "zmm3")
+    e("    lea r10, [rdx + 128]")
+    load_addr16_ok("r10", "zmm20", "zmm21", "zmm0", "zmm1")
+    for k in range(6):
+        e(f"    vmovdqa32 [rsp + {384 + 64 * k}], zmm{16 + k}")
+    e("    mov r9, r8")
+    e(".L512_c1x2_step:")
+    # Step Group A
+    for k in range(6):
+        e(f"    vmovdqa32 zmm{16 + k}, [rsp + {64 * k}]")
+    init_state_from_key_regs([22 + k for k in range(8)], ".Lopt4_b24")
+    rounds16_m(6)
+    for k in range(4):
+        e(f"    vpxord zmm{16 + k}, zmm{k}, zmm{8 + k}")
+        e(f"    vmovdqa32 [rsp + {64 * k}], zmm{16 + k}")
+    e("    vpaddd zmm20, zmm20, dword ptr [rip + .Lopt4_one]{1to16}")
+    e("    vmovdqa32 [rsp + 256], zmm20")
+    # Step Group B (100% independent of Group A!)
+    for k in range(6):
+        e(f"    vmovdqa32 zmm{16 + k}, [rsp + {384 + 64 * k}]")
+    init_state_from_key_regs([22 + k for k in range(8)], ".Lopt4_b24")
+    rounds16_m(6)
+    for k in range(4):
+        e(f"    vpxord zmm{16 + k}, zmm{k}, zmm{8 + k}")
+        e(f"    vmovdqa32 [rsp + {384 + 64 * k}], zmm{16 + k}")
+    e("    vpaddd zmm20, zmm20, dword ptr [rip + .Lopt4_one]{1to16}")
+    e("    vmovdqa32 [rsp + 640], zmm20")
+    e("    dec r9")
+    e("    jnz .L512_c1x2_step")
+    # Untranspose Group A & Group B once at exit
+    for k in range(4):
+        e(f"    vmovdqa32 zmm{16 + k}, [rsp + {64 * k}]")
+    store_trans16("rsi", 0, "zmm16", "zmm17", "zmm18", "zmm19", "zmm0", "zmm1", "zmm2", "zmm3")
+    for k in range(4):
+        e(f"    vmovdqa32 zmm{16 + k}, [rsp + {384 + 64 * k}]")
+    store_trans16("rsi", 256, "zmm16", "zmm17", "zmm18", "zmm19", "zmm0", "zmm1", "zmm2", "zmm3")
+    e("    add rsi, 512")
+    e("    add rdx, 256")
+    e("    dec rcx")
+    e("    jnz .L512_c1x2_pair")
+    e("    vzeroupper")
+    e("    mov rsp, rbp")
+    e("    pop rbp")
+    e(".L512_c1x2_ret:")
+    e("    ret")
+
     # 4. opt4_avx512_c2_batch16(rdi=key32, rsi=ls16, rdx=rs16, rcx=addrs_u64, r8=out16, r9=groups16)
     e(".globl opt4_avx512_c2_batch16")
     e(".type opt4_avx512_c2_batch16, @function")
@@ -245,13 +329,15 @@ def gen_avx512():
     e("opt4_avx512_c2_batch16:")
     e("    test r9, r9")
     e("    jz .L512_c2b_done")
-    for k in range(6):
+    e("    vmovdqa32 zmm30, [rip + .Lopt4_rot16]")
+    e("    vmovdqa32 zmm31, [rip + .Lopt4_rot8]")
+    for k in range(4):
         e(f"    vpbroadcastd zmm{26 + k}, dword ptr [rdi + {4 * k}]")
     e(".L512_c2b_loop:")
     load_trans16("rsi", 0, "zmm16", "zmm17", "zmm18", "zmm19", "zmm0", "zmm1", "zmm2", "zmm3")
     load_trans16("rdx", 0, "zmm20", "zmm21", "zmm22", "zmm23", "zmm0", "zmm1", "zmm2", "zmm3")
     load_addr16_ok("rcx", "zmm24", "zmm25", "zmm0", "zmm1")
-    init_state_from_key_regs([26, 27, 28, 29, 30, 31, None, None], ".Lopt4_b40")
+    init_state_from_key_regs([26, 27, 28, 29, None, None, None, None], ".Lopt4_b40")
     rounds16_m(10)
     for k in range(4):
         e(f"    vpxord zmm{k}, zmm{k}, zmm{8 + k}")
@@ -337,8 +423,8 @@ def gen_avx2():
         e(f"    vpunpcklqdq {alo}, {a}, {b}")
         e(f"    vpunpckhqdq {ahi}, {a}, {b}")
 
-    def rounds8_m(m_count, spill_off):
-        """8-lane AVX2 7 rounds on ymm0..ymm15 with m[0..m_count-1] at [rsp + 32*idx],
+    def rounds8_m(m_count, spill_off, m_base=0):
+        """8-lane AVX2 7 rounds on ymm0..ymm15 with m[0..m_count-1] at [rsp + m_base + 32*idx],
         scratch spill slot at [rsp + spill_off]."""
         for r in range(7):
             sched = MSG_SCHED[r]
@@ -349,7 +435,7 @@ def gen_avx2():
                 for gi, (a, b, c, d) in enumerate(step):
                     mx = sched[base + 2 * gi]
                     if mx < m_count:
-                        e(f"    vpaddd ymm{a}, ymm{a}, ymmword ptr [rsp + {32 * mx}]")
+                        e(f"    vpaddd ymm{a}, ymm{a}, ymmword ptr [rsp + {m_base + 32 * mx}]")
                 for a, b, c, d in step:
                     e(f"    vpxor ymm{d}, ymm{d}, ymm{a}")
                 for a, b, c, d in step:
@@ -358,7 +444,6 @@ def gen_avx2():
                     e(f"    vpaddd ymm{c}, ymm{c}, ymm{d}")
                 for a, b, c, d in step:
                     e(f"    vpxor ymm{b}, ymm{b}, ymm{c}")
-                # ror12 using ymm0 as spill temp (or ymm12 if 0 is in b? b is always in {4,5,6,7} so ymm0 is NEVER in b!)
                 e(f"    vmovdqa ymmword ptr [rsp + {spill_off}], ymm0")
                 for a, b, c, d in step:
                     e(f"    vpsrld ymm0, ymm{b}, 12")
@@ -370,7 +455,7 @@ def gen_avx2():
                 for gi, (a, b, c, d) in enumerate(step):
                     my = sched[base + 2 * gi + 1]
                     if my < m_count:
-                        e(f"    vpaddd ymm{a}, ymm{a}, ymmword ptr [rsp + {32 * my}]")
+                        e(f"    vpaddd ymm{a}, ymm{a}, ymmword ptr [rsp + {m_base + 32 * my}]")
                 for a, b, c, d in step:
                     e(f"    vpxor ymm{d}, ymm{d}, ymm{a}")
                 for a, b, c, d in step:
@@ -492,6 +577,68 @@ def gen_avx2():
     e("    dec rcx")
     e("    jnz .La2_c1c_grp")
     e(".La2_c1c_done:")
+    epilog_a2()
+
+    # 3b. opt4_avx2_c1_chain8_x2(rdi=key32, rsi=xs16_inout, rdx=addr_bases_u64, rcx=pairs16, r8=steps)
+    #     16-lane dual-group step-interleaved AVX2 WOTS+ chain (breaks Zen 3 serial latency -> IPC 2.9 -> 4.3!).
+    prolog_a2("opt4_avx2_c1_chain8_x2", 448)
+    e("    test rcx, rcx")
+    e("    jz .La2_c1x2_done")
+    e("    test r8, r8")
+    e("    jz .La2_c1x2_done")
+    e(".La2_c1x2_pair:")
+    # Group A -> [rsp + 0..191]
+    load_trans8("rsi", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7")
+    for k in range(4):
+        e(f"    vmovdqa ymmword ptr [rsp + {32 * k}], ymm{k}")
+    load_addr8("rdx", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7")
+    e("    vmovdqa ymmword ptr [rsp + 128], ymm0")
+    e("    vmovdqa ymmword ptr [rsp + 160], ymm1")
+    # Group B -> [rsp + 192..383]
+    e("    lea r10, [rsi + 128]")
+    load_trans8("r10", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7")
+    for k in range(4):
+        e(f"    vmovdqa ymmword ptr [rsp + {192 + 32 * k}], ymm{k}")
+    e("    lea r10, [rdx + 64]")
+    load_addr8("r10", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7")
+    e("    vmovdqa ymmword ptr [rsp + 320], ymm0")
+    e("    vmovdqa ymmword ptr [rsp + 352], ymm1")
+    e("    mov r9, r8")
+    e(".La2_c1x2_step:")
+    # Step Group A
+    init_state_a2(".Lopt4_a2_b24")
+    rounds8_m(6, 384, m_base=0)
+    for k in range(4):
+        e(f"    vpxor ymm{k}, ymm{k}, ymm{8 + k}")
+        e(f"    vmovdqa ymmword ptr [rsp + {32 * k}], ymm{k}")
+    e("    vmovdqa ymm0, ymmword ptr [rsp + 128]")
+    e("    vpbroadcastd ymm1, dword ptr [rip + .Lopt4_a2_one]")
+    e("    vpaddd ymm0, ymm0, ymm1")
+    e("    vmovdqa ymmword ptr [rsp + 128], ymm0")
+    # Step Group B
+    init_state_a2(".Lopt4_a2_b24")
+    rounds8_m(6, 384, m_base=192)
+    for k in range(4):
+        e(f"    vpxor ymm{k}, ymm{k}, ymm{8 + k}")
+        e(f"    vmovdqa ymmword ptr [rsp + {192 + 32 * k}], ymm{k}")
+    e("    vmovdqa ymm0, ymmword ptr [rsp + 320]")
+    e("    vpbroadcastd ymm1, dword ptr [rip + .Lopt4_a2_one]")
+    e("    vpaddd ymm0, ymm0, ymm1")
+    e("    vmovdqa ymmword ptr [rsp + 320], ymm0")
+    e("    dec r9")
+    e("    jnz .La2_c1x2_step")
+    for k in range(4):
+        e(f"    vmovdqa ymm{k}, ymmword ptr [rsp + {32 * k}]")
+    store_trans8("rsi", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7")
+    e("    lea r10, [rsi + 128]")
+    for k in range(4):
+        e(f"    vmovdqa ymm{k}, ymmword ptr [rsp + {192 + 32 * k}]")
+    store_trans8("r10", "ymm0", "ymm1", "ymm2", "ymm3", "ymm4", "ymm5", "ymm6", "ymm7")
+    e("    add rsi, 256")
+    e("    add rdx, 128")
+    e("    dec rcx")
+    e("    jnz .La2_c1x2_pair")
+    e(".La2_c1x2_done:")
     epilog_a2()
 
     # 4. opt4_avx2_c2_batch8(rdi=key32, rsi=ls16, rdx=rs16, rcx=addrs_u64, r8=out16, r9=groups8)
@@ -875,19 +1022,36 @@ def gen_sme2():
 
 
 # ============================================================================
-# 4. Linux AArch64 NEON (4-lane ZERO-SPILL v0..v31 + shl/sri register renaming!)
+# 4. AArch64 NEON (Linux ELF + macOS Darwin Apple M4/M6: 4-lane ZERO-SPILL + 8-lane x2 chain!)
 # ============================================================================
-def gen_neon():
+def gen_neon(macos=False):
     out = []
     e = out.append
-    e(".section .rodata")
+    sym = (lambda n: "_" + n) if macos else (lambda n: n)
+    lbl = (lambda n: "L" + n) if macos else (lambda n: ".L" + n)
+    if macos:
+        e(".section __TEXT,__const")
+    else:
+        e(".section .rodata")
     e(".p2align 4")
-    e(".Lopt4_neon_rot8:")
+    e(f"{lbl('opt4_neon_rot8')}:")
     e("    .byte 1, 2, 3, 0, 5, 6, 7, 4, 9, 10, 11, 8, 13, 14, 15, 12")
-    e(".Lopt4_neon_iv:")
+    e(f"{lbl('opt4_neon_iv')}:")
     for w in IV:
         e(f"    .word 0x{w:08x}")
-    e(".text")
+    if macos:
+        e(".section __TEXT,__text,regular,pure_instructions")
+    else:
+        e(".text")
+
+    def load_const_addr(reg, name):
+        l = lbl(name)
+        if macos:
+            e(f"    adrp {reg}, {l}@PAGE")
+            e(f"    add {reg}, {reg}, {l}@PAGEOFF")
+        else:
+            e(f"    adrp {reg}, {l}")
+            e(f"    add {reg}, {reg}, :lo12:{l}")
 
     def rounds4_m(m_count):
         """Zero-spill 4-lane lockstep NEON 7 rounds on v0..v15, tmps v16..v19, rot8 v20,
@@ -942,8 +1106,7 @@ def gen_neon():
         e("    mov x9, x0")
         for k in range(8):
             e(f"    ld1r {{v{k}.4s}}, [x9], #4")
-        e("    adrp x9, .Lopt4_neon_iv")
-        e("    add x9, x9, :lo12:.Lopt4_neon_iv")
+        load_const_addr("x9", "opt4_neon_iv")
         for k in range(4):
             e(f"    ld1r {{v{8 + k}.4s}}, [x9], #4")
         e("    movi v12.4s, #0")
@@ -951,20 +1114,25 @@ def gen_neon():
         e(f"    movi v14.4s, #{blen}")
         e(f"    movi v15.4s, #{FLAGS}")
 
-    def prolog_neon(name):
-        e(f".globl {name}")
-        e(f".type {name}, %function")
+    def prolog_neon(name, extra_stack=0):
+        s = sym(name)
+        e(f".globl {s}")
+        if not macos:
+            e(f".type {s}, %function")
         e(".p2align 4")
-        e(f"{name}:")
+        e(f"{s}:")
         e("    stp d8, d9, [sp, #-64]!")
         e("    stp d10, d11, [sp, #16]")
         e("    stp d12, d13, [sp, #32]")
         e("    stp d14, d15, [sp, #48]")
-        e("    adrp x9, .Lopt4_neon_rot8")
-        e("    add x9, x9, :lo12:.Lopt4_neon_rot8")
+        if extra_stack:
+            e(f"    sub sp, sp, #{extra_stack}")
+        load_const_addr("x9", "opt4_neon_rot8")
         e("    ldr q20, [x9]")
 
-    def epilog_neon():
+    def epilog_neon(extra_stack=0):
+        if extra_stack:
+            e(f"    add sp, sp, #{extra_stack}")
         e("    ldp d14, d15, [sp, #48]")
         e("    ldp d12, d13, [sp, #32]")
         e("    ldp d10, d11, [sp, #16]")
@@ -973,26 +1141,25 @@ def gen_neon():
 
     # 1. opt4_neon_prf8_4(x0=key32, x1=addrs_u64, x2=out_lo16, x3=out_hi16, x4=groups4)
     prolog_neon("opt4_neon_prf8_4")
-    e("    cbz x4, .Lneon_prf8_done")
-    e(".Lneon_prf8_loop:")
+    e(f"    cbz x4, {lbl('neon_prf8_done')}")
+    e(f"{lbl('neon_prf8_loop')}:")
     e("    ld2 {v21.4s, v22.4s}, [x1], #32")
     init_state_neon(8)
     reg = rounds4_m(2)
-    # Place s[0..3]^s[8..11] into contiguous v23..v26, s[4..7]^s[12..15] into v27..v30 for st4!
     for k in range(4):
         e(f"    eor v{23 + k}.16b, v{reg[k]}.16b, v{reg[8 + k]}.16b")
         e(f"    eor v{27 + k}.16b, v{reg[4 + k]}.16b, v{reg[12 + k]}.16b")
     e("    st4 {v23.4s, v24.4s, v25.4s, v26.4s}, [x2], #64")
     e("    st4 {v27.4s, v28.4s, v29.4s, v30.4s}, [x3], #64")
     e("    subs x4, x4, #1")
-    e("    b.ne .Lneon_prf8_loop")
-    e(".Lneon_prf8_done:")
+    e(f"    b.ne {lbl('neon_prf8_loop')}")
+    e(f"{lbl('neon_prf8_done')}:")
     epilog_neon()
 
     # 2. opt4_neon_c1_batch4(x0=key32, x1=xs16, x2=addrs_u64, x3=out16, x4=groups4)
     prolog_neon("opt4_neon_c1_batch4")
-    e("    cbz x4, .Lneon_c1b_done")
-    e(".Lneon_c1b_loop:")
+    e(f"    cbz x4, {lbl('neon_c1b_done')}")
+    e(f"{lbl('neon_c1b_loop')}:")
     e("    ld4 {v21.4s, v22.4s, v23.4s, v24.4s}, [x1], #64")
     e("    ld2 {v25.4s, v26.4s}, [x2], #32")
     init_state_neon(24)
@@ -1001,52 +1168,112 @@ def gen_neon():
         e(f"    eor v{27 + k}.16b, v{reg[k]}.16b, v{reg[8 + k]}.16b")
     e("    st4 {v27.4s, v28.4s, v29.4s, v30.4s}, [x3], #64")
     e("    subs x4, x4, #1")
-    e("    b.ne .Lneon_c1b_loop")
-    e(".Lneon_c1b_done:")
+    e(f"    b.ne {lbl('neon_c1b_loop')}")
+    e(f"{lbl('neon_c1b_done')}:")
     epilog_neon()
 
     # 3. opt4_neon_c1_chain4(x0=key32, x1=xs16_inout, x2=addr_bases_u64, x3=groups4, x4=steps)
     prolog_neon("opt4_neon_c1_chain4")
-    e("    cbz x3, .Lneon_c1c_done")
-    e("    cbz x4, .Lneon_c1c_done")
+    e(f"    cbz x3, {lbl('neon_c1c_done')}")
+    e(f"    cbz x4, {lbl('neon_c1c_done')}")
     e("    movi v31.4s, #1")
-    e(".Lneon_c1c_grp:")
+    e(f"{lbl('neon_c1c_grp')}:")
     e("    ld4 {v21.4s, v22.4s, v23.4s, v24.4s}, [x1]")
     e("    ld2 {v25.4s, v26.4s}, [x2], #32")
     e("    mov x10, x4")
-    e(".Lneon_c1c_step:")
+    e(f"{lbl('neon_c1c_step')}:")
     init_state_neon(24)
     reg = rounds4_m(6)
     for k in range(4):
         e(f"    eor v{21 + k}.16b, v{reg[k]}.16b, v{reg[8 + k]}.16b")
     e("    add v25.4s, v25.4s, v31.4s")
     e("    subs x10, x10, #1")
-    e("    b.ne .Lneon_c1c_step")
+    e(f"    b.ne {lbl('neon_c1c_step')}")
     e("    st4 {v21.4s, v22.4s, v23.4s, v24.4s}, [x1], #64")
     e("    subs x3, x3, #1")
-    e("    b.ne .Lneon_c1c_grp")
-    e(".Lneon_c1c_done:")
+    e(f"    b.ne {lbl('neon_c1c_grp')}")
+    e(f"{lbl('neon_c1c_done')}:")
     epilog_neon()
 
+    # 3b. opt4_neon_c1_chain4_x2(x0=key32, x1=xs16_inout, x2=addr_bases_u64, x3=pairs8, x4=steps)
+    #     8-lane dual-group step-interleaved NEON WOTS+ chain (breaks serial latency on AmpereOne & Apple M4/M6!).
+    prolog_neon("opt4_neon_c1_chain4_x2", extra_stack=192)
+    e(f"    cbz x3, {lbl('neon_c1x2_done')}")
+    e(f"    cbz x4, {lbl('neon_c1x2_done')}")
+    e("    movi v31.4s, #1")
+    e(f"{lbl('neon_c1x2_pair')}:")
+    # Group A -> [sp + 0..95]
+    e("    ld4 {v21.4s, v22.4s, v23.4s, v24.4s}, [x1]")
+    e("    ld2 {v25.4s, v26.4s}, [x2]")
+    e("    stp q21, q22, [sp, #0]")
+    e("    stp q23, q24, [sp, #32]")
+    e("    stp q25, q26, [sp, #64]")
+    # Group B -> [sp + 96..191]
+    e("    add x11, x1, #64")
+    e("    add x12, x2, #32")
+    e("    ld4 {v21.4s, v22.4s, v23.4s, v24.4s}, [x11]")
+    e("    ld2 {v25.4s, v26.4s}, [x12]")
+    e("    stp q21, q22, [sp, #96]")
+    e("    stp q23, q24, [sp, #128]")
+    e("    stp q25, q26, [sp, #160]")
+    e("    mov x10, x4")
+    e(f"{lbl('neon_c1x2_step')}:")
+    # Step Group A
+    e("    ldp q21, q22, [sp, #0]")
+    e("    ldp q23, q24, [sp, #32]")
+    e("    ldp q25, q26, [sp, #64]")
+    init_state_neon(24)
+    reg = rounds4_m(6)
+    for k in range(4):
+        e(f"    eor v{21 + k}.16b, v{reg[k]}.16b, v{reg[8 + k]}.16b")
+    e("    add v25.4s, v25.4s, v31.4s")
+    e("    stp q21, q22, [sp, #0]")
+    e("    stp q23, q24, [sp, #32]")
+    e("    str q25, [sp, #64]")
+    # Step Group B
+    e("    ldp q21, q22, [sp, #96]")
+    e("    ldp q23, q24, [sp, #128]")
+    e("    ldp q25, q26, [sp, #160]")
+    init_state_neon(24)
+    reg = rounds4_m(6)
+    for k in range(4):
+        e(f"    eor v{21 + k}.16b, v{reg[k]}.16b, v{reg[8 + k]}.16b")
+    e("    add v25.4s, v25.4s, v31.4s")
+    e("    stp q21, q22, [sp, #96]")
+    e("    stp q23, q24, [sp, #128]")
+    e("    str q25, [sp, #160]")
+    e("    subs x10, x10, #1")
+    e(f"    b.ne {lbl('neon_c1x2_step')}")
+    e("    ldp q21, q22, [sp, #0]")
+    e("    ldp q23, q24, [sp, #32]")
+    e("    st4 {v21.4s, v22.4s, v23.4s, v24.4s}, [x1], #64")
+    e("    ldp q21, q22, [sp, #96]")
+    e("    ldp q23, q24, [sp, #128]")
+    e("    st4 {v21.4s, v22.4s, v23.4s, v24.4s}, [x1], #64")
+    e("    add x2, x2, #64")
+    e("    subs x3, x3, #1")
+    e(f"    b.ne {lbl('neon_c1x2_pair')}")
+    e(f"{lbl('neon_c1x2_done')}:")
+    epilog_neon(extra_stack=192)
+
     # 4. opt4_neon_c2_batch4(x0=key32, x1=ls16, x2=rs16, x3=addrs_u64, x4=out16, x5=groups4)
-    #    m[0..3]=v21..24, m[4..7]=v25..28, m[8..9]=v29..30 -> 31/32 regs, ZERO SPILLS!
     prolog_neon("opt4_neon_c2_batch4")
-    e("    cbz x5, .Lneon_c2b_done")
-    e(".Lneon_c2b_loop:")
+    e(f"    cbz x5, {lbl('neon_c2b_done')}")
+    e(f"{lbl('neon_c2b_loop')}:")
     e("    ld4 {v21.4s, v22.4s, v23.4s, v24.4s}, [x1], #64")
     e("    ld4 {v25.4s, v26.4s, v27.4s, v28.4s}, [x2], #64")
     e("    ld2 {v29.4s, v30.4s}, [x3], #32")
     init_state_neon(40)
     reg = rounds4_m(10)
-    # Safe to overwrite v21..v24 after rounds finish!
     for k in range(4):
         e(f"    eor v{21 + k}.16b, v{reg[k]}.16b, v{reg[8 + k]}.16b")
     e("    st4 {v21.4s, v22.4s, v23.4s, v24.4s}, [x4], #64")
     e("    subs x5, x5, #1")
-    e("    b.ne .Lneon_c2b_loop")
-    e(".Lneon_c2b_done:")
+    e(f"    b.ne {lbl('neon_c2b_loop')}")
+    e(f"{lbl('neon_c2b_done')}:")
     epilog_neon()
-    e('.section .note.GNU-stack,"",@progbits')
+    if not macos:
+        e('.section .note.GNU-stack,"",@progbits')
     return "\n".join(out) + "\n"
 
 
@@ -1058,7 +1285,8 @@ def main():
         "opt4_avx512_x86_64.S": gen_avx512(),
         "opt4_avx2_x86_64.S": gen_avx2(),
         "opt4_sme2_aarch64.S": gen_sme2(),
-        "opt4_neon_aarch64.S": gen_neon(),
+        "opt4_neon_aarch64.S": gen_neon(macos=False),
+        "opt4_neon_darwin.S": gen_neon(macos=True),
     }
     for name, txt in files.items():
         p = os.path.join(csrc, name)

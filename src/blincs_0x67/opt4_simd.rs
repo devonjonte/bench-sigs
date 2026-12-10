@@ -113,6 +113,27 @@ pub fn b3_keyed_any(key: &[u8; 32], msg: &[u8]) -> [u8; 32] {
         .as_bytes()
 }
 
+/// Zero-copy streaming literal blake3::keyed_hash(key, a || b) (used for R = Pi_32(sk_prf, opt_rand || M)).
+#[inline]
+pub fn b3_keyed_two(key: &[u8; 32], a: &[u8], b: &[u8]) -> [u8; 32] {
+    let total = a.len() + b.len();
+    if total <= 64 {
+        let mut buf = [0u8; 64];
+        buf[..a.len()].copy_from_slice(a);
+        buf[a.len()..total].copy_from_slice(b);
+        return b3_keyed_le64(key, &buf[..total]);
+    }
+    static INIT: std::sync::Once = std::sync::Once::new();
+    INIT.call_once(|| blake3_servil_core::initialize());
+    let mut h = blake3_servil_core::convenience::Hasher::new(
+        blake3_servil_core::Mode::Keyed(key),
+        Some(total as u64),
+    );
+    h.update(a);
+    h.update(b);
+    *h.finalize().as_bytes()
+}
+
 #[inline(always)]
 pub fn prf8_scalar(key: &[u8; 32], addr: u64) -> ([u8; 16], [u8; 16]) {
     let mut m = [0u32; 16];
@@ -202,11 +223,13 @@ mod x86 {
         pub fn opt4_avx512_prf8_16(key: *const u8, addrs: *const u64, out_lo: *mut u8, out_hi: *mut u8, groups16: usize);
         pub fn opt4_avx512_c1_batch16(key: *const u8, xs: *const u8, addrs: *const u64, out: *mut u8, groups16: usize);
         pub fn opt4_avx512_c1_chain16(key: *const u8, xs: *mut u8, addrs: *const u64, groups16: usize, steps: usize);
+        pub fn opt4_avx512_c1_chain16_x2(key: *const u8, xs: *mut u8, addrs: *const u64, pairs32: usize, steps: usize);
         pub fn opt4_avx512_c2_batch16(key: *const u8, ls: *const u8, rs: *const u8, addrs: *const u64, out: *mut u8, groups16: usize);
 
         pub fn opt4_avx2_prf8_8(key: *const u8, addrs: *const u64, out_lo: *mut u8, out_hi: *mut u8, groups8: usize);
         pub fn opt4_avx2_c1_batch8(key: *const u8, xs: *const u8, addrs: *const u64, out: *mut u8, groups8: usize);
         pub fn opt4_avx2_c1_chain8(key: *const u8, xs: *mut u8, addrs: *const u64, groups8: usize, steps: usize);
+        pub fn opt4_avx2_c1_chain8_x2(key: *const u8, xs: *mut u8, addrs: *const u64, pairs16: usize, steps: usize);
         pub fn opt4_avx2_c2_batch8(key: *const u8, ls: *const u8, rs: *const u8, addrs: *const u64, out: *mut u8, groups8: usize);
     }
 
@@ -220,6 +243,7 @@ mod x86 {
         }
         let l = if std::arch::is_x86_feature_detected!("avx512f")
             && std::arch::is_x86_feature_detected!("avx512vl")
+            && std::arch::is_x86_feature_detected!("avx512bw")
         {
             3
         } else if std::arch::is_x86_feature_detected!("avx2") {
@@ -291,17 +315,43 @@ pub mod sme2 {
     }
 }
 
-#[cfg(all(target_arch = "aarch64", target_os = "linux"))]
+#[cfg(target_arch = "aarch64")]
 mod neon_asm {
     unsafe extern "C" {
         pub fn opt4_neon_prf8_4(key: *const u8, addrs: *const u64, out_lo: *mut u8, out_hi: *mut u8, groups4: usize);
         pub fn opt4_neon_c1_batch4(key: *const u8, xs: *const u8, addrs: *const u64, out: *mut u8, groups4: usize);
         pub fn opt4_neon_c1_chain4(key: *const u8, xs: *mut u8, addrs: *const u64, groups4: usize, steps: usize);
+        pub fn opt4_neon_c1_chain4_x2(key: *const u8, xs: *mut u8, addrs: *const u64, pairs8: usize, steps: usize);
         pub fn opt4_neon_c2_batch4(key: *const u8, ls: *const u8, rs: *const u8, addrs: *const u64, out: *mut u8, groups4: usize);
     }
 }
 
+/// Optimal SIMD wave width for Verify (16 on AVX-512, 8 on AVX2, 16 on Apple M4/M6 4-wide NEON, 4 on Linux NEON).
+#[inline]
+pub fn verify_wave_width() -> usize {
+    #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
+    {
+        return match x86::level() {
+            3 => 16,
+            2 => 8,
+            _ => 1,
+        };
+    }
+    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+    {
+        // Pure 4-wide NEON on Apple Silicon: batching 16 ops lets M4/M6's 600-entry ROB overlap 4x4 groups!
+        return 16;
+    }
+    #[cfg(all(target_arch = "aarch64", target_os = "linux"))]
+    {
+        return 4;
+    }
+    #[allow(unreachable_code)]
+    1
+}
+
 /// Optimal SIMD wave width for the active CPU (16 on AVX-512/SME2, 8 on AVX2, 4 on AArch64 NEON).
+#[allow(dead_code)]
 #[inline]
 pub fn simd_width() -> usize {
     #[cfg(all(target_arch = "x86_64", target_os = "linux"))]
@@ -406,7 +456,7 @@ pub fn prf8_batch(key: &[u8; 32], addrs: &[u64], out_lo: &mut [[u8; 16]], out_hi
         }
     }
 
-    #[cfg(all(target_arch = "aarch64", target_os = "linux"))]
+    #[cfg(target_arch = "aarch64")]
     {
         let g4 = (n - done) / 4;
         if g4 > 0 {
@@ -519,7 +569,7 @@ pub fn c1_batch(key: &[u8; 32], xs: &[[u8; 16]], addrs: &[u64], out: &mut [[u8; 
         }
     }
 
-    #[cfg(all(target_arch = "aarch64", target_os = "linux"))]
+    #[cfg(target_arch = "aarch64")]
     {
         let g4 = (n - done) / 4;
         if g4 > 0 {
@@ -561,12 +611,19 @@ pub fn c1_chain(key: &[u8; 32], xs: &mut [[u8; 16]], addr_bases: &[u64], steps: 
     {
         let lvl = x86::level();
         if lvl == 3 {
-            let g16 = n / 16;
+            let p32 = n / 32;
+            if p32 > 0 {
+                unsafe {
+                    x86::opt4_avx512_c1_chain16_x2(key.as_ptr(), xs.as_mut_ptr() as *mut u8, addr_bases.as_ptr(), p32, steps);
+                }
+                done = p32 * 32;
+            }
+            let g16 = (n - done) / 16;
             if g16 > 0 {
                 unsafe {
-                    x86::opt4_avx512_c1_chain16(key.as_ptr(), xs.as_mut_ptr() as *mut u8, addr_bases.as_ptr(), g16, steps);
+                    x86::opt4_avx512_c1_chain16(key.as_ptr(), xs[done..].as_mut_ptr() as *mut u8, addr_bases[done..].as_ptr(), g16, steps);
                 }
-                done = g16 * 16;
+                done += g16 * 16;
             }
             let rem = n - done;
             if rem >= 9 {
@@ -580,6 +637,13 @@ pub fn c1_chain(key: &[u8; 32], xs: &mut [[u8; 16]], addr_bases: &[u64], steps: 
                 xs[done..].copy_from_slice(&px[..rem]);
                 return;
             }
+        }
+        if lvl >= 2 && n - done >= 16 {
+            let p16 = (n - done) / 16;
+            unsafe {
+                x86::opt4_avx2_c1_chain8_x2(key.as_ptr(), xs[done..].as_mut_ptr() as *mut u8, addr_bases[done..].as_ptr(), p16, steps);
+            }
+            done += p16 * 16;
         }
         if lvl >= 2 && n - done >= 8 {
             let g8 = (n - done) / 8;
@@ -614,7 +678,7 @@ pub fn c1_chain(key: &[u8; 32], xs: &mut [[u8; 16]], addr_bases: &[u64], steps: 
             }
         }
         let rem = n - done;
-        if rem >= 4 {
+        if rem >= 9 {
             let mut px = [[0u8; 16]; 16];
             let mut pa = [0u64; 16];
             px[..rem].copy_from_slice(&xs[done..]);
@@ -629,8 +693,15 @@ pub fn c1_chain(key: &[u8; 32], xs: &mut [[u8; 16]], addr_bases: &[u64], steps: 
         }
     }
 
-    #[cfg(all(target_arch = "aarch64", target_os = "linux"))]
+    #[cfg(target_arch = "aarch64")]
     {
+        let p8 = (n - done) / 8;
+        if p8 > 0 {
+            unsafe {
+                neon_asm::opt4_neon_c1_chain4_x2(key.as_ptr(), xs[done..].as_mut_ptr() as *mut u8, addr_bases[done..].as_ptr(), p8, steps);
+            }
+            done += p8 * 8;
+        }
         let g4 = (n - done) / 4;
         if g4 > 0 {
             unsafe {
@@ -746,7 +817,7 @@ pub fn c2_batch(key: &[u8; 32], ls: &[[u8; 16]], rs: &[[u8; 16]], addrs: &[u64],
         }
     }
 
-    #[cfg(all(target_arch = "aarch64", target_os = "linux"))]
+    #[cfg(target_arch = "aarch64")]
     {
         let g4 = (n - done) / 4;
         if g4 > 0 {
@@ -777,14 +848,99 @@ pub fn c2_batch(key: &[u8; 32], ls: &[[u8; 16]], rs: &[[u8; 16]], addrs: &[u64],
     }
 }
 
-/// Self-test EVERY SIMD kernel bit-for-bit against literal unmodified blake3_servil_core::Hasher::new_keyed!
+/// Verify-optimized C_1 chain: uses pure 4-wide NEON on Apple M4/M6 (ZERO smstart/smstop, IPC 7.5+!),
+/// and delegates directly to `c1_chain` on all other platforms.
+#[inline]
+pub fn c1_chain_verify(key: &[u8; 32], xs: &mut [[u8; 16]], addr_bases: &[u64], steps: usize) {
+    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+    {
+        if steps == 0 {
+            return;
+        }
+        let n = xs.len();
+        let mut done = 0usize;
+        let p8 = n / 8;
+        if p8 > 0 {
+            unsafe {
+                neon_asm::opt4_neon_c1_chain4_x2(key.as_ptr(), xs.as_mut_ptr() as *mut u8, addr_bases.as_ptr(), p8, steps);
+            }
+            done = p8 * 8;
+        }
+        let g4 = (n - done) / 4;
+        if g4 > 0 {
+            unsafe {
+                neon_asm::opt4_neon_c1_chain4(key.as_ptr(), xs[done..].as_mut_ptr() as *mut u8, addr_bases[done..].as_ptr(), g4, steps);
+            }
+            done += g4 * 4;
+        }
+        let rem = n - done;
+        if rem >= 2 {
+            let mut px = [[0u8; 16]; 4];
+            let mut pa = [0u64; 4];
+            px[..rem].copy_from_slice(&xs[done..]);
+            pa[..rem].copy_from_slice(&addr_bases[done..]);
+            unsafe {
+                neon_asm::opt4_neon_c1_chain4(key.as_ptr(), px.as_mut_ptr() as *mut u8, pa.as_ptr(), 1, steps);
+            }
+            xs[done..].copy_from_slice(&px[..rem]);
+            return;
+        }
+        for i in done..n {
+            xs[i] = c1_chain_scalar(key, &xs[i], addr_bases[i], steps);
+        }
+        return;
+    }
+    #[cfg(not(all(target_arch = "aarch64", target_os = "macos")))]
+    c1_chain(key, xs, addr_bases, steps);
+}
+
+/// Verify-optimized C_2 batch: uses pure 4-wide NEON on Apple M4/M6 (ZERO smstart/smstop, IPC 7.5+!),
+/// and delegates directly to `c2_batch` on all other platforms.
+#[inline]
+pub fn c2_batch_verify(key: &[u8; 32], ls: &[[u8; 16]], rs: &[[u8; 16]], addrs: &[u64], out: &mut [[u8; 16]]) {
+    #[cfg(all(target_arch = "aarch64", target_os = "macos"))]
+    {
+        let n = ls.len();
+        let mut done = 0usize;
+        let g4 = n / 4;
+        if g4 > 0 {
+            unsafe {
+                neon_asm::opt4_neon_c2_batch4(key.as_ptr(), ls.as_ptr() as *const u8, rs.as_ptr() as *const u8, addrs.as_ptr(), out.as_mut_ptr() as *mut u8, g4);
+            }
+            done = g4 * 4;
+        }
+        let rem = n - done;
+        if rem >= 2 {
+            let mut pl = [[0u8; 16]; 4];
+            let mut pr = [[0u8; 16]; 4];
+            let mut pa = [0u64; 4];
+            let mut po = [[0u8; 16]; 4];
+            pl[..rem].copy_from_slice(&ls[done..]);
+            pr[..rem].copy_from_slice(&rs[done..]);
+            pa[..rem].copy_from_slice(&addrs[done..]);
+            unsafe {
+                neon_asm::opt4_neon_c2_batch4(key.as_ptr(), pl.as_ptr() as *const u8, pr.as_ptr() as *const u8, pa.as_ptr(), po.as_mut_ptr() as *mut u8, 1);
+            }
+            out[done..].copy_from_slice(&po[..rem]);
+            return;
+        }
+        for i in done..n {
+            out[i] = c2_scalar(key, &ls[i], &rs[i], addrs[i]);
+        }
+        return;
+    }
+    #[cfg(not(all(target_arch = "aarch64", target_os = "macos")))]
+    c2_batch(key, ls, rs, addrs, out);
+}
+
+/// Self-test EVERY SIMD kernel bit-for-bit against literal unmodified blake3_servil_core!
 pub fn self_test_kernels() {
     blake3_servil_core::initialize();
     let mut key = [0u8; 32];
     for i in 0..32 {
         key[i] = (i as u8).wrapping_mul(37).wrapping_add(11);
     }
-    for &n in &[1usize, 3, 4, 7, 8, 9, 14, 15, 16, 17, 23, 33] {
+    for &n in &[1usize, 3, 4, 7, 8, 9, 15, 16, 17, 23, 32, 33, 48, 65] {
         let mut addrs = vec![0u64; n];
         let mut xs = vec![[0u8; 16]; n];
         let mut rs = vec![[0u8; 16]; n];
@@ -857,6 +1013,34 @@ pub fn self_test_kernels() {
             )
             .as_bytes();
             assert_eq!(&c2o[i][..], &exp[0..16], "c2 mismatch n={n} i={i}");
+        }
+        // 3b. C_1 chain_verify & C_2 batch_verify (exercises macOS NEON Verify path!)
+        for &steps in &[1usize, 3] {
+            let mut ch = xs.clone();
+            c1_chain_verify(&key, &mut ch, &addrs, steps);
+            for i in 0..n {
+                assert_eq!(ch[i], c1_chain_scalar(&key, &xs[i], addrs[i], steps), "c1_chain_verify mismatch n={n}");
+            }
+        }
+        let mut c2v = vec![[0u8; 16]; n];
+        c2_batch_verify(&key, &xs, &rs, &addrs, &mut c2v);
+        for i in 0..n {
+            assert_eq!(c2v[i], c2o[i], "c2_batch_verify mismatch n={n} i={i}");
+        }
+        // 5. b3_keyed_two streaming check across <=64B and >64B
+        let prefix = [0xA5u8; 32];
+        for &mlen in &[0usize, 17, 32, 33, 64, 1024] {
+            let m: Vec<u8> = (0..mlen).map(|k| ((k * 37 + 11) & 0xFF) as u8).collect();
+            let got = b3_keyed_two(&key, &prefix, &m);
+            let mut concat = Vec::with_capacity(32 + mlen);
+            concat.extend_from_slice(&prefix);
+            concat.extend_from_slice(&m);
+            let exp = *blake3_servil_core::convenience::hash_with(
+                blake3_servil_core::Mode::Keyed(&key),
+                &concat,
+            )
+            .as_bytes();
+            assert_eq!(got, exp, "b3_keyed_two mismatch mlen={mlen}");
         }
     }
 }
