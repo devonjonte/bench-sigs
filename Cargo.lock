@@ -37,7 +37,7 @@ dependencies = [
 [[package]]
 name = "blake3-servil-core"
 version = "0.17.0"
-source = "git+https://github.com/servil-software-factory/BLAKE3?rev=e074dc0fe764cd5ffb6be856f7a1228b93ba3499#e074dc0fe764cd5ffb6be856f7a1228b93ba3499"
+source = "git+https://github.com/servil-software-factory/BLAKE3?rev=55c4b944bd1b23d3493a7c170a369bb70315abe6#55c4b944bd1b23d3493a7c170a369bb70315abe6"
 dependencies = [
  "blake3-servil-version",
 ]
@@ -45,12 +45,12 @@ dependencies = [
 [[package]]
 name = "blake3-servil-version"
 version = "0.17.0"
-source = "git+https://github.com/servil-software-factory/BLAKE3?rev=e074dc0fe764cd5ffb6be856f7a1228b93ba3499#e074dc0fe764cd5ffb6be856f7a1228b93ba3499"
+source = "git+https://github.com/servil-software-factory/BLAKE3?rev=55c4b944bd1b23d3493a7c170a369bb70315abe6#55c4b944bd1b23d3493a7c170a369bb70315abe6"
 
 [[package]]
 name = "blincs"
 version = "0.1.0"
-source = "git+https://github.com/servil-software-factory/blincs?rev=5b6e809b3dccd3e831af444880438979f7b211f3#5b6e809b3dccd3e831af444880438979f7b211f3"
+source = "git+https://github.com/servil-software-factory/blincs?rev=106ddb90d798c3de28ca15006bbff8251360fa03#106ddb90d798c3de28ca15006bbff8251360fa03"
 dependencies = [
  "blake3-servil-core",
 ]
@@ -58,7 +58,7 @@ dependencies = [
 [[package]]
 name = "blincs-verify"
 version = "0.1.0"
-source = "git+https://github.com/servil-software-factory/blincs?rev=5b6e809b3dccd3e831af444880438979f7b211f3#5b6e809b3dccd3e831af444880438979f7b211f3"
+source = "git+https://github.com/servil-software-factory/blincs?rev=106ddb90d798c3de28ca15006bbff8251360fa03#106ddb90d798c3de28ca15006bbff8251360fa03"
 dependencies = [
  "blake3-servil-core",
 ]

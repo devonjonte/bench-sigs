@@ -5,8 +5,8 @@ edition = "2024"
 publish = false
 
 [dependencies]
-blincs = { git = "https://github.com/servil-software-factory/blincs", rev = "5b6e809b3dccd3e831af444880438979f7b211f3" }
-blincs-verify = { git = "https://github.com/servil-software-factory/blincs", rev = "5b6e809b3dccd3e831af444880438979f7b211f3" }
+blincs = { git = "https://github.com/servil-software-factory/blincs", rev = "106ddb90d798c3de28ca15006bbff8251360fa03" }
+blincs-verify = { git = "https://github.com/servil-software-factory/blincs", rev = "106ddb90d798c3de28ca15006bbff8251360fa03" }
 zpq-blake2-160 = { git = "https://github.com/valargroup/bonsai", rev = "8b4c6d7087b2683f7feca6bfa0b8f242496d946d", default-features = false, features = ["sign"] }
 # leanSPHINCS as ethereum/lean-sphincs specifies it (36 B PK, 5,646 B sig, [5,5,18] HT, 16x2^10 FORS, WOTS+C 36x16 sum 340).
 # default-features = false, features = ["signing"] disables parallel keygen: strictly single-core, like every contender.
@@ -29,10 +29,11 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 
-# Landed servil-software-factory/BLAKE3 next @ 06050b98f1305d670a382ad3b5f3b7a59b51a89b
-# (bench/0.17-shim-06050b98 sets only Cargo version = "0.17.0" for crates.io resolution until 0.18.0 publishes):
-# adds Z3-proved range0 kernels (AVX-512 x32/x16, AVX2 p9/p8, SME2, NEON p11), AVX2 seq32_p9, and Zen 5 scalar compress_in_place.
+# Landed servil-software-factory/BLAKE3 next @ b7a00d35b275a9a94e1875f0036a0402fedb8d67
+# (bench/0.17-shim-b7a00d35 sets only Cargo version = "0.17.0" for crates.io resolution until 0.18.0 publishes):
+# adds Z3-proved separate-buffer SME2+scalar hybrids (h18/h19), fused Merkle Verify walkers
+# (Zen 5 scalar, SSE4.1, AVX2, AVX-512, AArch64, NEON, Cortex-M55 MVE), AVX2 packed_tweak p9, and M55 range0 MVE.
 [patch.crates-io]
-blake3-servil-core = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "e074dc0fe764cd5ffb6be856f7a1228b93ba3499" }
-blake3-servil-version = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "e074dc0fe764cd5ffb6be856f7a1228b93ba3499" }
+blake3-servil-core = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "55c4b944bd1b23d3493a7c170a369bb70315abe6" }
+blake3-servil-version = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "55c4b944bd1b23d3493a7c170a369bb70315abe6" }
 
