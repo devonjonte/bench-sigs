@@ -310,7 +310,7 @@
   <section class="summary-section">
     <div class="summary-head">
       <h2>Complete Comparison &mdash; Plotted Dimensions + Security, KeyGen, VK Size &amp; Budget (<span id="tbl-host-lbl">Apple M6</span>)</h2>
-      <span style="font-size:11px; color:var(--ink-3);">Parentheticals compare against <strong>BLINCS-128</strong> &middot; Click row to pin &middot; Uncheck box to exclude from Pareto calculation</span>
+      <span style="font-size:11px; color:var(--ink-3);">Parentheticals compare against <strong>BLINCS</strong> &middot; Click row to pin &middot; Uncheck box to exclude from Pareto calculation</span>
     </div>
     <div class="tbl-wrap">
       <table class="ref-tbl" id="ref-tbl">
@@ -338,13 +338,13 @@
   <footer class="provenance">
     <strong>Measurement &amp; Calibration Provenance:</strong>
     Measured rows come directly from <code>servil-software-factory/bench-sigs @ 260838c4</code> (dataset <code>2026-12-10-blincs-128</code>, 4 alternating quiet rounds, layout pads 0/512/1024/1536, single-core medians):
-    <strong>BLINCS-128</strong> (<code>blincs</code> @ <code>5b6e809b</code> / PR <code>#33</code> by John Servil, <code>rev 2026-12-10-r2</code>, <code>blake3-servil-core</code> @ <code>06050b98</code>, resident 512&thinsp;KiB L2 cache, pre-release <code>VerifyCore</code>),
+    <strong>BLINCS</strong> (<code>blincs</code> @ <code>5b6e809b</code> / PR <code>#33</code> by John Servil, <code>rev 2026-12-10-r2</code>, <code>blake3-servil-core</code> @ <code>06050b98</code>, resident 512&thinsp;KiB L2 cache, pre-release <code>VerifyCore</code>),
     <strong>Bonsai Regular &amp; Custody</strong> (<code>valargroup/bonsai @ 8b4c6d70</code>, <code>zpq-blake2-160 0.4.0-rc.2</code>),
     <strong>leanSPHINCS Standard</strong> (<code>symbolicsoft/leansphincs-rs 0.1.0 @ 46689453</code> implementing <code>ethereum/lean-sphincs @ 28e21de4</code>, fixed 36&thinsp;B message), and
     <strong>SLH-DSA-SHA2-128s/f</strong> (<code>sphincsplus @ 7ec789a</code>, AVX2 on Ryzen 7 9700X and portable C <code>ref</code> without <code>FEAT_SHA256</code> on Apple M6/M4).
     <br>
     <strong>Calibrated Models (hollow markers):</strong>
-    <code>SLINCS-144[BLAKE3]</code> and <code>SLINCS-160[BLAKE3]</code> scale John Servil&rsquo;s measured <code>BLINCS-128</code> timings by exact <code>rev 2026-12-10-r2</code> compression-call ratios (<code>663/560</code> and <code>711/560</code> Verify; <code>314,112/240,832</code> and <code>449,831/240,832</code> cached Sign; <code>6,504,447/5,079,039</code> and <code>7,307,263/5,079,039</code> KeyGen).
+    <code>SLINCS-144[BLAKE3]</code> and <code>SLINCS-160[BLAKE3]</code> scale John Servil&rsquo;s measured <code>BLINCS</code> timings by exact <code>rev 2026-12-10-r2</code> compression-call ratios (<code>663/560</code> and <code>711/560</code> Verify; <code>314,112/240,832</code> and <code>449,831/240,832</code> cached Sign; <code>6,504,447/5,079,039</code> and <code>7,307,263/5,079,039</code> KeyGen).
     <code>SLINCS-128[SHA-256]</code> scales measured <code>SLH-DSA-SHA2-128s</code>&rsquo;s own per-compression speed on each host (<code>633/2,158</code> Verify; <code>251,599/1,754,033</code> Sign; <code>5,423,105/292,352</code> KeyGen).
     <code>SLINCS-144[Keccak-256]</code>, <code>SLINCS-128[SHAKE256]</code>, and <code>SLH-DSA-SHAKE-128s/f</code> calibrate directly to measured <code>leanSPHINCS Standard</code>&rsquo;s own per-Keccak-<code>f[1600]</code>-permutation speed on each host.
     <code>SLINCS-128[BLAKE2s, BLAKE2b]</code> and <code>SLINCS-160[BLAKE2s, BLAKE2b]</code> use SLINCS&rsquo;s native two-plugin interface (<code>&Pi;<sub>short</sub> = BLAKE2s</code> for all 12 single-block internal domains, <code>&Pi;<sub>msg</sub> = BLAKE2b</code> for variable-length message hashing) calibrated directly to measured <code>Bonsai Custody</code>&rsquo;s own per-compression speed on each host (<code>BLAKE2b = 1.20&times; BLAKE2s</code> by round ratio <code>12/10</code> on 64-bit CPUs; conservative since Bonsai executes scalar BLAKE2s).
@@ -380,8 +380,8 @@
   const SCHEMES = [
     {
       id: 'blincs_128',
-      name: 'BLINCS-128 (SLINCS-128[BLAKE3])',
-      short: 'BLINCS-128',
+      name: 'BLINCS (SLINCS-128[BLAKE3])',
+      short: 'BLINCS',
       family: 'blake3',
       primitive: 'BLAKE3',
       measured: true,
@@ -1099,7 +1099,7 @@
     labels:    document.getElementById('layer-labels')
   };
 
-  function render() {
+  function renderPlotAndInspector() {
     const active = SCHEMES.filter(s => state.enabled.has(s.id));
     const frontier3D = new Set(computePareto3D(active).map(s => s.id));
     const focusId = state.hovered || (state.enabled.has(state.pinned) ? state.pinned : (active[0] ? active[0].id : null));
@@ -1246,8 +1246,8 @@
           g.appendChild(el('circle', { cx: c.x, cy: c.y, r: r + 4.5, fill: fam.color, 'fill-opacity': 0.14 }));
         }
         g.appendChild(makeMarker(s.shape, c.x, c.y, r, fam.color, s.measured, isHeroScheme));
-        g.addEventListener('mouseenter', () => { state.hovered = s.id; render(); });
-        g.addEventListener('mouseleave', () => { state.hovered = null; render(); });
+        g.addEventListener('mouseenter', () => { state.hovered = s.id; renderPlotAndInspector(); });
+        g.addEventListener('mouseleave', () => { state.hovered = null; renderPlotAndInspector(); });
         g.addEventListener('click', () => { state.pinned = s.id; render(); });
         L.points.appendChild(g);
 
@@ -1275,7 +1275,13 @@
     drawLabels(leftItems, { x1: G.OX - G.WS + 2, y1: G.OY - G.HS + 18, x2: G.OX - 18, y2: G.OY - 6 }, 'halo-wing');
     drawLabels(botItems,  { x1: G.OX + 6, y1: G.OY + 22, x2: G.OX + G.WV - 4, y2: G.OY + G.WS - 14 }, 'halo-wing');
 
-    renderSidebar(active, frontier3D, focusScheme);
+    renderInspector(active, frontier3D, focusScheme);
+    return { active, frontier3D, focusScheme };
+  }
+
+  function render() {
+    const { active, frontier3D, focusScheme } = renderPlotAndInspector();
+    renderAlgoPanel(active, focusScheme);
     renderTable(active, frontier3D, focusScheme);
   }
 
@@ -1327,7 +1333,7 @@
     return `<svg width="11" height="11"><polygon points="5.5,1.2 10,9.4 1,9.4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/></svg>`;
   }
 
-  function renderSidebar(active, frontier3D, focusScheme) {
+  function renderAlgoPanel(active, focusScheme) {
     const cntEl = document.getElementById('active-cnt');
     if (cntEl) cntEl.textContent = `${active.length}/${SCHEMES.length}`;
 
@@ -1347,9 +1353,11 @@
       cb.className = 'algo-cb';
       cb.checked = on;
       cb.setAttribute('aria-label', `Toggle ${s.name}`);
+      cb.addEventListener('click', (ev) => { ev.stopPropagation(); });
       cb.addEventListener('change', (ev) => {
         ev.stopPropagation();
         if (cb.checked) state.enabled.add(s.id); else state.enabled.delete(s.id);
+        if (state.hovered === s.id && !cb.checked) state.hovered = null;
         state.preset = 'custom';
         updatePresetButtons();
         render();
@@ -1388,8 +1396,8 @@
         row.appendChild(tag);
       }
 
-      row.addEventListener('mouseenter', () => { if (state.enabled.has(s.id)) { state.hovered = s.id; render(); } });
-      row.addEventListener('mouseleave', () => { state.hovered = null; render(); });
+      row.addEventListener('mouseenter', () => { if (state.enabled.has(s.id)) { state.hovered = s.id; renderPlotAndInspector(); } });
+      row.addEventListener('mouseleave', () => { if (state.hovered === s.id) { state.hovered = null; renderPlotAndInspector(); } });
       return row;
     };
 
@@ -1412,7 +1420,9 @@
     listSl.className = 'algo-list';
     for (const id of SLINCS_ORDER) listSl.appendChild(makeRow(schemeById[id], false));
     panel.appendChild(listSl);
+  }
 
+  function renderInspector(active, frontier3D, focusScheme) {
     // Inspector card
     const card = document.getElementById('detail-card');
     if (!focusScheme) {
@@ -1496,9 +1506,11 @@
         <td>${s.r1cs.toFixed(2)}M${tdD(s.r1cs, baseR1)}</td>
       `;
       const cb = tr.querySelector('input.row-check');
-      cb.addEventListener('click', (ev) => {
+      cb.addEventListener('click', (ev) => { ev.stopPropagation(); });
+      cb.addEventListener('change', (ev) => {
         ev.stopPropagation();
         if (cb.checked) state.enabled.add(s.id); else state.enabled.delete(s.id);
+        if (state.hovered === s.id && !cb.checked) state.hovered = null;
         state.preset = 'custom';
         updatePresetButtons();
         render();
@@ -1508,8 +1520,8 @@
         state.pinned = s.id;
         render();
       });
-      tr.addEventListener('mouseenter', () => { if (state.enabled.has(s.id)) { state.hovered = s.id; render(); } });
-      tr.addEventListener('mouseleave', () => { state.hovered = null; render(); });
+      tr.addEventListener('mouseenter', () => { if (state.enabled.has(s.id)) { state.hovered = s.id; renderPlotAndInspector(); } });
+      tr.addEventListener('mouseleave', () => { if (state.hovered === s.id) { state.hovered = null; renderPlotAndInspector(); } });
       tb.appendChild(tr);
     }
   }
