@@ -220,7 +220,10 @@ def patch_blincs_paper_index(html: str, metrics: dict) -> str:
         html,
         count=1,
     )
-    # 3. Update var SCHEMES JSON entry for blincs (exact 3-decimal medians)
+    # 3. Update dataset tag in blincs-paper/docs/index.html
+    dataset = Path(metrics["results_dir"]).name
+    html = re.sub(r"2026-\d{2}-\d{2}-blincs-128(?:-[a-z0-9]+)?", dataset, html)
+    # 4. Update var SCHEMES JSON entry for blincs (exact 3-decimal medians)
     m_var = re.search(r"(var SCHEMES = )(\[.*?\])(;)", html)
     if m_var:
         arr = json.loads(m_var.group(2))
