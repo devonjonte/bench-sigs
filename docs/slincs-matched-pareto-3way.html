@@ -130,6 +130,24 @@
   .preset-btn:hover { color: var(--ink); }
   .preset-btn.active { background: #ffffff; color: var(--blake3); font-weight: 600; box-shadow: 0 1px 2px rgba(24,24,27,0.07); }
 
+  .alt-grid {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px;
+  }
+  .alt-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 7px; border-radius: 5px;
+    border: 1px solid #e4e1d8; background: #ffffff;
+    color: var(--ink); font-family: var(--sans); font-size: 11px; font-weight: 500;
+    cursor: pointer; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    transition: border-color 120ms ease, background 120ms ease, color 120ms ease;
+  }
+  .alt-btn:hover { border-color: #a8a497; background: #f6f4ee; }
+  .alt-btn.active {
+    border-color: var(--blake3); background: #eff4ff; color: var(--blake3); font-weight: 650;
+    box-shadow: 0 1px 2px rgba(30,64,175,0.10);
+  }
+  .alt-hint { margin: 5px 0 0; font-size: 10.6px; color: var(--ink-3); line-height: 1.38; }
+
   .opt-row { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 11.2px; color: var(--ink-2); }
   .opt-chk { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
   .opt-chk input { accent-color: var(--blake3); cursor: pointer; margin: 0; }
@@ -244,16 +262,22 @@
 
     <aside class="rail" aria-label="Controls and scheme inspector">
       <div class="rail-block">
-        <div class="rail-label">Primitive Family &amp; Cohort</div>
-        <div class="class-list" id="family-list"></div>
-        <div class="preset-grid" id="preset-grid">
-          <button class="preset-btn active" data-preset="all">All 16</button>
+        <div class="rail-label">Compare One Alternative vs. Matched SLINCS &amp; BLINCS</div>
+        <div class="alt-grid" id="alt-grid"></div>
+        <p class="alt-hint">Click one alternative to isolate it alongside <strong>BLINCS-128</strong>, matching <strong>SLINCS-128[&Pi;]</strong>, matching <strong>SLINCS-<em>N</em>[&Pi;]</strong>, and matching <strong>SLINCS-<em>N</em>[BLAKE3]</strong>.</p>
+      </div>
+
+      <div class="rail-block">
+        <div class="rail-label">Presets &amp; Primitive Families</div>
+        <div class="preset-grid" id="preset-grid" style="margin-top:0; margin-bottom:7px;">
+          <button class="preset-btn active" data-preset="all">All 17</button>
+          <button class="preset-btn" data-preset="matched">Matched (no B3)</button>
           <button class="preset-btn" data-preset="n128">N=128 (SLH)</button>
           <button class="preset-btn" data-preset="n144">N=144 (leanS)</button>
           <button class="preset-btn" data-preset="n160">N=160 (Bonsai)</button>
-          <button class="preset-btn" data-preset="blake3">BLAKE3 Only</button>
           <button class="preset-btn" data-preset="measured">Measured Only</button>
         </div>
+        <div class="class-list" id="family-list"></div>
         <div class="opt-row">
           <label class="opt-chk"><input type="checkbox" id="chk-frontiers" checked> 2D frontiers</label>
           <label class="opt-chk"><input type="checkbox" id="chk-curve" checked> BLAKE3 curve</label>
@@ -523,6 +547,34 @@
       basisNote: 'Modeled from measured leanS Std (256x full 2^18 top tree KeyGen)'
     },
     {
+      id: 'slincs_128_b2s',
+      name: 'SLINCS-128[BLAKE2s]',
+      short: 'SLINCS-128[B2s]',
+      family: 'blake2',
+      primitive: 'BLAKE2s',
+      measured: false,
+      shape: 'triangle',
+      sig: 6656,
+      vk: 48,
+      budget: '10^9',
+      budgetNum: 1e9,
+      secU1: '128.0 b',
+      secU1Note: 'Std+QROM SUF-CMA (16 B nodes, QuadFold, Dual PRF); 143.5 b FORS',
+      secU15: '128.0 b',
+      secU15Warn: false,
+      secU15Note: '256-bit P (seed coll. 2^-157.3); 133.2 b MU-FORS; 65.1 b QROM',
+      r1cs: 8.27,
+      verCalls: 562,
+      signCalls: 240836,
+      kgCalls: 5079041,
+      hosts: {
+        m6:   { verify: 35.17, sign: 15.02, keygen: 307.6 },
+        zen5: { verify: 35.51, sign: 14.55, keygen: 292.1 },
+        m4:   { verify: 39.43, sign: 16.67, keygen: 344.5 }
+      },
+      basisNote: 'Modeled on measured Bonsai scalar BLAKE2s ns/call (N=128 QuadFold)'
+    },
+    {
       id: 'slincs_160_b2s',
       name: 'SLINCS-160[BLAKE2s]',
       short: 'SLINCS-160[B2s]',
@@ -720,10 +772,10 @@
     },
     {
       id: 'slincs_128_shake',
-      name: 'SLINCS-128[SHAKE256]',
-      short: 'SLINCS-128[SHAKE]',
+      name: 'SLINCS-128[Keccak/SHAKE]',
+      short: 'SLINCS-128[Keccak]',
       family: 'keccak',
-      primitive: 'SHAKE256',
+      primitive: 'Keccak/SHAKE',
       measured: false,
       shape: 'diamond',
       sig: 6656,
@@ -804,12 +856,27 @@
     }
   ];
 
+  // Single-alternative compare cohorts:
+  // Selecting one alternative isolates it next to BLINCS-128, matching SLINCS-128[Pi],
+  // matching SLINCS-N[Pi] (when N > 128), and matching SLINCS-N[BLAKE3] (when N > 128).
+  const ALTERNATIVES = [
+    { id: 'bonsai_reg',       label: 'Bonsai (Reg)',      cohort: ['bonsai_reg', 'blincs_128', 'slincs_128_b2s', 'slincs_160_b2s', 'slincs_160_b2b', 'slincs_160_b3'] },
+    { id: 'bonsai_cust',      label: 'Bonsai (Cust)',     cohort: ['bonsai_cust', 'blincs_128', 'slincs_128_b2s', 'slincs_160_b2s', 'slincs_160_b2b', 'slincs_160_b3'] },
+    { id: 'leansphincs_std',  label: 'leanSPHINCS (Std)', cohort: ['leansphincs_std', 'blincs_128', 'slincs_128_shake', 'slincs_144_keccak', 'slincs_144_b3'] },
+    { id: 'leansphincs_auto', label: 'leanSPHINCS (Auto)',cohort: ['leansphincs_auto', 'blincs_128', 'slincs_128_shake', 'slincs_144_keccak', 'slincs_144_b3'] },
+    { id: 'slh_sha2_128s',    label: 'SLH-DSA-SHA2-128s', cohort: ['slh_sha2_128s', 'blincs_128', 'slincs_128_sha2'] },
+    { id: 'slh_sha2_128f',    label: 'SLH-DSA-SHA2-128f', cohort: ['slh_sha2_128f', 'blincs_128', 'slincs_128_sha2'] },
+    { id: 'slh_shake_128s',   label: 'SLH-DSA-SHAKE-128s',cohort: ['slh_shake_128s', 'blincs_128', 'slincs_128_shake'] },
+    { id: 'slh_shake_128f',   label: 'SLH-DSA-SHAKE-128f',cohort: ['slh_shake_128f', 'blincs_128', 'slincs_128_shake'] }
+  ];
+  const altById = Object.fromEntries(ALTERNATIVES.map(a => [a.id, a]));
+
   const PRESETS = {
     all:      () => new Set(SCHEMES.map(s => s.id)),
     matched:  () => new Set(SCHEMES.filter(s => s.family !== 'blake3').map(s => s.id)),
     n128:     () => new Set(['blincs_128', 'slincs_128_sha2', 'slh_sha2_128s', 'slh_sha2_128f', 'slincs_128_shake', 'slh_shake_128s', 'slh_shake_128f']),
-    n144:     () => new Set(['blincs_128', 'slincs_144_b3', 'slincs_144_keccak', 'leansphincs_std', 'leansphincs_auto']),
-    n160:     () => new Set(['blincs_128', 'slincs_160_b3', 'slincs_160_b2s', 'slincs_160_b2b', 'bonsai_reg', 'bonsai_cust']),
+    n144:     () => new Set(['blincs_128', 'slincs_144_b3', 'slincs_128_shake', 'slincs_144_keccak', 'leansphincs_std', 'leansphincs_auto']),
+    n160:     () => new Set(['blincs_128', 'slincs_160_b3', 'slincs_128_b2s', 'slincs_160_b2s', 'slincs_160_b2b', 'bonsai_reg', 'bonsai_cust']),
     blake3:   () => new Set(['blincs_128', 'slincs_144_b3', 'slincs_160_b3']),
     measured: () => new Set(SCHEMES.filter(s => s.measured).map(s => s.id))
   };
@@ -818,6 +885,7 @@
     host: 'm6',
     enabled: new Set(SCHEMES.map(s => s.id)),
     preset: 'all',
+    selectedAlt: null,
     pinned: 'blincs_128',
     hovered: null,
     showFrontiers: true,
@@ -1220,7 +1288,52 @@
     renderTable(active, frontier3D, focusScheme);
   }
 
+  function selectAlternative(altId) {
+    if (state.selectedAlt === altId) {
+      // Clicking active alternative again returns cleanly to full overview
+      state.selectedAlt = null;
+      state.preset = 'all';
+      state.enabled = PRESETS.all();
+      state.pinned = 'blincs_128';
+      updateUrlQuery(null, null);
+    } else {
+      const alt = altById[altId];
+      if (!alt) return;
+      state.selectedAlt = altId;
+      state.preset = 'custom';
+      state.enabled = new Set(alt.cohort);
+      state.pinned = altId;
+      updateUrlQuery('compare', altId);
+    }
+    updatePresetButtons();
+    render();
+  }
+
+  function updateUrlQuery(key, val) {
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.delete('compare');
+      u.searchParams.delete('preset');
+      if (key && val) u.searchParams.set(key, val);
+      window.history.replaceState({}, '', u.toString());
+    } catch (_) {}
+  }
+
   function renderSidebar(active, frontier3D, focusScheme) {
+    // Single-alternative compare selector
+    const ag = document.getElementById('alt-grid');
+    ag.innerHTML = '';
+    for (const alt of ALTERNATIVES) {
+      const sc = schemeById[alt.id];
+      const fam = famById[sc.family];
+      const b = document.createElement('button');
+      b.className = 'alt-btn' + (state.selectedAlt === alt.id ? ' active' : '');
+      b.title = `Compare ${alt.label} vs. ${alt.cohort.filter(id => id !== alt.id).map(id => schemeById[id].short).join(', ')}`;
+      b.innerHTML = `<svg width="8" height="8" style="flex:0 0 auto;"><circle cx="4" cy="4" r="3.3" fill="${sc.measured ? fam.color : '#fff'}" stroke="${fam.color}" stroke-width="1.4"/></svg><span>${alt.label}</span>`;
+      b.addEventListener('click', () => selectAlternative(alt.id));
+      ag.appendChild(b);
+    }
+
     // Family toggles
     const fl = document.getElementById('family-list');
     fl.innerHTML = '';
@@ -1237,6 +1350,7 @@
         } else {
           for (const m of members) state.enabled.add(m.id);
         }
+        state.selectedAlt = null;
         state.preset = 'custom';
         updatePresetButtons();
         render();
@@ -1390,8 +1504,10 @@
     btn.addEventListener('click', () => {
       const p = btn.dataset.preset;
       const curActive = SCHEMES.filter(s => state.enabled.has(s.id));
+      state.selectedAlt = null;
       state.enabled = PRESETS[p](curActive);
       state.preset = p;
+      updateUrlQuery(p === 'all' ? null : 'preset', p === 'all' ? null : p);
       updatePresetButtons();
       render();
     });
@@ -1401,10 +1517,18 @@
   document.getElementById('chk-curve').addEventListener('change', (e) => { state.showCurve = e.target.checked; render(); });
   document.getElementById('chk-loop').addEventListener('change', (e) => { state.showLoop = e.target.checked; render(); });
 
-  // Optional URL query preset (e.g. ?preset=matched, ?preset=n128, ?preset=n144, ?preset=n160)
+  // Optional URL query: ?compare=<altId> or ?preset=<matched|n128|n144|n160|measured|all>
   try {
-    const qp = new URLSearchParams(window.location.search).get('preset');
-    if (qp && PRESETS[qp]) {
+    const sp = new URLSearchParams(window.location.search);
+    const cmp = sp.get('compare');
+    const qp = sp.get('preset');
+    if (cmp && altById[cmp]) {
+      state.selectedAlt = cmp;
+      state.preset = 'custom';
+      state.enabled = new Set(altById[cmp].cohort);
+      state.pinned = cmp;
+      updatePresetButtons();
+    } else if (qp && PRESETS[qp]) {
       state.enabled = PRESETS[qp]();
       state.preset = qp;
       if (!state.enabled.has(state.pinned)) {
