@@ -53,10 +53,10 @@ CONTENDER_INFO = {
         "short": "BLINCS",
         "color": "#6d28d9",
         "param": "BLINCS-128 = SLINCS-128[BLAKE3] (rev 2026-12-10-r2, [8,8,14], FORS 16×2¹¹, WOTS-MT w = 5 L = 64 S = 89, 128-bit PQ)",
-        "impl": "servil-software-factory/blincs (rev 2026-12-10-r2, 5b6e809b) + blake3-servil-core (landed next 06050b98: Z3-proved range0, AVX2 seq32_p9, Zen 5 scalar compress_in_place)",
-        "version": "0.1.0 (BLINCS-128 rev 2026-12-10-r2, 5b6e809b + blake3-servil-core 06050b98)",
+        "impl": "servil-software-factory/blincs (rev 2026-12-10-r2 + Wave 2, 106ddb90) + blake3-servil-core (landed next b7a00d35: Z3-proved SME2 sep-hybrids h18/h19, fused Merkle walkers, AVX2 packed_tweak_p9)",
+        "version": "0.1.0 (BLINCS-128 rev 2026-12-10-r2 + Wave 2, 106ddb90 + blake3-servil-core b7a00d35)",
         "repo_url": "https://github.com/servil-software-factory/blincs",
-        "commit": "5b6e809b3dccd3e831af444880438979f7b211f3",
+        "commit": "106ddb90d798c3de28ca15006bbff8251360fa03",
         "b3_tar": "1da790e9859f86bd9c46d7e7af7ab32533b858b27094e3671d0cc438a4cf31ae",
         "assumption": "Hash-only (standard BLAKE3 keyed compression t < 2⁵⁸, 32 B folded Dual PRF, N = 16 B, ≥128-bit QROM @ U = 2⁵⁰, q ≤ 2³⁰, zero grinding)",
         "pk_bytes": 48,
@@ -321,10 +321,10 @@ for _key, (_family, _group, _color, _default_on) in FAMILY_OF.items():
 # Supporting libraries & reference benchmark artifacts for full investigator reproducibility.
 SUPPORT_PROVENANCE = [
     {
-        "name": "blake3-servil-core (landed next 06050b98: Z3-proved range0 + AVX2 seq32_p9 + Zen 5 scalar compress_in_place)",
-        "version": "next @ 06050b98 (bench/0.17-shim-06050b98 @ e074dc0f)",
+        "name": "blake3-servil-core (landed next b7a00d35: Z3-proved SME2 sep-hybrids h18/h19, fused Merkle walkers, AVX2 packed_tweak_p9)",
+        "version": "next @ b7a00d35 (bench/0.17-shim-b7a00d35 @ 55c4b944)",
         "repo_url": "https://github.com/servil-software-factory/BLAKE3",
-        "commit": "06050b98f1305d670a382ad3b5f3b7a59b51a89b",
+        "commit": "b7a00d35b275a9a94e1875f0036a0402fedb8d67",
         "b3_tar": "588c7495fb7da49ba5c863bb235e560ea98c90e32be0332aec6bcdbdb056f3b5",
         "note": "Z3-proved general-purpose 64-bit counter-tweak + zero-input range0 (AVX-512 x32/x16, AVX2 p9/p8, SME2 x16, NEON p11) + AVX2 hybrid seq32_p9 with Frobenius 9+8 packing + Zen 5 scalar compress_in_place (20/20 CI green, 42/42 new Z3 equivalence proofs, Apple M6 all-cells no regression, Rule 2 openai/gpt-5.4 PASS).",
     },
