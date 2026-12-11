@@ -52,9 +52,9 @@ CONTENDER_INFO = {
         "name": "BLINCS",
         "short": "BLINCS",
         "color": "#6d28d9",
-        "param": "BLINCS-128 = SLINCS-128[BLAKE3] (rev 2026-12-10-r2, [8,8,14], FORS 16×2¹¹, WOTS-MT w = 5 L = 64 S = 89, 128-bit PQ)",
+        "param": "BLINCS = SLINCS-128[BLAKE3] (rev 2026-12-10-r2, [8,8,14], FORS 16×2¹¹, WOTS-MT w = 5 L = 64 S = 89, 128-bit PQ)",
         "impl": "servil-software-factory/blincs (rev 2026-12-10-r2, 99b5a194) + official crates.io blake3-servil-core 0.18.0+249db98d (Z3-proved SME2 sep-hybrids h18/h19 + sme2_packed_tweak64_h19, fused trunc16 Merkle walkers, AVX2 packed_tweak_p9)",
-        "version": "0.1.0 (BLINCS-128 rev 2026-12-10-r2, 99b5a194 + blake3-servil-core 0.18.0)",
+        "version": "0.1.0 (BLINCS rev 2026-12-10-r2, 99b5a194 + blake3-servil-core 0.18.0)",
         "repo_url": "https://github.com/servil-software-factory/blincs",
         "commit": "99b5a194039ebf5abdb48a085d5bd97db8f2b6a5",
         "b3_tar": "2d77ae0bfb985487b53231d40dede78ae329348e0a48b1ead21744f3f38a34bf",
@@ -403,7 +403,7 @@ CORTEX_M_DATA = {
             "flash_bytes": 38794,
             "flash_src": "thumbv8m.main M33 full verify-slice ELF (0 B tables, 0 B data, 4 B bss; incl. BLAKE3 asm & self-test)",
             "verify_stack": 4400,
-            "note": "BLINCS-128 (SLINCS-128[BLAKE3], rev 2026-12-10-r2: 6,656 B sig, 48 B VK = pk_seed || root, 64 B seed, q ≤ 2³⁰ @ U = 2⁵⁰, d = 3 [8,8,14], zero-grinding WOTS-MT w = 5 L = 64 S = 89, FORS 16×2¹¹, 4-ary QuadFold, 32 B folded Dual PRF; exact zero-variance 5,079,039 KeyGen / 240,832 cached Sign (280,384 w/ 4 KiB MCU Flash cache) / 560 Verify compressions). Linked bare-metal thumbv8m.main-none-eabihf M33 ELF (opt-level=s, LTO, 0 B ROM tables, 0 B data, 4 B bss): 38,794 B Flash.",
+            "note": "BLINCS (SLINCS-128[BLAKE3], rev 2026-12-10-r2: 6,656 B sig, 48 B VK = pk_seed || root, 64 B seed, q ≤ 2³⁰ @ U = 2⁵⁰, d = 3 [8,8,14], zero-grinding WOTS-MT w = 5 L = 64 S = 89, FORS 16×2¹¹, 4-ary QuadFold, 32 B folded Dual PRF; exact zero-variance 5,079,039 KeyGen / 240,832 cached Sign (280,384 w/ 4 KiB MCU Flash cache) / 560 Verify compressions). Linked bare-metal thumbv8m.main-none-eabihf M33 ELF (opt-level=s, LTO, 0 B ROM tables, 0 B data, 4 B bss): 38,794 B Flash.",
         },
         "bonsai_regular": {
             "m4_kind": "hw",
@@ -941,11 +941,11 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
     <dt>Hardware ground truth</dt>
     <dd><code>ML-DSA-44</code> (m4f), <code>FN-DSA-512</code> (<code>fndsa_provisional-512</code> m4f), <code>SLH-DSA-128s</code> (clean), and <code>SLH-DSA-128f</code> (clean) use direct STM32F407VG cycle, stack, and Flash measurements from <code>mupq/pqm4</code> (<code>benchmarks.csv</code>). <code>Bonsai (Regular)</code> uses ValarGroup's direct physical <b>Keystone 3</b> Cortex-M4 (@ 204 MHz, QSPI flash + 32 KiB cache, PR #15 w/ <code>lib25519</code> SHA-512 asm) measurements: 661.0M KG / 712.0M Sign / 4.04M Verify cycles (3.24 s / 3.49 s / 19.8 ms at 204 MHz; Custody scales directly from those measured per-block rates). <code>FAEST-EM-128s</code> is cross-checked against <code>pqm4</code>'s sister VOLE-in-the-head scheme <code>aimer128s</code> (277.4M Sign / 225.1M Verify cycles).</dd>
     <dt>Cross-compiled Flash &amp; stack</dt>
-    <dd>Bare-metal <code>thumbv8m.main-none-eabihf</code> linked ELFs (<code>opt-level="s"</code>, LTO, zero heap, zero ROM tables, <code>0 B</code> data, <code>4 B</code> bss, using Z3-proved <code>blake3-servil-core</code> exclusively): <b>BLINCS-128 (rev 2026-12-10-r2)</b> <code>blincs-verify::verify</code> full linked M33 ELF is <b>37.9 KiB</b> (<code>38,794 B</code>, incl. BLAKE3 asm &amp; self-test, <code>0 B</code> ROM lookup tables).</dd>
+    <dd>Bare-metal <code>thumbv8m.main-none-eabihf</code> linked ELFs (<code>opt-level="s"</code>, LTO, zero heap, zero ROM tables, <code>0 B</code> data, <code>4 B</code> bss, using Z3-proved <code>blake3-servil-core</code> exclusively): <b>BLINCS (rev 2026-12-10-r2)</b> <code>blincs-verify::verify</code> full linked M33 ELF is <b>37.9 KiB</b> (<code>38,794 B</code>, incl. BLAKE3 asm &amp; self-test, <code>0 B</code> ROM lookup tables).</dd>
     <dt>Primitive cycle calibration</dt>
     <dd><b>BLAKE3</b>: Z3-proved &amp; QEMU Cortex-M33/M55 verified <code>blake3-servil-core</code> Thumb-2 kernels (pure integer — leaves <code>CONTROL.FPCA = 0</code> untouched on RTOSes) using deferred-rotation barrel-shifter fusion (-220 <code>ror.w</code>) and <code>r12</code> column↔diagonal handoff (-26 <code>ldr/str</code>): ~757.1 cyc/block on M33/M4F and ~650 cyc/block on 4-lane Helium M55 (<code>c/blake3_mve_thumbv8m.S</code>). <b>SHA-256 / SHA-512</b>: hardware measures ~2,822 cyc/SHA-256 and 9,384 cyc/SHA-512 (46 µs @ 204 MHz with <code>lib25519</code> asm); zero-wait-state M55 models 4-lane MVE SHA-256 (~1,250 cyc/block) + scalar SHA-512 (~3,600 cyc/block — Helium MVE has no 64-bit integer SIMD).</dd>
     <dt>Key takeaways</dt>
-    <dd>On Cortex-M4F / M33 (@ 168 MHz), <b>BLINCS-128 (rev 2026-12-10-r2)</b> verifies in exactly <b>560 single-block standard BLAKE3 compressions</b> (<b>439k cyc = 2.61 ms</b> — <b>3.24× (faster)</b> than <code>pqm4</code> ML-DSA-44 and <b>17× (faster)</b> than <code>pqm4</code> SLH-DSA-128s, zero variance), signs in <b>1.26 s</b> (<b>0.46 s</b> on M55 Helium MVE @ 400 MHz, <code>4 KiB</code> Flash cache, zero grinding), with <b>6,656 B</b> signatures, <b>48 B</b> verifying keys, <code>≥128-bit</code> QROM security at <code>U = 2⁵⁰, q ≤ 2³⁰</code>, and zero ROM lookup tables.</dd>
+    <dd>On Cortex-M4F / M33 (@ 168 MHz), <b>BLINCS (rev 2026-12-10-r2)</b> verifies in exactly <b>560 single-block standard BLAKE3 compressions</b> (<b>439k cyc = 2.61 ms</b> — <b>3.24× (faster)</b> than <code>pqm4</code> ML-DSA-44 and <b>17× (faster)</b> than <code>pqm4</code> SLH-DSA-128s, zero variance), signs in <b>1.26 s</b> (<b>0.46 s</b> on M55 Helium MVE @ 400 MHz, <code>4 KiB</code> Flash cache, zero grinding), with <b>6,656 B</b> signatures, <b>48 B</b> verifying keys, <code>≥128-bit</code> QROM security at <code>U = 2⁵⁰, q ≤ 2³⁰</code>, and zero ROM lookup tables.</dd>
   </dl>
 </details>
 
