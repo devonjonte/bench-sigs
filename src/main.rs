@@ -155,8 +155,8 @@ impl Contender {
         match self {
             Self::Blincs128 => (
                 "https://github.com/servil-software-factory/blincs",
-                "0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + Wave 2 + blake3-servil-core b7a00d35)",
-                "106ddb90d798c3de28ca15006bbff8251360fa03",
+                "0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + blake3-servil-core 0.18.0)",
+                "99b5a194039ebf5abdb48a085d5bd97db8f2b6a5",
                 "7330aa29e1f74b37f69c8702cb3e97fb845f9ab07aad9c51840f12488bf2c415",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
