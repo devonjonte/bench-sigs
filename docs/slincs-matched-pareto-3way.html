@@ -806,6 +806,7 @@
 
   const PRESETS = {
     all:      () => new Set(SCHEMES.map(s => s.id)),
+    matched:  () => new Set(SCHEMES.filter(s => s.family !== 'blake3').map(s => s.id)),
     n128:     () => new Set(['blincs_128', 'slincs_128_sha2', 'slh_sha2_128s', 'slh_sha2_128f', 'slincs_128_shake', 'slh_shake_128s', 'slh_shake_128f']),
     n144:     () => new Set(['blincs_128', 'slincs_144_b3', 'slincs_144_keccak', 'leansphincs_std', 'leansphincs_auto']),
     n160:     () => new Set(['blincs_128', 'slincs_160_b3', 'slincs_160_b2s', 'slincs_160_b2b', 'bonsai_reg', 'bonsai_cust']),
@@ -1399,6 +1400,20 @@
   document.getElementById('chk-frontiers').addEventListener('change', (e) => { state.showFrontiers = e.target.checked; render(); });
   document.getElementById('chk-curve').addEventListener('change', (e) => { state.showCurve = e.target.checked; render(); });
   document.getElementById('chk-loop').addEventListener('change', (e) => { state.showLoop = e.target.checked; render(); });
+
+  // Optional URL query preset (e.g. ?preset=matched, ?preset=n128, ?preset=n144, ?preset=n160)
+  try {
+    const qp = new URLSearchParams(window.location.search).get('preset');
+    if (qp && PRESETS[qp]) {
+      state.enabled = PRESETS[qp]();
+      state.preset = qp;
+      if (!state.enabled.has(state.pinned)) {
+        const first = SCHEMES.find(s => state.enabled.has(s.id));
+        if (first) state.pinned = first.id;
+      }
+      updatePresetButtons();
+    }
+  } catch (_) {}
 
   render();
 })();
