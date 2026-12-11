@@ -53,11 +53,11 @@ CONTENDER_INFO = {
         "short": "BLINCS",
         "color": "#6d28d9",
         "param": "BLINCS-128 = SLINCS-128[BLAKE3] (rev 2026-12-10-r2, [8,8,14], FORS 16×2¹¹, WOTS-MT w = 5 L = 64 S = 89, 128-bit PQ)",
-        "impl": "servil-software-factory/blincs (rev 2026-12-10-r2 + Wave 2, 106ddb90) + blake3-servil-core (landed next b7a00d35: Z3-proved SME2 sep-hybrids h18/h19, fused Merkle walkers, AVX2 packed_tweak_p9)",
-        "version": "0.1.0 (BLINCS-128 rev 2026-12-10-r2 + Wave 2, 106ddb90 + blake3-servil-core b7a00d35)",
+        "impl": "servil-software-factory/blincs (rev 2026-12-10-r2, 99b5a194) + official crates.io blake3-servil-core 0.18.0+249db98d (Z3-proved SME2 sep-hybrids h18/h19 + sme2_packed_tweak64_h19, fused trunc16 Merkle walkers, AVX2 packed_tweak_p9)",
+        "version": "0.1.0 (BLINCS-128 rev 2026-12-10-r2, 99b5a194 + blake3-servil-core 0.18.0)",
         "repo_url": "https://github.com/servil-software-factory/blincs",
-        "commit": "106ddb90d798c3de28ca15006bbff8251360fa03",
-        "b3_tar": "1da790e9859f86bd9c46d7e7af7ab32533b858b27094e3671d0cc438a4cf31ae",
+        "commit": "99b5a194039ebf5abdb48a085d5bd97db8f2b6a5",
+        "b3_tar": "2d77ae0bfb985487b53231d40dede78ae329348e0a48b1ead21744f3f38a34bf",
         "assumption": "Hash-only (standard BLAKE3 keyed compression t < 2⁵⁸, 32 B folded Dual PRF, N = 16 B, ≥128-bit QROM @ U = 2⁵⁰, q ≤ 2³⁰, zero grinding)",
         "pk_bytes": 48,
         "sk_bytes": 64,
@@ -321,12 +321,12 @@ for _key, (_family, _group, _color, _default_on) in FAMILY_OF.items():
 # Supporting libraries & reference benchmark artifacts for full investigator reproducibility.
 SUPPORT_PROVENANCE = [
     {
-        "name": "blake3-servil-core (landed next b7a00d35: Z3-proved SME2 sep-hybrids h18/h19, fused Merkle walkers, AVX2 packed_tweak_p9)",
-        "version": "next @ b7a00d35 (bench/0.17-shim-b7a00d35 @ 55c4b944)",
+        "name": "blake3-servil-core 0.18.0 (official crates.io release: Z3-proved SME2 h18/h19 + packed_tweak64_h19, fused trunc16 Merkle walkers, AVX2 packed_tweak_p9)",
+        "version": "0.18.0+249db98d (v0.18.0+blake3-ca68a7a6...)",
         "repo_url": "https://github.com/servil-software-factory/BLAKE3",
-        "commit": "b7a00d35b275a9a94e1875f0036a0402fedb8d67",
-        "b3_tar": "588c7495fb7da49ba5c863bb235e560ea98c90e32be0332aec6bcdbdb056f3b5",
-        "note": "Z3-proved general-purpose 64-bit counter-tweak + zero-input range0 (AVX-512 x32/x16, AVX2 p9/p8, SME2 x16, NEON p11) + AVX2 hybrid seq32_p9 with Frobenius 9+8 packing + Zen 5 scalar compress_in_place (20/20 CI green, 42/42 new Z3 equivalence proofs, Apple M6 all-cells no regression, Rule 2 openai/gpt-5.4 PASS).",
+        "commit": "87f277fb4aa357a263b2a4fd08109572ef8312f2",
+        "b3_tar": "c693c5af1ada07be310ff78ef935e8a82272f3625271d5094433606f2d4eff89",
+        "note": "Official crates.io blake3-servil-core 0.18.0: Z3-proved general-purpose 64-bit counter-tweak + zero-input range0 + fused trunc16 Merkle path climbs (AVX-512 x32/x16, AVX2 p9/p8, SME2 sep-hybrids h18/h19 & packed_tweak64_h19, NEON p11) + Zen 5 scalar <=32 B compress_in_place (585/585 Z3 packed proofs, 20/20 CI, Apple M6 all-cells no regression, dual-family high-reasoning audit 0 defects).",
     },
     {
         "name": "blake3-servil-core (Z3-proved standard t = 0 Packed<8/24/40> & chain24_addr8 API)",
@@ -1061,8 +1061,9 @@ function renderProvenance() {
   const h = REPORT.hosts[state.host];
   const dl = document.getElementById("prov-dl");
   const repoBase = "https://github.com/servil-software-factory/bench-sigs";
+  const resRel = REPORT.results_dir ? `results/${REPORT.results_dir}` : "results";
   const rows = [
-    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">servil-software-factory/bench-sigs</a> · <a href="${repoBase}/tree/main/results/2026-12-10-blincs-128" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs</a> · <a href="./bench-sigs-report.pdf" target="_blank" rel="noopener">PDF report (with full provenance appendix)</a>`],
+    ["Harness & raw data", `<a href="${repoBase}" target="_blank" rel="noopener">servil-software-factory/bench-sigs</a> · <a href="${repoBase}/tree/main/${resRel}" target="_blank" rel="noopener">raw TSVs, SHA256SUMS &amp; BLAKE3SUMS</a> · <a href="${repoBase}/blob/main/build.rs" target="_blank" rel="noopener">build.rs</a> · <a href="./metrics.json" target="_blank" rel="noopener">canonical metrics.json</a> · <a href="./bench-sigs-report.pdf" target="_blank" rel="noopener">PDF report (with full provenance appendix)</a>`],
     ["Selected host", `${h.meta.short} (${h.meta.cpu || h.meta.host}) · governor: ${h.meta.governor || "unknown"} · ${h.meta.arch}`],
     ["Methodology", "4 alternating fresh-process rounds per host (2 rounds for Bonsai Custody; stack-offset layout variation, --when-quiet load gating via bench-hashes clocks crate, self-verification before timing, every verify starting from the verifying key's bytes, 5 ms idle-gap cells)."],
     ["Clock & counters", `${h.meta.wall_clock || "CLOCK_MONOTONIC_RAW"} · ${h.meta.counter_overhead || ""}`],
@@ -1101,8 +1102,8 @@ function renderProvenance() {
       <p style="margin:8px 0">
         Every benchmarked codebase is pinned below by upstream URL, version/branch, Git commit hash, and canonical <b>BLAKE3</b> source hash
         (<code>git archive --format=tar &lt;commit&gt; | b3sum</code>). Raw 7-host measurements and their <code>SHA256SUMS</code> / <code>BLAKE3SUMS</code>
-        live in <a href="${repoBase}/tree/main/results/2026-12-10-blincs-128" target="_blank" rel="noopener">servil-software-factory/bench-sigs/results/2026-12-10-blincs-128</a>
-        (<a href="./bench-sigs-report.pdf" target="_blank" rel="noopener">printable PDF report</a>).
+        live in <a href="${repoBase}/tree/main/${resRel}" target="_blank" rel="noopener">servil-software-factory/bench-sigs/${resRel}</a>
+        (<a href="./metrics.json" target="_blank" rel="noopener">canonical metrics.json</a> · <a href="./bench-sigs-report.pdf" target="_blank" rel="noopener">printable PDF report</a>).
       </p>
       <p style="margin:6px 0">
         <b>Reproduce:</b> <code>git clone ${repoBase}.git &amp;&amp; cd bench-sigs &amp;&amp; sh tools/fetch_deps.sh &amp;&amp; BENCH_SIGS_DEPS="$PWD/deps" cargo build --release --locked &amp;&amp; ./target/release/bench-sigs --self-test</code>
@@ -1866,17 +1867,25 @@ def main():
     out_html = Path(sys.argv[1])
     hosts = {}
     host_order = []
+    results_dir = ""
     for spec in sys.argv[2:]:
         host_key, path_str = spec.split(":", 1)
         p = Path(path_str)
         if not p.exists():
             sys.exit(f"missing stdout file: {p}")
+        if not results_dir:
+            parts = p.resolve().parts
+            if "results" in parts:
+                idx = parts.index("results")
+                if idx + 1 < len(parts):
+                    results_dir = parts[idx + 1]
         hosts[host_key] = parse_host_stdout(host_key, p)
         host_order.append(host_key)
 
     from datetime import datetime, timezone
     report = {
         "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "results_dir": results_dir,
         "contenders": CONTENDER_INFO,
         "families": FAMILIES,
         "groups": GROUPS,

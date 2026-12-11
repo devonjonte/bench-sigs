@@ -268,10 +268,24 @@ def run_self_test() -> int:
             for h, lbl, arch in HOSTS
         },
     }
-    pareto_in = '{\n  "id": "blincs",\n  "m": {\n    "m6_64": { "sign": 9999.0, "verify": 99.0, "approx": false },\n    "m6_1m": { "sign": 9999.0, "verify": 999.0, "approx": false },\n    "zen5_64": { "sign": 9999.0, "verify": 99.0, "approx": false },\n    "m4_64": { "sign": 9999.0, "verify": 99.0, "approx": false }\n  }\n}'
+    pareto_in = (
+        'const SCHEMES = [\n'
+        '{\n  "id": "blincs",\n  "m": {\n'
+        '    "m6_64": { "sign": 9999.0, "verify": 99.0, "approx": false },\n'
+        '    "m6_1m": { "sign": 9999.0, "verify": 999.0, "approx": false },\n'
+        '    "zen5_64": { "sign": 9999.0, "verify": 99.0, "approx": false },\n'
+        '    "m4_64": { "sign": 9999.0, "verify": 99.0, "approx": false }\n'
+        '  }\n}\n];\n<!-- dataset 2026-12-10-blincs-128 -->'
+    )
     pareto_out = patch_pareto_html(pareto_in, sample_metrics)
-    assert '"sign": 1620.000, "verify": 7.350' in pareto_out, pareto_out
+    assert '"sign": 1620.0' in pareto_out and '"verify": 7.35' in pareto_out, pareto_out
+    assert "2026-12-11-test" in pareto_out, pareto_out
     assert pareto_out != pareto_in
+    try:
+        patch_pareto_html("<html>no schemes block</html>", sample_metrics)
+        raise AssertionError("planted fault: missing SCHEMES block was not rejected")
+    except ValueError:
+        pass
 
     paper_in = (
         '<strong>BLINCS</strong> (<strong>1.73 ms</strong> sign, <strong>10.3 µs</strong> verify) '
