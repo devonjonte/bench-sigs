@@ -73,7 +73,8 @@
   .grid-line  { stroke: var(--grid); stroke-width: 0.7; }
   .spine-axis { stroke: var(--spine); stroke-width: 1.05; }
   .range-frame{ stroke: var(--range); stroke-width: 1.65; stroke-linecap: round; }
-  .step-frontier { fill: none; stroke: rgba(24, 24, 27, 0.22); stroke-width: 1.05; stroke-dasharray: 4 3; pointer-events: none; }
+  .step-frontier      { fill: none; stroke: rgba(30, 64, 175, 0.58); stroke-width: 1.6; stroke-dasharray: 5 3; pointer-events: none; }
+  .step-frontier-fill { fill: rgba(30, 64, 175, 0.055); stroke: none; pointer-events: none; }
   .family-curve  { fill: none; stroke: rgba(30, 64, 175, 0.30); stroke-width: 1.55; stroke-dasharray: 2 3; pointer-events: none; }
   .pt-node { cursor: pointer; transition: opacity 150ms ease; }
   .pt-node:focus { outline: none; }
@@ -1062,22 +1063,30 @@
     return placed;
   }
 
-  function stepFrontierPath(pts, getX, getY, xMax, yMax) {
-    if (pts.length === 0) return '';
-    // Keep 2D nondominated (lower x, lower y in metric space)
+  function stepFrontierPaths(pts, getX, getY, xEdge, yEdge) {
+    if (pts.length === 0) return null;
+    // Keep 2D nondominated (lower mx, lower my in metric space)
     const sorted = [...pts].sort((a, b) => a.mx - b.mx || a.my - b.my);
     const nd = [];
     let bestY = Infinity;
     for (const p of sorted) {
       if (p.my < bestY - 1e-9) { nd.push(p); bestY = p.my; }
     }
-    if (nd.length < 2) return '';
-    const d = [`M ${getX(nd[0].mx).toFixed(1)} ${getY(nd[0].my).toFixed(1)}`];
+    if (nd.length === 0) return null;
+    // Full border-to-border staircase (works even when 1 point dominates the entire plane!)
+    const x0 = getX(nd[0].mx), y0 = getY(nd[0].my);
+    const line = [`M ${x0.toFixed(1)} ${yEdge.toFixed(1)}`, `L ${x0.toFixed(1)} ${y0.toFixed(1)}`];
     for (let i = 1; i < nd.length; i++) {
-      d.push(`L ${getX(nd[i].mx).toFixed(1)} ${getY(nd[i - 1].my).toFixed(1)}`);
-      d.push(`L ${getX(nd[i].mx).toFixed(1)} ${getY(nd[i].my).toFixed(1)}`);
+      const xi = getX(nd[i].mx), yi = getY(nd[i].my), yPrev = getY(nd[i - 1].my);
+      line.push(`L ${xi.toFixed(1)} ${yPrev.toFixed(1)}`);
+      line.push(`L ${xi.toFixed(1)} ${yi.toFixed(1)}`);
     }
-    return d.join(' ');
+    const yLast = getY(nd[nd.length - 1].my);
+    line.push(`L ${xEdge.toFixed(1)} ${yLast.toFixed(1)}`);
+    const lineD = line.join(' ');
+    // Dominated-region polygon behind the frontier (toward xEdge, yEdge)
+    const fillD = `${lineD} L ${xEdge.toFixed(1)} ${yEdge.toFixed(1)} Z`;
+    return { lineD, fillD };
   }
 
   const L = {
@@ -1164,16 +1173,18 @@
     L.axes.appendChild(el('text', { x: G.OX + 8, y: G.OY - 7, class: 'origin-tag halo-hero' }, 'Ideal corner (smaller & faster)'));
 
     // 4. Optional 2D step frontiers & BLAKE3 N=128->144->160 curve
-    if (state.showFrontiers && active.length >= 2) {
+    if (state.showFrontiers && active.length >= 1) {
       const heroPts = active.map(s => ({ mx: metrics(s).verify, my: metrics(s).sig }));
       const leftPts = active.map(s => ({ mx: metrics(s).sign,   my: metrics(s).sig }));
       const botPts  = active.map(s => ({ mx: metrics(s).verify, my: metrics(s).sign }));
-      const dH = stepFrontierPath(heroPts, S.xVer, S.ySig);
-      const dL = stepFrontierPath(leftPts, S.xSign, S.ySig);
-      const dB = stepFrontierPath(botPts,  S.xVer, S.ySign);
-      if (dH) L.frontiers.appendChild(el('path', { d: dH, class: 'step-frontier' }));
-      if (dL) L.frontiers.appendChild(el('path', { d: dL, class: 'step-frontier' }));
-      if (dB) L.frontiers.appendChild(el('path', { d: dB, class: 'step-frontier' }));
+      const fH = stepFrontierPaths(heroPts, S.xVer,  S.ySig,  G.OX + G.WV, G.OY - G.HS);
+      const fL = stepFrontierPaths(leftPts, S.xSign, S.ySig,  G.OX - G.WS, G.OY - G.HS);
+      const fB = stepFrontierPaths(botPts,  S.xVer,  S.ySign, G.OX + G.WV, G.OY + G.WS);
+      for (const f of [fH, fL, fB]) {
+        if (!f) continue;
+        L.frontiers.appendChild(el('path', { d: f.fillD, class: 'step-frontier-fill' }));
+        L.frontiers.appendChild(el('path', { d: f.lineD, class: 'step-frontier' }));
+      }
     }
 
     if (state.showCurve) {
