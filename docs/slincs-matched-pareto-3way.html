@@ -1,0 +1,1588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SLINCS-N[Π] vs. SLH-DSA, Bonsai &amp; leanSPHINCS — Three-Way Pareto Explorer</title>
+<style>
+  :root {
+    --paper: #fafaf7;
+    --plane-hero: #ffffff;
+    --plane-wing: #fcfcfa;
+    --ink: #18181b;
+    --ink-2: #3f3f46;
+    --ink-3: #71717a;
+    --spine: #b4b2aa;
+    --range: #6b6a65;
+    --hair: #e5e2da;
+    --grid: #eeece5;
+    --blake3: #1e40af;
+    --keccak: #0f766e;
+    --blake2: #b45309;
+    --sha2: #7c3aed;
+    --serif: Georgia, "Iowan Old Style", "Palatino Linotype", ui-serif, serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--paper); color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1320px; margin: 0 auto; padding: 16px 24px 48px; }
+  header.topbar {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+    gap: 8px 20px; padding-bottom: 10px; border-bottom: 1px solid var(--hair);
+  }
+  .title-block h1 {
+    margin: 0; font-family: var(--serif); font-weight: 400;
+    font-size: 22.5px; letter-spacing: -0.015em; line-height: 1.15;
+  }
+  .title-block .subtitle { margin: 3px 0 0; font-size: 12.5px; color: var(--ink-2); }
+  .seg-tabs {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: #efede6; padding: 2px; border-radius: 6px;
+  }
+  .seg-btn {
+    border: none; background: transparent; padding: 4px 10px; border-radius: 4px;
+    font-family: var(--sans); font-size: 11.5px; color: var(--ink-2);
+    cursor: pointer; transition: background 120ms ease, color 120ms ease; white-space: nowrap;
+  }
+  .seg-btn:hover { color: var(--ink); }
+  .seg-btn[aria-pressed="true"] {
+    background: #ffffff; color: var(--ink); font-weight: 600;
+    box-shadow: 0 1px 2px rgba(24,24,27,0.07);
+  }
+  .seg-btn:focus-visible { outline: 2px solid var(--blake3); outline-offset: 1px; }
+
+  .main-grid {
+    display: grid; grid-template-columns: minmax(0, 1fr) 356px;
+    gap: 24px; align-items: start; margin-top: 10px;
+  }
+  @media (max-width: 1080px) { .main-grid { grid-template-columns: 1fr; } }
+
+  svg#pareto-svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .halo-paper { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+  .halo-hero  { paint-order: stroke; stroke: var(--plane-hero); stroke-width: 5px; stroke-linejoin: round; }
+  .halo-wing  { paint-order: stroke; stroke: var(--plane-wing); stroke-width: 5px; stroke-linejoin: round; }
+  .axis-title { font-family: var(--sans); font-size: 11.5px; font-weight: 600; fill: var(--ink-2); }
+  .tick-lbl   { font-family: var(--sans); font-size: 10.5px; fill: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .plane-tag  { font-family: var(--sans); font-size: 10px; font-weight: 600; letter-spacing: 0.09em; fill: var(--ink-3); }
+  .grid-line  { stroke: var(--grid); stroke-width: 0.7; }
+  .spine-axis { stroke: var(--spine); stroke-width: 1.05; }
+  .range-frame{ stroke: var(--range); stroke-width: 1.65; stroke-linecap: round; }
+  .step-frontier      { fill: none; stroke: rgba(30, 64, 175, 0.58); stroke-width: 1.6; stroke-dasharray: 5 3; pointer-events: none; }
+  .step-frontier-fill { fill: rgba(30, 64, 175, 0.055); stroke: none; pointer-events: none; }
+  .family-curve  { fill: none; stroke: rgba(30, 64, 175, 0.30); stroke-width: 1.55; stroke-dasharray: 2 3; pointer-events: none; }
+  .pt-node { cursor: pointer; transition: opacity 150ms ease; }
+  .pt-node:focus { outline: none; }
+  .pt-label { font-family: var(--sans); font-size: 10.8px; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .pt-label.is-blake3 { fill: var(--blake3); font-weight: 650; }
+  .pt-label.is-keccak { fill: var(--keccak); font-weight: 600; }
+  .pt-label.is-blake2 { fill: var(--blake2); font-weight: 600; }
+  .pt-label.is-sha2   { fill: var(--sha2);   font-weight: 600; }
+  .pt-label.is-hero   { font-weight: 700; }
+  .coord-tag  { font-family: var(--sans); font-size: 10.3px; font-weight: 600; font-variant-numeric: tabular-nums; pointer-events: none; }
+  .origin-tag { font-family: var(--sans); font-size: 10.5px; font-weight: 600; fill: var(--blake3); }
+  .fold-caption { font-family: var(--serif); font-style: italic; font-size: 10.8px; fill: var(--ink-3); }
+  .dom-link { fill: none; pointer-events: none; }
+  .leader-line { stroke: rgba(24,24,27,0.28); stroke-width: 0.85; pointer-events: none; }
+
+  aside.rail {
+    display: flex; flex-direction: column; gap: 14px;
+    padding: 6px 0 0 18px; border-left: 1px solid var(--hair);
+    font-size: 12px; line-height: 1.46;
+  }
+  @media (max-width: 1080px) {
+    aside.rail { border-left: none; border-top: 1px solid var(--hair); padding: 14px 0 0; }
+  }
+  .rail-block { padding-bottom: 12px; border-bottom: 1px solid var(--hair); }
+  .rail-block:last-child { border-bottom: none; padding-bottom: 0; }
+  .rail-label {
+    font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--ink-3); margin: 0 0 7px;
+  }
+  .rail-head {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px;
+  }
+  .rail-head .rail-label { margin: 0; }
+  .quick-bar {
+    display: inline-flex; gap: 2px; background: #efede6; padding: 2px; border-radius: 5px;
+  }
+  .quick-btn {
+    border: none; background: transparent; padding: 2.5px 6.5px; border-radius: 3.5px;
+    font-family: var(--sans); font-size: 10.3px; color: var(--ink-2); cursor: pointer;
+    white-space: nowrap;
+  }
+  .quick-btn:hover { color: var(--ink); }
+  .quick-btn.active { background: #ffffff; color: var(--blake3); font-weight: 600; box-shadow: 0 1px 2px rgba(24,24,27,0.07); }
+
+  .algo-group-hdr {
+    font-size: 9.6px; font-weight: 650; text-transform: uppercase; letter-spacing: 0.07em;
+    color: var(--ink-3); margin: 7px 0 3px; padding: 0 2px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .algo-list { display: flex; flex-direction: column; gap: 1.5px; }
+  .algo-row {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3.5px 5px; border-radius: 5px; border: 1px solid transparent;
+    transition: background 100ms ease, opacity 120ms ease, border-color 100ms ease;
+  }
+  .algo-row:hover { background: #f2f0e9; }
+  .algo-row.is-pinned { background: #eef2ff; border-color: #c7d2fe; }
+  .algo-row.is-off { opacity: 0.48; }
+  .algo-row.is-off:hover { opacity: 0.82; }
+  .algo-cb {
+    width: 13px; height: 13px; accent-color: var(--blake3); cursor: pointer;
+    margin: 0; flex: 0 0 auto;
+  }
+  .algo-swatch { flex: 0 0 auto; display: inline-flex; align-items: center; }
+  .algo-name {
+    flex: 1 1 auto; min-width: 0; font-size: 11.4px; color: var(--ink);
+    cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .algo-row.is-hero .algo-name { color: var(--blake3); font-weight: 700; }
+  .algo-cmp {
+    flex: 0 0 auto; border: 1px solid #dbd8ce; background: #ffffff; color: var(--ink-2);
+    border-radius: 10px; padding: 1.5px 7px; font-family: var(--sans); font-size: 10px;
+    font-weight: 550; cursor: pointer; white-space: nowrap;
+    transition: all 110ms ease;
+  }
+  .algo-cmp:hover { border-color: var(--blake3); color: var(--blake3); background: #eff4ff; }
+  .algo-cmp.active { border-color: var(--blake3); background: var(--blake3); color: #ffffff; font-weight: 600; }
+  .role-tag {
+    flex: 0 0 auto; font-size: 9.6px; font-weight: 600; padding: 1px 5.5px; border-radius: 8px;
+    background: #e0e7ff; color: var(--blake3); white-space: nowrap; letter-spacing: 0.01em;
+  }
+  .role-tag.is-dim { background: #efede6; color: var(--ink-3); }
+
+  .opt-row { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 8px; font-size: 11.1px; color: var(--ink-2); }
+  .opt-chk { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+  .opt-chk input { accent-color: var(--blake3); cursor: pointer; margin: 0; }
+  .legend-note {
+    margin-top: 6px; font-size: 10.6px; color: var(--ink-3);
+    display: flex; align-items: center; gap: 11px; flex-wrap: wrap;
+  }
+  .legend-item { display: inline-flex; align-items: center; gap: 4px; }
+
+  .detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 3px; }
+  .detail-name { font-size: 14px; font-weight: 650; color: var(--ink); }
+  .badge {
+    font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 10px;
+    letter-spacing: 0.02em; white-space: nowrap;
+  }
+  .badge-front { background: #e0e7ff; color: var(--blake3); }
+  .badge-dom   { background: #f1f0ea; color: var(--ink-2); }
+  .badge-meas  { background: #dcfce7; color: #166534; }
+  .badge-model { background: #fef3c7; color: #92400e; }
+  .detail-sub { font-size: 11.3px; color: var(--ink-3); margin-bottom: 8px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+  .kv-sec { font-size: 9.8px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink-3); margin: 9px 0 4px; }
+  .kv-grid { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 11.6px; }
+  .kv-grid dt { color: var(--ink-3); white-space: nowrap; }
+  .kv-grid dd { margin: 0; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ink); }
+  .kv-delta { font-size: 10.6px; color: var(--ink-3); font-weight: 400; margin-left: 3px; }
+  .sec-good { color: #166534; font-weight: 650; }
+  .sec-warn { color: #9a3412; font-weight: 650; }
+  .detail-dom { margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--hair); font-size: 11.2px; color: var(--ink-2); }
+  .detail-dom strong { color: var(--ink); }
+
+  .scheme-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .scheme-chip {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 3px 7px; border-radius: 12px;
+    border: 1px solid #dddad0; background: #ffffff;
+    font-family: var(--sans); font-size: 10.8px; color: var(--ink-2);
+    cursor: pointer; transition: all 120ms ease;
+  }
+  .scheme-chip:hover { border-color: #a8a497; color: var(--ink); }
+  .scheme-chip.active { border-color: var(--blake3); background: #eff4ff; color: var(--blake3); font-weight: 600; }
+  .scheme-chip.hidden-item { opacity: 0.36; text-decoration: line-through; background: transparent; }
+
+  .summary-section { margin-top: 24px; padding-top: 14px; border-top: 1px solid var(--hair); }
+  .summary-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
+  .summary-section h2 {
+    margin: 0; font-family: var(--serif); font-weight: 400; font-size: 15.5px; color: var(--ink);
+  }
+  .tbl-wrap { overflow-x: auto; }
+  table.ref-tbl {
+    width: 100%; border-collapse: collapse; font-size: 11.6px; font-variant-numeric: tabular-nums;
+  }
+  table.ref-tbl th {
+    text-align: right; font-weight: 600; color: var(--ink-3);
+    font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;
+    padding: 6px 8px 6px 6px; border-bottom: 1.5px solid var(--spine); white-space: nowrap;
+  }
+  table.ref-tbl th:nth-child(1), table.ref-tbl th:nth-child(2), table.ref-tbl th:nth-child(3) { text-align: left; }
+  table.ref-tbl td {
+    padding: 5.5px 8px 5.5px 6px; border-bottom: 1px solid var(--hair);
+    text-align: right; color: var(--ink); white-space: nowrap;
+  }
+  table.ref-tbl td:nth-child(1), table.ref-tbl td:nth-child(2), table.ref-tbl td:nth-child(3) { text-align: left; }
+  table.ref-tbl tbody tr { cursor: pointer; transition: background 100ms ease; }
+  table.ref-tbl tbody tr:hover { background: #f3f1ea; }
+  table.ref-tbl tbody tr.is-active { background: #eef2ff; }
+  table.ref-tbl tbody tr.is-hidden { opacity: 0.36; }
+  table.ref-tbl tr.row-blincs td:first-child { color: var(--blake3); font-weight: 700; }
+  .row-check { width: 12.5px; height: 12.5px; accent-color: var(--blake3); cursor: pointer; vertical-align: -2px; margin-right: 6px; }
+  .pill { display: inline-block; padding: 1px 5px; border-radius: 8px; font-size: 10px; font-weight: 600; }
+  .pill-meas  { background: #dcfce7; color: #166534; }
+  .pill-model { background: #fef3c7; color: #92400e; }
+  .delta-s { font-size: 10.3px; color: var(--ink-3); }
+  .sec-note { font-size: 10.3px; color: var(--ink-3); }
+
+  footer.provenance {
+    margin-top: 24px; padding-top: 12px; border-top: 1px solid var(--hair);
+    font-size: 11.4px; color: var(--ink-2); line-height: 1.58;
+  }
+  footer.provenance code {
+    font-family: var(--mono); font-size: 10.7px; background: #efede6;
+    padding: 1px 4px; border-radius: 3px; color: var(--ink);
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="title-block">
+      <h1>SLINCS-<em>N</em>[&Pi;] vs. SLH-DSA, Bonsai &amp; leanSPHINCS &mdash; Three-Way Pareto Explorer</h1>
+      <p class="subtitle">Signature size &times; 64&thinsp;B verify time &times; 64&thinsp;B sign time &mdash; lower-left is better on every plane. Hover or click any scheme to trace across all three projections and inspect whole-system security, KeyGen, VK size, and budget.</p>
+    </div>
+    <div class="seg-tabs" role="group" aria-label="Benchmark host">
+      <button class="seg-btn" data-host="m6" aria-pressed="true">Apple M6</button>
+      <button class="seg-btn" data-host="zen5" aria-pressed="false">Ryzen 7 9700X</button>
+      <button class="seg-btn" data-host="m4" aria-pressed="false">Apple M4</button>
+    </div>
+  </header>
+
+  <div class="main-grid">
+    <div class="canvas-col">
+      <svg id="pareto-svg" viewBox="0 0 920 715" role="img" aria-label="Three-way unfolded orthographic Pareto plot of signature size, verification time, and signing time">
+        <g id="layer-planes"></g>
+        <g id="layer-grid"></g>
+        <g id="layer-frontiers"></g>
+        <g id="layer-loop"></g>
+        <g id="layer-axes"></g>
+        <g id="layer-points"></g>
+        <g id="layer-labels"></g>
+      </svg>
+    </div>
+
+    <aside class="rail" aria-label="Algorithm selection and scheme inspector">
+      <div class="rail-block">
+        <div class="rail-head">
+          <div class="rail-label">Algorithms (<span id="active-cnt">16/16</span>)</div>
+          <div class="quick-bar" id="preset-grid">
+            <button class="quick-btn active" data-preset="all">All</button>
+            <button class="quick-btn" data-preset="matched">Matched</button>
+            <button class="quick-btn" data-preset="measured">Meas.</button>
+            <button class="quick-btn" data-preset="none">None</button>
+          </div>
+        </div>
+        <div id="algo-panel"></div>
+        <div class="opt-row">
+          <label class="opt-chk"><input type="checkbox" id="chk-frontiers" checked> 2D frontiers</label>
+          <label class="opt-chk"><input type="checkbox" id="chk-curve" checked> BLAKE3 curve</label>
+          <label class="opt-chk"><input type="checkbox" id="chk-loop" checked> Trace loop</label>
+        </div>
+        <div class="legend-note">
+          <span class="legend-item">
+            <svg width="10" height="10"><circle cx="5" cy="5" r="3.8" fill="#18181b"/></svg>
+            Measured
+          </span>
+          <span class="legend-item">
+            <svg width="10" height="10"><circle cx="5" cy="5" r="3.6" fill="#ffffff" stroke="#18181b" stroke-width="1.7"/></svg>
+            Calibrated model
+          </span>
+          <span>&middot; <strong>Compare</strong> selects comparable slate</span>
+        </div>
+      </div>
+
+      <div class="rail-block" id="inspector-block">
+        <div class="rail-label">Selected Scheme Inspector</div>
+        <div id="detail-card"></div>
+      </div>
+    </aside>
+  </div>
+
+  <section class="summary-section">
+    <div class="summary-head">
+      <h2>Complete Comparison &mdash; Plotted Dimensions + Security, KeyGen, VK Size &amp; Budget (<span id="tbl-host-lbl">Apple M6</span>)</h2>
+      <span style="font-size:11px; color:var(--ink-3);">Parentheticals compare against <strong>BLINCS</strong> &middot; Click row to pin &middot; Uncheck box to exclude from Pareto calculation</span>
+    </div>
+    <div class="tbl-wrap">
+      <table class="ref-tbl" id="ref-tbl">
+        <thead>
+          <tr>
+            <th>Scheme</th>
+            <th>Primitive</th>
+            <th>Basis</th>
+            <th>Sig Size</th>
+            <th>64 B Verify</th>
+            <th>64 B Sign</th>
+            <th>KeyGen</th>
+            <th>VK Size</th>
+            <th>Sig Budget</th>
+            <th>Eff. Sec (U=1)</th>
+            <th>Eff. Sec (U=10<sup>15</sup>)</th>
+            <th>F<sub>2</sub>-R1CS</th>
+          </tr>
+        </thead>
+        <tbody id="ref-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="provenance">
+    <strong>Measurement &amp; Calibration Provenance:</strong>
+    Measured rows come directly from <code>servil-software-factory/bench-sigs @ 260838c4</code> (dataset <code>2026-12-10-blincs-128</code>, 4 alternating quiet rounds, layout pads 0/512/1024/1536, single-core medians):
+    <strong>BLINCS</strong> (<code>blincs</code> @ <code>5b6e809b</code> / PR <code>#33</code> by John Servil, <code>rev 2026-12-10-r2</code>, <code>blake3-servil-core</code> @ <code>06050b98</code>, resident 512&thinsp;KiB L2 cache, pre-release <code>VerifyCore</code>),
+    <strong>Bonsai Regular &amp; Custody</strong> (<code>valargroup/bonsai @ 8b4c6d70</code>, <code>zpq-blake2-160 0.4.0-rc.2</code>),
+    <strong>leanSPHINCS Standard</strong> (<code>symbolicsoft/leansphincs-rs 0.1.0 @ 46689453</code> implementing <code>ethereum/lean-sphincs @ 28e21de4</code>, fixed 36&thinsp;B message), and
+    <strong>SLH-DSA-SHA2-128s/f</strong> (<code>sphincsplus @ 7ec789a</code>, AVX2 on Ryzen 7 9700X and portable C <code>ref</code> without <code>FEAT_SHA256</code> on Apple M6/M4).
+    <br>
+    <strong>Calibrated Models (hollow markers):</strong>
+    <code>SLINCS-144[BLAKE3]</code> and <code>SLINCS-160[BLAKE3]</code> scale John Servil&rsquo;s measured <code>BLINCS</code> timings by exact <code>rev 2026-12-10-r2</code> compression-call ratios (<code>663/560</code> and <code>711/560</code> Verify; <code>314,112/240,832</code> and <code>449,831/240,832</code> cached Sign; <code>6,504,447/5,079,039</code> and <code>7,307,263/5,079,039</code> KeyGen).
+    <code>SLINCS-128[SHA-256]</code> scales measured <code>SLH-DSA-SHA2-128s</code>&rsquo;s own per-compression speed on each host (<code>633/2,158</code> Verify; <code>251,599/1,754,033</code> Sign; <code>5,423,105/292,352</code> KeyGen).
+    <code>SLINCS-144[Keccak-256]</code>, <code>SLINCS-128[SHAKE256]</code>, and <code>SLH-DSA-SHAKE-128s/f</code> calibrate directly to measured <code>leanSPHINCS Standard</code>&rsquo;s own per-Keccak-<code>f[1600]</code>-permutation speed on each host.
+    <code>SLINCS-128[BLAKE2s, BLAKE2b]</code> and <code>SLINCS-160[BLAKE2s, BLAKE2b]</code> use SLINCS&rsquo;s native two-plugin interface (<code>&Pi;<sub>short</sub> = BLAKE2s</code> for all 12 single-block internal domains, <code>&Pi;<sub>msg</sub> = BLAKE2b</code> for variable-length message hashing) calibrated directly to measured <code>Bonsai Custody</code>&rsquo;s own per-compression speed on each host (<code>BLAKE2b = 1.20&times; BLAKE2s</code> by round ratio <code>12/10</code> on 64-bit CPUs; conservative since Bonsai executes scalar BLAKE2s).
+    <code>leanSPHINCS (Automated)</code> scales measured <code>leanSPHINCS (Standard)</code> to the full <code>2<sup>18</sup></code> top tree (<code>1.00&times;</code> Verify, <code>76,452/76,707</code> Sign, <code>256&times;</code> KeyGen).
+    <br>
+    <strong>Whole-System Effective Security Notes:</strong>
+    Multi-user (<code>U = 10<sup>15</sup></code>) bounds account for public-seed multi-target/collision floors alongside FORS occupancy: <code>SLINCS-N</code> uses a 256-bit public seed <code>P</code> (pairwise collision <code>2<sup>&minus;157.34</sup></code>, multi-target floor <code>206.2 b</code>), sustaining full <code>128 b</code> (<code>N=128</code>), <code>144 b</code> (<code>N=144</code>), and <code>157.3 b</code> (<code>N=160</code>, <code>160 b</code> per-node / <code>164.1 b</code> MU-FORS).
+    <code>SLH-DSA-128s/f</code> uses a 128-bit <code>PK.seed</code> (multi-target floor <code>128 &minus; log<sub>2</sub>(10<sup>15</sup>) = 78.2 b</code>; pairwise collision <code>2<sup>&minus;29.34</sup></code>).
+    <code>leanSPHINCS</code> proves <code>143 b</code> single-user RPM <code>SUF-CMA</code> with an 18&thinsp;B (144-bit) seed <code>P</code> (multi-target floor <code>94.2 b</code>; pairwise collision <code>2<sup>&minus;45.34</sup></code>).
+    <code>Bonsai ZPQ-B2SB-160</code> targets <code>160 b</code> single-user classical EUF-CMA without a published whole-scheme security reduction (weakest 0.1% Regular keys <code>158.0 b</code>) and uses a 20&thinsp;B (160-bit) seed <code>S</code> (multi-target floor <code>110.2 b</code>; pairwise collision <code>2<sup>&minus;61.34</sup></code>).
+  </footer>
+</div>
+<script>
+(() => {
+  'use strict';
+
+  const HOSTS = {
+    m6:   { id: 'm6',   label: 'Apple M6',      note: 'Apple M6 single-core native medians (2026-12-10-blincs-128)' },
+    zen5: { id: 'zen5', label: 'Ryzen 7 9700X', note: 'AMD Ryzen 7 9700X Zen 5 AVX-512 single-core medians' },
+    m4:   { id: 'm4',   label: 'Apple M4',      note: 'Apple M4 single-core native medians (2026-12-10-blincs-128)' }
+  };
+
+  const FAMILIES = [
+    { id: 'blake3', label: 'BLAKE3 (BLINCS / SLINCS-N)', color: '#1e40af', cls: 'is-blake3' },
+    { id: 'keccak', label: 'Keccak / SHAKE (leanS, SLH, SLINCS)', color: '#0f766e', cls: 'is-keccak' },
+    { id: 'blake2', label: 'BLAKE2s/2b (Bonsai, SLINCS-160)', color: '#b45309', cls: 'is-blake2' },
+    { id: 'sha2',   label: 'SHA-256 (SLH-DSA, SLINCS-128)', color: '#7c3aed', cls: 'is-sha2' }
+  ];
+
+  // Exact verified dataset from servil-software-factory/bench-sigs @ 260838c4 (dataset 2026-12-10-blincs-128)
+  // and canonical BLINCS_SPEC.tex / BLINCS_SECURITY_REDUCTION.tex (rev 2026-12-10-r2).
+  // verify: us, sign: ms, keygen: ms, sig: bytes, vk: bytes, r1cs: millions (F2 hash-core).
+  const SCHEMES = [
+    {
+      id: 'blincs_128',
+      name: 'BLINCS (SLINCS-128[BLAKE3])',
+      short: 'BLINCS',
+      family: 'blake3',
+      primitive: 'BLAKE3',
+      measured: true,
+      shape: 'circle',
+      sig: 6656,
+      vk: 48,
+      budget: '10^9',
+      budgetNum: 1e9,
+      secU1: '128.0 b',
+      secU1Note: 'Std+QROM SUF-CMA (146 thms Lean 4 + HOL Light); 143.5 b FORS',
+      secU15: '128.0 b',
+      secU15Warn: false,
+      secU15Note: '256-bit P (seed coll. 2^-157.3); 133.2 b MU-FORS; 65.1 b QROM',
+      r1cs: 5.77,
+      verCalls: 560,
+      signCalls: 240832,
+      kgCalls: 5079039,
+      hosts: {
+        m6:   { verify: 10.25, sign: 1.73, keygen: 34.8 },
+        zen5: { verify: 5.40,  sign: 0.68, keygen: 13.7 },
+        m4:   { verify: 11.53, sign: 2.00, keygen: 39.7 }
+      },
+      basisNote: 'Measured native silicon (John Servil blincs @ 5b6e809b, r2)'
+    },
+    {
+      id: 'slincs_144_b3',
+      name: 'SLINCS-144[BLAKE3]',
+      short: 'SLINCS-144[B3]',
+      family: 'blake3',
+      primitive: 'BLAKE3',
+      measured: false,
+      shape: 'diamond',
+      sig: 8348,
+      vk: 50,
+      budget: '10^9',
+      budgetNum: 1e9,
+      secU1: '144.0 b',
+      secU1Note: 'Std+QROM SUF-CMA (18 B nodes, TriFold); 159.5 b FORS',
+      secU15: '144.0 b',
+      secU15Warn: false,
+      secU15Note: '256-bit P (seed coll. 2^-157.3); 146.1 b MU-FORS; 71.6 b QROM',
+      r1cs: 6.83,
+      verCalls: 663,
+      signCalls: 314112,
+      kgCalls: 6504447,
+      hosts: {
+        m6:   { verify: 12.14, sign: 2.26, keygen: 44.5 },
+        zen5: { verify: 6.39,  sign: 0.88, keygen: 17.6 },
+        m4:   { verify: 13.65, sign: 2.61, keygen: 50.9 }
+      },
+      basisNote: 'Modeled from measured BLINCS scaled by exact r2 call ratios'
+    },
+    {
+      id: 'slincs_160_b3',
+      name: 'SLINCS-160[BLAKE3]',
+      short: 'SLINCS-160[B3]',
+      family: 'blake3',
+      primitive: 'BLAKE3',
+      measured: false,
+      shape: 'diamond',
+      sig: 10172,
+      vk: 52,
+      budget: '10^9',
+      budgetNum: 1e9,
+      secU1: '160.0 b',
+      secU1Note: 'Std+QROM SUF-CMA (20 B nodes, TriFold); 177.5 b FORS',
+      secU15: '157.3 b',
+      secU15Warn: false,
+      secU15Note: '256-bit P pairwise coll. 2^-157.3 (160 b node / 164.1 b MU-FORS)',
+      r1cs: 7.32,
+      verCalls: 711,
+      signCalls: 449831,
+      kgCalls: 7307263,
+      hosts: {
+        m6:   { verify: 13.02, sign: 3.23, keygen: 50.0 },
+        zen5: { verify: 6.85,  sign: 1.26, keygen: 19.7 },
+        m4:   { verify: 14.64, sign: 3.74, keygen: 57.1 }
+      },
+      basisNote: 'Modeled from measured BLINCS scaled by exact r2 call ratios'
+    },
+    {
+      id: 'slincs_144_keccak',
+      name: 'SLINCS-144[Keccak-256]',
+      short: 'SLINCS-144[Keccak]',
+      family: 'keccak',
+      primitive: 'Keccak-256',
+      measured: false,
+      shape: 'square',
+      sig: 8348,
+      vk: 50,
+      budget: '10^9',
+      budgetNum: 1e9,
+      secU1: '144.0 b',
+      secU1Note: 'Std+QROM SUF-CMA (18 B nodes, TriFold); 159.5 b FORS',
+      secU15: '144.0 b',
+      secU15Warn: false,
+      secU15Note: '256-bit P (seed coll. 2^-157.3); 146.1 b MU-FORS; 71.6 b QROM',
+      r1cs: 25.46,
+      verCalls: 663,
+      signCalls: 314112,
+      kgCalls: 6504447,
+      hosts: {
+        m6:   { verify: 86.36,  sign: 19.11, keygen: 378.7 },
+        zen5: { verify: 128.61, sign: 46.31, keygen: 947.8 },
+        m4:   { verify: 94.40,  sign: 23.00, keygen: 461.3 }
+      },
+      basisNote: 'Modeled on measured leanSPHINCS Keccak-256 ns/perm (same primitive)'
+    },
+    {
+      id: 'leansphincs_std',
+      name: 'leanSPHINCS (Standard)',
+      short: 'leanS (Std)',
+      family: 'keccak',
+      primitive: 'Keccak-256',
+      measured: true,
+      shape: 'square',
+      sig: 5646,
+      vk: 36,
+      budget: '340k',
+      budgetNum: 340000,
+      secU1: '143.0 b',
+      secU1Note: 'Lean 4 RPM SUF-CMA only (fixed 36 B msg; deterministic)',
+      secU15: '~94.2 b',
+      secU15Warn: true,
+      secU15Note: '144-bit seed P: multi-target floor 144 - log2(10^15) = 94.2 b',
+      r1cs: 31.83,
+      verCalls: 829,
+      signCalls: 76707,
+      kgCalls: 565258,
+      hosts: {
+        m6:   { verify: 107.99, sign: 4.67,  keygen: 32.9 },
+        zen5: { verify: 160.82, sign: 11.31, keygen: 82.4 },
+        m4:   { verify: 118.04, sign: 5.62,  keygen: 40.1 }
+      },
+      basisNote: 'Measured native silicon (leansphincs-rs 0.1.0, Profile::Standard)'
+    },
+    {
+      id: 'leansphincs_auto',
+      name: 'leanSPHINCS (Automated)',
+      short: 'leanS (Auto)',
+      family: 'keccak',
+      primitive: 'Keccak-256',
+      measured: false,
+      shape: 'square',
+      sig: 5646,
+      vk: 36,
+      budget: '32.6M',
+      budgetNum: 32610000,
+      secU1: '143.0 b',
+      secU1Note: 'Lean 4 RPM SUF-CMA only (fixed 36 B msg; 9 MiB cache)',
+      secU15: '~94.2 b',
+      secU15Warn: true,
+      secU15Note: '144-bit seed P: multi-target floor 144 - log2(10^15) = 94.2 b',
+      r1cs: 31.83,
+      verCalls: 829,
+      signCalls: 76452,
+      kgCalls: 144703488,
+      hosts: {
+        m6:   { verify: 107.99, sign: 4.65,  keygen: 8423.8 },
+        zen5: { verify: 160.82, sign: 11.27, keygen: 21085.2 },
+        m4:   { verify: 118.04, sign: 5.60,  keygen: 10263.3 }
+      },
+      basisNote: 'Modeled from measured leanS Std (256x full 2^18 top tree KeyGen)'
+    },
+    {
+      id: 'slincs_128_b2s',
+      name: 'SLINCS-128[BLAKE2s, BLAKE2b]',
+      short: 'SLINCS-128[B2s,2b]',
+      family: 'blake2',
+      primitive: 'B2s + B2b',
+      measured: false,
+      shape: 'triangle',
+      sig: 6656,
+      vk: 48,
+      budget: '10^9',
+      budgetNum: 1e9,
+      secU1: '128.0 b',
+      secU1Note: 'Std+QROM SUF-CMA (Pi_short=BLAKE2s, Pi_msg=BLAKE2b); 143.5 b FORS',
+      secU15: '128.0 b',
+      secU15Warn: false,
+      secU15Note: '256-bit P (seed coll. 2^-157.3); 133.2 b MU-FORS; 65.1 b QROM',
+      r1cs: 8.31,
+      verCalls: 562,
+      signCalls: 240836,
+      kgCalls: 5079041,
+      hosts: {
+        m6:   { verify: 35.19, sign: 15.02, keygen: 307.6 },
+        zen5: { verify: 35.54, sign: 14.55, keygen: 292.1 },
+        m4:   { verify: 39.46, sign: 16.67, keygen: 344.5 }
+      },
+      basisNote: 'Modeled on measured Bonsai scalar B2s/B2b (560 B2s + 2 B2b Verify)'
+    },
+    {
+      id: 'slincs_160_b2s',
+      name: 'SLINCS-160[BLAKE2s, BLAKE2b]',
+      short: 'SLINCS-160[B2s,2b]',
+      family: 'blake2',
+      primitive: 'B2s + B2b',
+      measured: false,
+      shape: 'triangle',
+      sig: 10172,
+      vk: 52,
+      budget: '10^9',
+      budgetNum: 1e9,
+      secU1: '160.0 b',
+      secU1Note: 'Std+QROM SUF-CMA (Pi_short=BLAKE2s, Pi_msg=BLAKE2b); 177.5 b FORS',
+      secU15: '157.3 b',
+      secU15Warn: false,
+      secU15Note: '256-bit P pairwise coll. 2^-157.3 (160 b node / 164.1 b MU-FORS)',
+      r1cs: 10.53,
+      verCalls: 713,
+      signCalls: 449835,
+      kgCalls: 7307265,
+      hosts: {
+        m6:   { verify: 44.64, sign: 28.06, keygen: 442.6 },
+        zen5: { verify: 45.08, sign: 27.18, keygen: 420.3 },
+        m4:   { verify: 50.05, sign: 31.13, keygen: 495.6 }
+      },
+      basisNote: 'Modeled on measured Bonsai scalar B2s/B2b (711 B2s + 2 B2b Verify)'
+    },
+    {
+      id: 'bonsai_reg',
+      name: 'Bonsai ZPQ-B2SB-160 (Regular)',
+      short: 'Bonsai (Reg)',
+      family: 'blake2',
+      primitive: 'BLAKE2s+2b',
+      measured: true,
+      shape: 'triangle',
+      sig: 7812,
+      vk: 40,
+      budget: '2.10M (2^21)',
+      budgetNum: 2097152,
+      secU1: '~160 b*',
+      secU1Note: 'Unproved target (weakest 0.1% keys 158.0 b; deterministic)',
+      secU15: '~110.2 b',
+      secU15Warn: true,
+      secU15Note: '160-bit seed S: multi-target floor 160 - log2(10^15) = 110.2 b',
+      r1cs: 10.80,
+      verCalls: 687,
+      signCalls: 181692,
+      kgCalls: 222236,
+      hosts: {
+        m6:   { verify: 43.39, sign: 11.02, keygen: 13.5 },
+        zen5: { verify: 43.72, sign: 10.75, keygen: 12.8 },
+        m4:   { verify: 48.90, sign: 12.25, keygen: 15.1 }
+      },
+      basisNote: 'Measured native silicon (valargroup/bonsai 0.4.0-rc.2 Regular)'
+    },
+    {
+      id: 'bonsai_cust',
+      name: 'Bonsai ZPQ-B2SB-160 (Custody)',
+      short: 'Bonsai (Cust)',
+      family: 'blake2',
+      primitive: 'BLAKE2s+2b',
+      measured: true,
+      shape: 'triangle',
+      sig: 7812,
+      vk: 40,
+      budget: '268M (2^28)',
+      budgetNum: 268435456,
+      secU1: '~160 b*',
+      secU1Note: 'Unproved target (163.5 b FORS; deterministic; 1.25 MiB cache)',
+      secU15: '~110.2 b',
+      secU15Warn: true,
+      secU15Note: '160-bit seed S: multi-target floor 160 - log2(10^15) = 110.2 b',
+      r1cs: 10.80,
+      verCalls: 687,
+      signCalls: 291037,
+      kgCalls: 28442631,
+      hosts: {
+        m6:   { verify: 43.40, sign: 18.21, keygen: 1729.9 },
+        zen5: { verify: 43.83, sign: 17.64, keygen: 1642.7 },
+        m4:   { verify: 48.66, sign: 20.21, keygen: 1937.0 }
+      },
+      basisNote: 'Measured native silicon (valargroup/bonsai 0.4.0-rc.2 Custody)'
+    },
+    {
+      id: 'slincs_128_sha2',
+      name: 'SLINCS-128[SHA-256]',
+      short: 'SLINCS-128[SHA2]',
+      family: 'sha2',
+      primitive: 'SHA-256',
+      measured: false,
+      shape: 'circle',
+      sig: 6656,
+      vk: 48,
+      budget: '10^9',
+      budgetNum: 1e9,
+      secU1: '128.0 b',
+      secU1Note: 'Std+QROM SUF-CMA (no SM-DSPR, 1-block compression); 143.5 b FORS',
+      secU15: '128.0 b',
+      secU15Warn: false,
+      secU15Note: '256-bit P (seed coll. 2^-157.3); 133.2 b MU-FORS; 65.1 b QROM',
+      r1cs: 14.04,
+      verCalls: 633,
+      signCalls: 251599,
+      kgCalls: 5423105,
+      hosts: {
+        m6:   { verify: 72.40, sign: 35.34, keygen: 602.5 },
+        zen5: { verify: 34.75, sign: 11.06, keygen: 187.8 },
+        m4:   { verify: 82.41, sign: 40.52, keygen: 688.2 }
+      },
+      basisNote: 'Modeled on measured SLH-DSA-SHA2-128s ns/call (same SHA-256 backend)'
+    },
+    {
+      id: 'slh_sha2_128s',
+      name: 'SLH-DSA-SHA2-128s',
+      short: 'SLH-SHA2-128s',
+      family: 'sha2',
+      primitive: 'SHA-256',
+      measured: true,
+      shape: 'circle',
+      sig: 7856,
+      vk: 32,
+      budget: '2^64',
+      budgetNum: 1.844e19,
+      secU1: '128.0 b',
+      secU1Note: 'FIPS 205 Cat. 1 (requires SM-DSPR & multi-block T_len); 133.8 b FORS',
+      secU15: '~78.2 b',
+      secU15Warn: true,
+      secU15Note: '128-bit PK.seed: multi-target floor 128 - log2(10^15) = 78.2 b',
+      r1cs: 86.46,
+      verCalls: 2158,
+      signCalls: 1754033,
+      kgCalls: 292352,
+      hosts: {
+        m6:   { verify: 246.81, sign: 246.35, keygen: 32.5 },
+        zen5: { verify: 118.45, sign: 77.13,  keygen: 10.1 },
+        m4:   { verify: 280.94, sign: 282.50, keygen: 37.1 }
+      },
+      basisNote: 'Measured native silicon (sphincsplus 7ec789a; AVX2 x86, C ref ARM64)'
+    },
+    {
+      id: 'slh_sha2_128f',
+      name: 'SLH-DSA-SHA2-128f',
+      short: 'SLH-SHA2-128f',
+      family: 'sha2',
+      primitive: 'SHA-256',
+      measured: true,
+      shape: 'circle',
+      sig: 17088,
+      vk: 32,
+      budget: '2^64',
+      budgetNum: 1.844e19,
+      secU1: '128.0 b',
+      secU1Note: 'FIPS 205 Cat. 1 fast profile (requires SM-DSPR & multi-block T_len)',
+      secU15: '~78.2 b',
+      secU15Warn: true,
+      secU15Note: '128-bit PK.seed: multi-target floor 128 - log2(10^15) = 78.2 b',
+      r1cs: 259.52,
+      verCalls: 6232,
+      signCalls: 106367,
+      kgCalls: 4568,
+      hosts: {
+        m6:   { verify: 713.48, sign: 11.87, keygen: 0.51 },
+        zen5: { verify: 316.00, sign: 3.76,  keygen: 0.16 },
+        m4:   { verify: 826.45, sign: 13.82, keygen: 0.59 }
+      },
+      basisNote: 'Measured native silicon (sphincsplus 7ec789a; AVX2 x86, C ref ARM64)'
+    },
+    {
+      id: 'slincs_128_shake',
+      name: 'SLINCS-128[Keccak/SHAKE]',
+      short: 'SLINCS-128[Keccak]',
+      family: 'keccak',
+      primitive: 'Keccak/SHAKE',
+      measured: false,
+      shape: 'diamond',
+      sig: 6656,
+      vk: 48,
+      budget: '10^9',
+      budgetNum: 1e9,
+      secU1: '128.0 b',
+      secU1Note: 'Std+QROM SUF-CMA (no SM-DSPR, 1-perm Keccak-f[1600]); 143.5 b FORS',
+      secU15: '128.0 b',
+      secU15Warn: false,
+      secU15Note: '256-bit P (seed coll. 2^-157.3); 133.2 b MU-FORS; 65.1 b QROM',
+      r1cs: 21.50,
+      verCalls: 560,
+      signCalls: 240832,
+      kgCalls: 5079039,
+      hosts: {
+        m6:   { verify: 72.95,  sign: 14.65, keygen: 295.7 },
+        zen5: { verify: 108.63, sign: 35.51, keygen: 740.1 },
+        m4:   { verify: 79.74,  sign: 17.63, keygen: 360.2 }
+      },
+      basisNote: 'Modeled on measured Keccak-f[1600] ns/perm (same primitive)'
+    },
+    {
+      id: 'slh_shake_128s',
+      name: 'SLH-DSA-SHAKE-128s',
+      short: 'SLH-SHAKE-128s',
+      family: 'keccak',
+      primitive: 'SHAKE256',
+      measured: false,
+      shape: 'diamond',
+      sig: 7856,
+      vk: 32,
+      budget: '2^64',
+      budgetNum: 1.844e19,
+      secU1: '128.0 b',
+      secU1Note: 'FIPS 205 Cat. 1 (requires SM-DSPR & multi-block T_len); 133.8 b FORS',
+      secU15: '~78.2 b',
+      secU15Warn: true,
+      secU15Note: '128-bit PK.seed: multi-target floor 128 - log2(10^15) = 78.2 b',
+      r1cs: 148.11,
+      verCalls: 2118,
+      signCalls: 1738672,
+      kgCalls: 289791,
+      hosts: {
+        m6:   { verify: 275.89, sign: 105.79, keygen: 16.9 },
+        zen5: { verify: 410.87, sign: 256.33, keygen: 42.2 },
+        m4:   { verify: 301.58, sign: 127.30, keygen: 20.6 }
+      },
+      basisNote: 'Modeled on measured Keccak-f[1600] ns/perm (exact FIPS 205 counts)'
+    },
+    {
+      id: 'slh_shake_128f',
+      name: 'SLH-DSA-SHAKE-128f',
+      short: 'SLH-SHAKE-128f',
+      family: 'keccak',
+      primitive: 'SHAKE256',
+      measured: false,
+      shape: 'diamond',
+      sig: 17088,
+      vk: 32,
+      budget: '2^64',
+      budgetNum: 1.844e19,
+      secU1: '128.0 b',
+      secU1Note: 'FIPS 205 Cat. 1 fast profile (requires SM-DSPR & multi-block T_len)',
+      secU15: '~78.2 b',
+      secU15Warn: true,
+      secU15Note: '128-bit PK.seed: multi-target floor 128 - log2(10^15) = 78.2 b',
+      r1cs: 444.60,
+      verCalls: 6113,
+      signCalls: 105409,
+      kgCalls: 4527,
+      hosts: {
+        m6:   { verify: 796.28,  sign: 6.41,  keygen: 0.26 },
+        zen5: { verify: 1185.85, sign: 15.54, keygen: 0.66 },
+        m4:   { verify: 870.43,  sign: 7.72,  keygen: 0.32 }
+      },
+      basisNote: 'Modeled on measured Keccak-f[1600] ns/perm (exact FIPS 205 counts)'
+    }
+  ];
+
+  // Single-alternative compare cohorts + explicit comparability role tags:
+  const ALTERNATIVES = [
+    { id: 'bonsai_reg',       label: 'Bonsai (Reg)',      cohort: ['bonsai_reg', 'blincs_128', 'slincs_128_b2s', 'slincs_160_b2s', 'slincs_160_b3'],
+      roles: { blincs_128: 'BLINCS', slincs_128_b2s: '128 · same Π', slincs_160_b2s: '160 · same Π', slincs_160_b3: '160 · B3' } },
+    { id: 'bonsai_cust',      label: 'Bonsai (Cust)',     cohort: ['bonsai_cust', 'blincs_128', 'slincs_128_b2s', 'slincs_160_b2s', 'slincs_160_b3'],
+      roles: { blincs_128: 'BLINCS', slincs_128_b2s: '128 · same Π', slincs_160_b2s: '160 · same Π', slincs_160_b3: '160 · B3' } },
+    { id: 'leansphincs_std',  label: 'leanSPHINCS (Std)', cohort: ['leansphincs_std', 'blincs_128', 'slincs_128_shake', 'slincs_144_keccak', 'slincs_144_b3'],
+      roles: { blincs_128: 'BLINCS', slincs_128_shake: '128 · same Π', slincs_144_keccak: '144 · same Π', slincs_144_b3: '144 · B3' } },
+    { id: 'leansphincs_auto', label: 'leanSPHINCS (Auto)',cohort: ['leansphincs_auto', 'blincs_128', 'slincs_128_shake', 'slincs_144_keccak', 'slincs_144_b3'],
+      roles: { blincs_128: 'BLINCS', slincs_128_shake: '128 · same Π', slincs_144_keccak: '144 · same Π', slincs_144_b3: '144 · B3' } },
+    { id: 'slh_sha2_128s',    label: 'SLH-DSA-SHA2-128s', cohort: ['slh_sha2_128s', 'blincs_128', 'slincs_128_sha2'],
+      roles: { blincs_128: 'BLINCS (128 · B3)', slincs_128_sha2: '128 · same Π' } },
+    { id: 'slh_sha2_128f',    label: 'SLH-DSA-SHA2-128f', cohort: ['slh_sha2_128f', 'blincs_128', 'slincs_128_sha2'],
+      roles: { blincs_128: 'BLINCS (128 · B3)', slincs_128_sha2: '128 · same Π' } },
+    { id: 'slh_shake_128s',   label: 'SLH-DSA-SHAKE-128s',cohort: ['slh_shake_128s', 'blincs_128', 'slincs_128_shake'],
+      roles: { blincs_128: 'BLINCS (128 · B3)', slincs_128_shake: '128 · same Π' } },
+    { id: 'slh_shake_128f',   label: 'SLH-DSA-SHAKE-128f',cohort: ['slh_shake_128f', 'blincs_128', 'slincs_128_shake'],
+      roles: { blincs_128: 'BLINCS (128 · B3)', slincs_128_shake: '128 · same Π' } }
+  ];
+  const altById = Object.fromEntries(ALTERNATIVES.map(a => [a.id, a]));
+  const SLINCS_ORDER = ['blincs_128', 'slincs_144_b3', 'slincs_160_b3', 'slincs_128_sha2', 'slincs_128_shake', 'slincs_144_keccak', 'slincs_128_b2s', 'slincs_160_b2s'];
+
+  const PRESETS = {
+    all:      () => new Set(SCHEMES.map(s => s.id)),
+    matched:  () => new Set(SCHEMES.filter(s => s.family !== 'blake3').map(s => s.id)),
+    n128:     () => new Set(['blincs_128', 'slincs_128_sha2', 'slh_sha2_128s', 'slh_sha2_128f', 'slincs_128_shake', 'slh_shake_128s', 'slh_shake_128f']),
+    n144:     () => new Set(['blincs_128', 'slincs_144_b3', 'slincs_128_shake', 'slincs_144_keccak', 'leansphincs_std', 'leansphincs_auto']),
+    n160:     () => new Set(['blincs_128', 'slincs_160_b3', 'slincs_128_b2s', 'slincs_160_b2s', 'bonsai_reg', 'bonsai_cust']),
+    blake3:   () => new Set(['blincs_128', 'slincs_144_b3', 'slincs_160_b3']),
+    measured: () => new Set(SCHEMES.filter(s => s.measured).map(s => s.id)),
+    none:     () => new Set()
+  };
+
+  const state = {
+    host: 'm6',
+    enabled: new Set(SCHEMES.map(s => s.id)),
+    preset: 'all',
+    selectedAlt: null,
+    pinned: 'blincs_128',
+    hovered: null,
+    showFrontiers: true,
+    showCurve: true,
+    showLoop: true
+  };
+
+  // Unfolded 3-way orthographic geometry inside 920 x 715 viewBox
+  // Origin O = (OX, OY) is the ideal corner for all 3 planes:
+  //   Hero (top-right):   Verify (right, OX..OX+WV) vs Sig Size (up, OY..OY-HS)
+  //   Left wing:          Sign (left, OX..OX-WS)    vs Sig Size (up, OY..OY-HS)
+  //   Bottom wing:        Verify (right, OX..OX+WV) vs Sign (down, OY..OY+WS)
+  //   Bottom-left quad:   quarter-circle alignment arcs connecting Sign_left <-> Sign_down!
+  const G = {
+    OX: 315,
+    OY: 390,
+    WV: 560, // Verify axis width (right)
+    HS: 335, // Sig size axis height (up)
+    WS: 255  // Sign axis length (left & down)
+  };
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const el = (tag, attrs = {}, text = null) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+    if (text !== null) n.textContent = text;
+    return n;
+  };
+  const clear = (node) => { while (node.firstChild) node.removeChild(node.firstChild); };
+
+  const famById = Object.fromEntries(FAMILIES.map(f => [f.id, f]));
+  const schemeById = Object.fromEntries(SCHEMES.map(s => [s.id, s]));
+
+  function metrics(s, host = state.host) {
+    const h = s.hosts[host];
+    return { sig: s.sig, verify: h.verify, sign: h.sign, keygen: h.keygen };
+  }
+
+  function fmtUs(v) { return v < 10 ? v.toFixed(2) + ' \u00b5s' : v < 100 ? v.toFixed(1) + ' \u00b5s' : Math.round(v) + ' \u00b5s'; }
+  function fmtMs(v) {
+    if (v >= 1000) return (v / 1000).toFixed(2) + ' s';
+    if (v >= 100)  return Math.round(v) + ' ms';
+    if (v >= 10)   return v.toFixed(1) + ' ms';
+    return v.toFixed(2) + ' ms';
+  }
+  function fmtBytes(b) { return b.toLocaleString('en-US') + ' B'; }
+  function fmtDelta(val, base) {
+    const d = ((val - base) / base) * 100;
+    const sign = d >= 0 ? '+' : '';
+    if (Math.abs(d) >= 1000) return '(' + sign + Math.round(d).toLocaleString('en-US') + '%)';
+    return '(' + sign + d.toFixed(1) + '%)';
+  }
+
+  function computePareto3D(list) {
+    return list.filter(a => {
+      const ma = metrics(a);
+      return !list.some(b => {
+        if (b.id === a.id) return false;
+        const mb = metrics(b);
+        return mb.sig <= ma.sig && mb.verify <= ma.verify && mb.sign <= ma.sign &&
+               (mb.sig < ma.sig || mb.verify < ma.verify || mb.sign < ma.sign);
+      });
+    });
+  }
+
+  function dominatorsOf(target, list) {
+    const mt = metrics(target);
+    return list.filter(b => {
+      if (b.id === target.id) return false;
+      const mb = metrics(b);
+      return mb.sig <= mt.sig && mb.verify <= mt.verify && mb.sign <= mt.sign &&
+             (mb.sig < mt.sig || mb.verify < mt.verify || mb.sign < mt.sign);
+    });
+  }
+
+  function computeScales(active) {
+    const list = active.length > 0 ? active : SCHEMES;
+    let minV = Infinity, maxV = -Infinity;
+    let minS = Infinity, maxS = -Infinity;
+    let minG = Infinity, maxG = -Infinity;
+    for (const s of list) {
+      const m = metrics(s);
+      if (m.verify < minV) minV = m.verify;
+      if (m.verify > maxV) maxV = m.verify;
+      if (m.sig < minS) minS = m.sig;
+      if (m.sig > maxS) maxS = m.sig;
+      if (m.sign < minG) minG = m.sign;
+      if (m.sign > maxG) maxG = m.sign;
+    }
+    const padLog = (lo, hi, fLo, fHi) => {
+      const l0 = Math.log10(lo), l1 = Math.log10(hi);
+      const span = Math.max(0.28, l1 - l0);
+      return [Math.pow(10, l0 - span * fLo), Math.pow(10, l1 + span * fHi)];
+    };
+    const [vLo, vHi] = padLog(minV, maxV, 0.14, 0.14);
+    const [sLo, sHi] = padLog(minS, maxS, 0.14, 0.15);
+    const [gLo, gHi] = padLog(minG, maxG, 0.14, 0.14);
+    const mapLog = (val, lo, hi, span) => ((Math.log10(val) - Math.log10(lo)) / (Math.log10(hi) - Math.log10(lo))) * span;
+
+    return {
+      vLo, vHi, sLo, sHi, gLo, gHi,
+      dataRange: { minV, maxV, minS, maxS, minG, maxG },
+      xVer:  (v) => G.OX + mapLog(v, vLo, vHi, G.WV),
+      ySig:  (s) => G.OY - mapLog(s, sLo, sHi, G.HS),
+      xSign: (g) => G.OX - mapLog(g, gLo, gHi, G.WS),
+      ySign: (g) => G.OY + mapLog(g, gLo, gHi, G.WS),
+      rSign: (g) => mapLog(g, gLo, gHi, G.WS)
+    };
+  }
+
+  function pickLogTicks(lo, hi, candidates) {
+    return candidates.filter(t => t >= lo * 1.01 && t <= hi * 0.99);
+  }
+
+  function makeMarker(shape, cx, cy, r, color, measured, isHero) {
+    const fill = measured ? color : '#ffffff';
+    const sw = measured ? (isHero ? 1.8 : 1.3) : (isHero ? 2.4 : 2.0);
+    const stroke = measured ? '#ffffff' : color;
+    if (shape === 'circle') {
+      return el('circle', { cx, cy, r, fill, stroke, 'stroke-width': sw });
+    }
+    if (shape === 'square') {
+      const a = r * 1.65;
+      return el('rect', { x: cx - a / 2, y: cy - a / 2, width: a, height: a, rx: 1.5, fill, stroke, 'stroke-width': sw });
+    }
+    if (shape === 'diamond') {
+      const d = r * 1.28;
+      const pts = `${cx},${cy - d} ${cx + d},${cy} ${cx},${cy + d} ${cx - d},${cy}`;
+      return el('polygon', { points: pts, fill, stroke, 'stroke-width': sw, 'stroke-linejoin': 'round' });
+    }
+    // triangle
+    const h = r * 1.32;
+    const w = r * 1.28;
+    const pts = `${cx},${cy - h} ${cx + w},${cy + h * 0.78} ${cx - w},${cy + h * 0.78}`;
+    return el('polygon', { points: pts, fill, stroke, 'stroke-width': sw, 'stroke-linejoin': 'round' });
+  }
+
+  // Multi-ring collision-free label placer inside a bounded plane rectangle
+  function placeLabels(items, bounds, obstacles) {
+    const placed = [];
+    const charW = 6.2;
+    const h = 13.5;
+    const pad = 2.5;
+    const candOffsets = [
+      [11, 3.5, 'start'], [-11, 3.5, 'end'], [0, -11, 'middle'], [0, 17, 'middle'],
+      [11, -10, 'start'], [-11, -10, 'end'], [11, 16, 'start'], [-11, 16, 'end'],
+      [18, -18, 'start'], [-18, -18, 'end'], [18, 22, 'start'], [-18, 22, 'end'],
+      [0, -24, 'middle'], [0, 30, 'middle'], [26, 3.5, 'start'], [-26, 3.5, 'end'],
+      [26, -24, 'start'], [-26, -24, 'end'], [26, 28, 'start'], [-26, 28, 'end'],
+      [0, -38, 'middle'], [0, 44, 'middle'], [14, -36, 'start'], [-14, -36, 'end'],
+      [14, 42, 'start'], [-14, 42, 'end'], [36, -14, 'start'], [-36, -14, 'end'],
+      [36, 18, 'start'], [-36, 18, 'end'], [0, -52, 'middle'], [0, 58, 'middle'],
+      [24, -48, 'start'], [-24, -48, 'end'], [24, 54, 'start'], [-24, 54, 'end'],
+      [48, -32, 'start'], [-48, -32, 'end'], [48, 36, 'start'], [-48, 36, 'end'],
+      [0, -66, 'middle'], [0, 72, 'middle'], [40, -58, 'start'], [-40, -58, 'end'],
+      [40, 64, 'start'], [-40, 64, 'end'], [64, -18, 'start'], [-64, -18, 'end'],
+      [64, 22, 'start'], [-64, 22, 'end'], [0, -82, 'middle'], [0, 88, 'middle'],
+      [60, -48, 'start'], [-60, -48, 'end'], [60, 52, 'start'], [-60, 52, 'end'],
+      [82, 3.5, 'start'], [-82, 3.5, 'end'], [82, -32, 'start'], [-82, -32, 'end'],
+      [82, 36, 'start'], [-82, 36, 'end'], [0, -98, 'middle'], [0, 104, 'middle'],
+      [48, -78, 'start'], [-48, -78, 'end'], [48, 82, 'start'], [-48, 82, 'end']
+    ];
+    const intersects = (a, b) => !(a.x2 + pad <= b.x1 || b.x2 + pad <= a.x1 || a.y2 + pad <= b.y1 || b.y2 + pad <= a.y1);
+
+    const ordered = [...items].sort((a, b) => (b.priority - a.priority) || (a.x - b.x));
+    for (const it of ordered) {
+      const w = Math.max(36, it.text.length * charW + 4);
+      let best = null;
+      let bestScore = Infinity;
+      for (let idx = 0; idx < candOffsets.length; idx++) {
+        const [dx, dy, anchor] = candOffsets[idx];
+        const tx = it.x + dx;
+        const ty = it.y + dy;
+        const x1 = anchor === 'start' ? tx : anchor === 'end' ? tx - w : tx - w / 2;
+        const x2 = x1 + w;
+        const y1 = ty - h * 0.78;
+        const y2 = y1 + h;
+        const box = { x1, y1, x2, y2 };
+        let penalty = Math.hypot(dx, dy) * 0.6;
+        if (x1 < bounds.x1 || x2 > bounds.x2 || y1 < bounds.y1 || y2 > bounds.y2) penalty += 1500;
+        for (const p of placed) if (intersects(box, p.box)) penalty += 5000;
+        for (const o of obstacles) {
+          if (o.id === it.id) continue;
+          const ob = { x1: o.x - 5.5, y1: o.y - 5.5, x2: o.x + 5.5, y2: o.y + 5.5 };
+          if (intersects(box, ob)) penalty += 500;
+        }
+        if (penalty < bestScore) {
+          bestScore = penalty;
+          best = { ...it, tx, ty, anchor, box, dist: Math.hypot(dx, dy) };
+          if (penalty < 14) break;
+        }
+      }
+      placed.push(best);
+    }
+    return placed;
+  }
+
+  function stepFrontierPaths(pts, getX, getY, xEdge, yEdge) {
+    if (pts.length === 0) return null;
+    // Keep 2D nondominated (lower mx, lower my in metric space)
+    const sorted = [...pts].sort((a, b) => a.mx - b.mx || a.my - b.my);
+    const nd = [];
+    let bestY = Infinity;
+    for (const p of sorted) {
+      if (p.my < bestY - 1e-9) { nd.push(p); bestY = p.my; }
+    }
+    if (nd.length === 0) return null;
+    // Full border-to-border staircase (works even when 1 point dominates the entire plane!)
+    const x0 = getX(nd[0].mx), y0 = getY(nd[0].my);
+    const line = [`M ${x0.toFixed(1)} ${yEdge.toFixed(1)}`, `L ${x0.toFixed(1)} ${y0.toFixed(1)}`];
+    for (let i = 1; i < nd.length; i++) {
+      const xi = getX(nd[i].mx), yi = getY(nd[i].my), yPrev = getY(nd[i - 1].my);
+      line.push(`L ${xi.toFixed(1)} ${yPrev.toFixed(1)}`);
+      line.push(`L ${xi.toFixed(1)} ${yi.toFixed(1)}`);
+    }
+    const yLast = getY(nd[nd.length - 1].my);
+    line.push(`L ${xEdge.toFixed(1)} ${yLast.toFixed(1)}`);
+    const lineD = line.join(' ');
+    // Dominated-region polygon behind the frontier (toward xEdge, yEdge)
+    const fillD = `${lineD} L ${xEdge.toFixed(1)} ${yEdge.toFixed(1)} Z`;
+    return { lineD, fillD };
+  }
+
+  const L = {
+    planes:    document.getElementById('layer-planes'),
+    grid:      document.getElementById('layer-grid'),
+    frontiers: document.getElementById('layer-frontiers'),
+    loop:      document.getElementById('layer-loop'),
+    axes:      document.getElementById('layer-axes'),
+    points:    document.getElementById('layer-points'),
+    labels:    document.getElementById('layer-labels')
+  };
+
+  function renderPlotAndInspector() {
+    const active = SCHEMES.filter(s => state.enabled.has(s.id));
+    const frontier3D = new Set(computePareto3D(active).map(s => s.id));
+    const focusId = state.hovered || (state.enabled.has(state.pinned) ? state.pinned : (active[0] ? active[0].id : null));
+    const focusScheme = focusId ? schemeById[focusId] : null;
+    const S = computeScales(active);
+
+    Object.values(L).forEach(clear);
+
+    // 1. Archival paper planes
+    L.planes.appendChild(el('rect', { x: G.OX, y: G.OY - G.HS, width: G.WV, height: G.HS, fill: 'var(--plane-hero)' }));
+    L.planes.appendChild(el('rect', { x: G.OX - G.WS, y: G.OY - G.HS, width: G.WS, height: G.HS, fill: 'var(--plane-wing)' }));
+    L.planes.appendChild(el('rect', { x: G.OX, y: G.OY, width: G.WV, height: G.WS, fill: 'var(--plane-wing)' }));
+
+    L.planes.appendChild(el('text', { x: G.OX + G.WV - 8, y: G.OY - G.HS + 16, 'text-anchor': 'end', class: 'plane-tag' }, 'VERIFY TIME \u00d7 SIG SIZE (HERO)'));
+    L.planes.appendChild(el('text', { x: G.OX - G.WS + 8, y: G.OY - G.HS + 16, 'text-anchor': 'start', class: 'plane-tag' }, 'SIGN TIME \u00d7 SIG SIZE'));
+    L.planes.appendChild(el('text', { x: G.OX + G.WV - 8, y: G.OY + G.WS - 8, 'text-anchor': 'end', class: 'plane-tag' }, 'VERIFY TIME \u00d7 SIGN TIME'));
+
+    // 2. Grid lines, ticks, and quarter-circle alignment arcs
+    const verTicks  = pickLogTicks(S.vLo, S.vHi, [5, 10, 20, 50, 100, 200, 500, 1000]);
+    const sigTicks  = pickLogTicks(S.sLo, S.sHi, [5000, 6000, 8000, 10000, 14000, 18000]);
+    const signTicks = pickLogTicks(S.gLo, S.gHi, [0.5, 1, 2, 5, 10, 20, 50, 100, 200, 300]);
+
+    for (const v of verTicks) {
+      const x = S.xVer(v);
+      L.grid.appendChild(el('line', { x1: x, y1: G.OY - G.HS, x2: x, y2: G.OY + G.WS, class: 'grid-line' }));
+      L.axes.appendChild(el('line', { x1: x, y1: G.OY - 3, x2: x, y2: G.OY + 3, class: 'spine-axis' }));
+      L.axes.appendChild(el('text', { x, y: G.OY + 14, 'text-anchor': 'middle', class: 'tick-lbl halo-wing' }, String(v)));
+    }
+    for (const s of sigTicks) {
+      const y = S.ySig(s);
+      L.grid.appendChild(el('line', { x1: G.OX - G.WS, y1: y, x2: G.OX + G.WV, y2: y, class: 'grid-line' }));
+      L.axes.appendChild(el('line', { x1: G.OX - 3, y1: y, x2: G.OX + 3, y2: y, class: 'spine-axis' }));
+      L.axes.appendChild(el('text', { x: G.OX - 7, y: y + 3.5, 'text-anchor': 'end', class: 'tick-lbl halo-wing' }, (s / 1000).toFixed(0) + 'k'));
+    }
+    for (const g of signTicks) {
+      const xl = S.xSign(g);
+      const yd = S.ySign(g);
+      const r  = S.rSign(g);
+      L.grid.appendChild(el('line', { x1: xl, y1: G.OY - G.HS, x2: xl, y2: G.OY, class: 'grid-line' }));
+      L.grid.appendChild(el('line', { x1: G.OX, y1: yd, x2: G.OX + G.WV, y2: yd, class: 'grid-line' }));
+      L.grid.appendChild(el('path', {
+        d: `M ${xl.toFixed(1)} ${G.OY} A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 0 ${G.OX} ${yd.toFixed(1)}`,
+        fill: 'none', stroke: '#e8e5dc', 'stroke-width': 0.85, 'stroke-dasharray': '2 3'
+      }));
+      L.axes.appendChild(el('line', { x1: xl, y1: G.OY - 3, x2: xl, y2: G.OY + 3, class: 'spine-axis' }));
+      L.axes.appendChild(el('text', { x: xl, y: G.OY + 14, 'text-anchor': 'middle', class: 'tick-lbl halo-paper' }, String(g)));
+      L.axes.appendChild(el('line', { x1: G.OX - 3, y1: yd, x2: G.OX + 3, y2: yd, class: 'spine-axis' }));
+      L.axes.appendChild(el('text', { x: G.OX - 7, y: yd + 3.5, 'text-anchor': 'end', class: 'tick-lbl halo-paper' }, String(g)));
+    }
+
+    // 3. Axes spines, Tufte range frames, and axis titles
+    L.axes.appendChild(el('line', { x1: G.OX - G.WS, y1: G.OY, x2: G.OX + G.WV, y2: G.OY, class: 'spine-axis' }));
+    L.axes.appendChild(el('line', { x1: G.OX, y1: G.OY - G.HS, x2: G.OX, y2: G.OY + G.WS, class: 'spine-axis' }));
+
+    const dr = S.dataRange;
+    L.axes.appendChild(el('line', { x1: S.xVer(dr.minV), y1: G.OY, x2: S.xVer(dr.maxV), y2: G.OY, class: 'range-frame' }));
+    L.axes.appendChild(el('line', { x1: G.OX, y1: S.ySig(dr.minS), x2: G.OX, y2: S.ySig(dr.maxS), class: 'range-frame' }));
+    L.axes.appendChild(el('line', { x1: S.xSign(dr.minG), y1: G.OY, x2: S.xSign(dr.maxG), y2: G.OY, class: 'range-frame' }));
+    L.axes.appendChild(el('line', { x1: G.OX, y1: S.ySign(dr.minG), x2: G.OX, y2: S.ySign(dr.maxG), class: 'range-frame' }));
+
+    L.axes.appendChild(el('text', { x: G.OX + G.WV, y: G.OY + 29, 'text-anchor': 'end', class: 'axis-title' }, `64 B Verify Time (${HOSTS[state.host].label}, \u00b5s, log) \u2192`));
+    L.axes.appendChild(el('text', { x: G.OX - 8, y: G.OY - G.HS - 10, 'text-anchor': 'end', class: 'axis-title' }, '\u2191 Signature Size (bytes, log)'));
+    L.axes.appendChild(el('text', { x: G.OX - G.WS, y: G.OY + 29, 'text-anchor': 'start', class: 'axis-title' }, '\u2190 64 B Sign (ms, log)'));
+    L.axes.appendChild(el('text', { x: G.OX - 8, y: G.OY + G.WS + 14, 'text-anchor': 'end', class: 'axis-title' }, '\u2193 64 B Sign (ms, log)'));
+    L.axes.appendChild(el('text', { x: G.OX - 132, y: G.OY + 126, 'text-anchor': 'middle', class: 'fold-caption' }, 'Quarter-circle arcs align'));
+    L.axes.appendChild(el('text', { x: G.OX - 132, y: G.OY + 140, 'text-anchor': 'middle', class: 'fold-caption' }, 'Sign time across wings'));
+
+    // Origin ideal-corner marker
+    L.axes.appendChild(el('circle', { cx: G.OX, cy: G.OY, r: 4.5, fill: '#ffffff', stroke: 'var(--blake3)', 'stroke-width': 1.6 }));
+    L.axes.appendChild(el('circle', { cx: G.OX, cy: G.OY, r: 1.8, fill: 'var(--blake3)' }));
+    L.axes.appendChild(el('text', { x: G.OX + 8, y: G.OY - 7, class: 'origin-tag halo-hero' }, 'Ideal corner (smaller & faster)'));
+
+    // 4. Optional 2D step frontiers & BLAKE3 N=128->144->160 curve
+    if (state.showFrontiers && active.length >= 1) {
+      const heroPts = active.map(s => ({ mx: metrics(s).verify, my: metrics(s).sig }));
+      const leftPts = active.map(s => ({ mx: metrics(s).sign,   my: metrics(s).sig }));
+      const botPts  = active.map(s => ({ mx: metrics(s).verify, my: metrics(s).sign }));
+      const fH = stepFrontierPaths(heroPts, S.xVer,  S.ySig,  G.OX + G.WV, G.OY - G.HS);
+      const fL = stepFrontierPaths(leftPts, S.xSign, S.ySig,  G.OX - G.WS, G.OY - G.HS);
+      const fB = stepFrontierPaths(botPts,  S.xVer,  S.ySign, G.OX + G.WV, G.OY + G.WS);
+      for (const f of [fH, fL, fB]) {
+        if (!f) continue;
+        L.frontiers.appendChild(el('path', { d: f.fillD, class: 'step-frontier-fill' }));
+        L.frontiers.appendChild(el('path', { d: f.lineD, class: 'step-frontier' }));
+      }
+    }
+
+    if (state.showCurve) {
+      const b3 = ['blincs_128', 'slincs_144_b3', 'slincs_160_b3'].filter(id => state.enabled.has(id)).map(id => schemeById[id]);
+      if (b3.length >= 2) {
+        const poly = (pts) => pts.map(([x, y], i) => `${i === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+        L.frontiers.appendChild(el('path', { d: poly(b3.map(s => [S.xVer(metrics(s).verify), S.ySig(metrics(s).sig)])), class: 'family-curve' }));
+        L.frontiers.appendChild(el('path', { d: poly(b3.map(s => [S.xSign(metrics(s).sign),  S.ySig(metrics(s).sig)])), class: 'family-curve' }));
+        L.frontiers.appendChild(el('path', { d: poly(b3.map(s => [S.xVer(metrics(s).verify), S.ySign(metrics(s).sign)])), class: 'family-curve' }));
+      }
+    }
+
+    // 5. Cross-wing projection trace loop for focused scheme
+    if (state.showLoop && focusScheme && state.enabled.has(focusScheme.id)) {
+      const m = metrics(focusScheme);
+      const col = famById[focusScheme.family].color;
+      const xv = S.xVer(m.verify);
+      const ys = S.ySig(m.sig);
+      const xl = S.xSign(m.sign);
+      const yd = S.ySign(m.sign);
+      const r  = S.rSign(m.sign);
+      const loopD = [
+        `M ${xv.toFixed(1)} ${ys.toFixed(1)}`,
+        `L ${xl.toFixed(1)} ${ys.toFixed(1)}`,
+        `L ${xl.toFixed(1)} ${G.OY}`,
+        `A ${r.toFixed(1)} ${r.toFixed(1)} 0 0 0 ${G.OX} ${yd.toFixed(1)}`,
+        `L ${xv.toFixed(1)} ${yd.toFixed(1)}`,
+        `Z`
+      ].join(' ');
+      L.loop.appendChild(el('path', {
+        d: loopD, fill: 'none', stroke: col, 'stroke-width': 1.5,
+        'stroke-opacity': 0.55, 'stroke-dasharray': '5 3'
+      }));
+      // Axis coordinate badges for focused scheme
+      L.loop.appendChild(el('text', { x: xv, y: G.OY - 5, 'text-anchor': 'middle', fill: col, class: 'coord-tag halo-hero' }, fmtUs(m.verify)));
+      L.loop.appendChild(el('text', { x: G.OX + 6, y: ys + 3.5, 'text-anchor': 'start', fill: col, class: 'coord-tag halo-hero' }, fmtBytes(m.sig)));
+      L.loop.appendChild(el('text', { x: xl, y: G.OY - 5, 'text-anchor': 'middle', fill: col, class: 'coord-tag halo-wing' }, fmtMs(m.sign)));
+    }
+
+    // 6. Plot points across all three planes + collision-free labels
+    const heroItems = [], leftItems = [], botItems = [];
+    for (const s of active) {
+      const m = metrics(s);
+      const fam = famById[s.family];
+      const isF = frontier3D.has(s.id);
+      const isFocus = focusScheme && focusScheme.id === s.id;
+      const isHeroScheme = s.id === 'blincs_128';
+      const r = isFocus ? 7.2 : isHeroScheme ? 6.6 : isF ? 5.8 : 5.0;
+      const op = focusScheme && !isFocus ? 0.72 : 1.0;
+
+      const coords = [
+        { plane: 'hero', x: S.xVer(m.verify), y: S.ySig(m.sig), arr: heroItems },
+        { plane: 'left', x: S.xSign(m.sign),  y: S.ySig(m.sig), arr: leftItems },
+        { plane: 'bot',  x: S.xVer(m.verify), y: S.ySign(m.sign), arr: botItems }
+      ];
+      for (const c of coords) {
+        const g = el('g', { class: 'pt-node', opacity: op, tabindex: 0, 'data-id': s.id });
+        if (isFocus) {
+          g.appendChild(el('circle', { cx: c.x, cy: c.y, r: r + 4.5, fill: fam.color, 'fill-opacity': 0.14 }));
+        }
+        g.appendChild(makeMarker(s.shape, c.x, c.y, r, fam.color, s.measured, isHeroScheme));
+        g.addEventListener('mouseenter', () => { state.hovered = s.id; renderPlotAndInspector(); });
+        g.addEventListener('mouseleave', () => { state.hovered = null; renderPlotAndInspector(); });
+        g.addEventListener('click', () => { state.pinned = s.id; render(); });
+        L.points.appendChild(g);
+
+        c.arr.push({
+          id: s.id, x: c.x, y: c.y, text: s.short,
+          cls: `pt-label ${fam.cls} ${isHeroScheme ? 'is-hero' : ''}`,
+          priority: (isFocus ? 100 : 0) + (isHeroScheme ? 50 : 0) + (isF ? 20 : 0) + (s.measured ? 5 : 0)
+        });
+      }
+    }
+
+    const drawLabels = (items, bounds, haloCls) => {
+      const placed = placeLabels(items, bounds, items);
+      for (const p of placed) {
+        if (p.dist > 17) {
+          L.labels.appendChild(el('line', { x1: p.x, y1: p.y, x2: p.tx, y2: p.ty - 3, class: 'leader-line' }));
+        }
+        L.labels.appendChild(el('text', {
+          x: p.tx, y: p.ty, 'text-anchor': p.anchor,
+          class: `${p.cls} ${haloCls}`
+        }, p.text));
+      }
+    };
+    drawLabels(heroItems, { x1: G.OX + 6, y1: G.OY - G.HS + 22, x2: G.OX + G.WV - 4, y2: G.OY - 18 }, 'halo-hero');
+    drawLabels(leftItems, { x1: G.OX - G.WS + 2, y1: G.OY - G.HS + 18, x2: G.OX - 18, y2: G.OY - 6 }, 'halo-wing');
+    drawLabels(botItems,  { x1: G.OX + 6, y1: G.OY + 22, x2: G.OX + G.WV - 4, y2: G.OY + G.WS - 14 }, 'halo-wing');
+
+    renderInspector(active, frontier3D, focusScheme);
+    return { active, frontier3D, focusScheme };
+  }
+
+  function render() {
+    const { active, frontier3D, focusScheme } = renderPlotAndInspector();
+    renderAlgoPanel(active, focusScheme);
+    renderTable(active, frontier3D, focusScheme);
+  }
+
+  function selectAlternative(altId) {
+    if (state.selectedAlt === altId) {
+      // Clicking active alternative again returns cleanly to full overview
+      state.selectedAlt = null;
+      state.preset = 'all';
+      state.enabled = PRESETS.all();
+      state.pinned = 'blincs_128';
+      updateUrlQuery(null, null);
+    } else {
+      const alt = altById[altId];
+      if (!alt) return;
+      state.selectedAlt = altId;
+      state.preset = 'custom';
+      state.enabled = new Set(alt.cohort);
+      state.pinned = altId;
+      updateUrlQuery('compare', altId);
+    }
+    updatePresetButtons();
+    render();
+  }
+
+  function updateUrlQuery(key, val) {
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.delete('compare');
+      u.searchParams.delete('preset');
+      if (key && val) u.searchParams.set(key, val);
+      window.history.replaceState({}, '', u.toString());
+    } catch (_) {}
+  }
+
+  function swatchSvg(s) {
+    const col = famById[s.family].color;
+    const fill = s.measured ? col : '#ffffff';
+    const stroke = s.measured ? col : col;
+    const sw = s.measured ? 0 : 1.7;
+    if (s.shape === 'circle') {
+      return `<svg width="11" height="11"><circle cx="5.5" cy="5.5" r="3.9" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/></svg>`;
+    }
+    if (s.shape === 'square') {
+      return `<svg width="11" height="11"><rect x="1.8" y="1.8" width="7.4" height="7.4" rx="1.2" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/></svg>`;
+    }
+    if (s.shape === 'diamond') {
+      return `<svg width="11" height="11"><polygon points="5.5,1 10,5.5 5.5,10 1,5.5" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/></svg>`;
+    }
+    return `<svg width="11" height="11"><polygon points="5.5,1.2 10,9.4 1,9.4" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/></svg>`;
+  }
+
+  function renderAlgoPanel(active, focusScheme) {
+    const cntEl = document.getElementById('active-cnt');
+    if (cntEl) cntEl.textContent = `${active.length}/${SCHEMES.length}`;
+
+    const activeAlt = state.selectedAlt ? altById[state.selectedAlt] : null;
+    const panel = document.getElementById('algo-panel');
+    panel.innerHTML = '';
+
+    const makeRow = (s, isAlt) => {
+      const on = state.enabled.has(s.id);
+      const isPin = focusScheme && focusScheme.id === s.id;
+      const isHero = s.id === 'blincs_128';
+      const row = document.createElement('div');
+      row.className = 'algo-row' + (isPin ? ' is-pinned' : '') + (!on ? ' is-off' : '') + (isHero ? ' is-hero' : '');
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.className = 'algo-cb';
+      cb.checked = on;
+      cb.setAttribute('aria-label', `Toggle ${s.name}`);
+      cb.addEventListener('click', (ev) => { ev.stopPropagation(); });
+      cb.addEventListener('change', (ev) => {
+        ev.stopPropagation();
+        if (cb.checked) state.enabled.add(s.id); else state.enabled.delete(s.id);
+        if (state.hovered === s.id && !cb.checked) state.hovered = null;
+        state.preset = 'custom';
+        updatePresetButtons();
+        render();
+      });
+
+      const sw = document.createElement('span');
+      sw.className = 'algo-swatch';
+      sw.innerHTML = swatchSvg(s);
+
+      const nm = document.createElement('span');
+      nm.className = 'algo-name';
+      nm.textContent = isAlt ? altById[s.id].label : s.short;
+      nm.title = s.name;
+      nm.addEventListener('click', () => {
+        if (!state.enabled.has(s.id)) state.enabled.add(s.id);
+        state.pinned = s.id;
+        render();
+      });
+
+      row.appendChild(cb);
+      row.appendChild(sw);
+      row.appendChild(nm);
+
+      if (isAlt) {
+        const cmp = document.createElement('button');
+        const isCmp = state.selectedAlt === s.id;
+        cmp.className = 'algo-cmp' + (isCmp ? ' active' : '');
+        cmp.textContent = isCmp ? 'Comparing' : 'Compare';
+        cmp.title = `Toggle ${altById[s.id].label} + its comparable BLINCS/SLINCS slate`;
+        cmp.addEventListener('click', (ev) => { ev.stopPropagation(); selectAlternative(s.id); });
+        row.appendChild(cmp);
+      } else if (activeAlt && activeAlt.roles[s.id]) {
+        const tag = document.createElement('span');
+        tag.className = 'role-tag' + (!on ? ' is-dim' : '');
+        tag.textContent = activeAlt.roles[s.id];
+        row.appendChild(tag);
+      }
+
+      row.addEventListener('mouseenter', () => { if (state.enabled.has(s.id)) { state.hovered = s.id; renderPlotAndInspector(); } });
+      row.addEventListener('mouseleave', () => { if (state.hovered === s.id) { state.hovered = null; renderPlotAndInspector(); } });
+      return row;
+    };
+
+    const hdrAlt = document.createElement('div');
+    hdrAlt.className = 'algo-group-hdr';
+    hdrAlt.innerHTML = '<span>Alternatives</span><span>Click Compare to isolate slate</span>';
+    panel.appendChild(hdrAlt);
+    const listAlt = document.createElement('div');
+    listAlt.className = 'algo-list';
+    for (const a of ALTERNATIVES) listAlt.appendChild(makeRow(schemeById[a.id], true));
+    panel.appendChild(listAlt);
+
+    const hdrSl = document.createElement('div');
+    hdrSl.className = 'algo-group-hdr';
+    hdrSl.innerHTML = activeAlt
+      ? `<span>BLINCS &amp; SLINCS</span><span>Matched to ${activeAlt.label}</span>`
+      : '<span>BLINCS &amp; SLINCS-<em>N</em>[&Pi;]</span><span>Toggle individually</span>';
+    panel.appendChild(hdrSl);
+    const listSl = document.createElement('div');
+    listSl.className = 'algo-list';
+    for (const id of SLINCS_ORDER) listSl.appendChild(makeRow(schemeById[id], false));
+    panel.appendChild(listSl);
+  }
+
+  function renderInspector(active, frontier3D, focusScheme) {
+    // Inspector card
+    const card = document.getElementById('detail-card');
+    if (!focusScheme) {
+      card.innerHTML = '<div style="color:var(--ink-3); font-size:11.5px;">Enable at least one scheme to inspect.</div>';
+    } else {
+      const m = metrics(focusScheme);
+      const base = metrics(schemeById.blincs_128);
+      const isBase = focusScheme.id === 'blincs_128';
+      const isF = frontier3D.has(focusScheme.id);
+      const doms = dominatorsOf(focusScheme, active);
+      const dSig = isBase ? '' : `<span class="kv-delta">${fmtDelta(m.sig, base.sig)}</span>`;
+      const dVer = isBase ? '' : `<span class="kv-delta">${fmtDelta(m.verify, base.verify)}</span>`;
+      const dSgn = isBase ? '' : `<span class="kv-delta">${fmtDelta(m.sign, base.sign)}</span>`;
+      const dKg  = isBase ? '' : `<span class="kv-delta">${fmtDelta(m.keygen, base.keygen)}</span>`;
+      const dR1  = isBase ? '' : `<span class="kv-delta">${fmtDelta(focusScheme.r1cs, schemeById.blincs_128.r1cs)}</span>`;
+
+      card.innerHTML = `
+        <div class="detail-head">
+          <span class="detail-name">${focusScheme.name}</span>
+          <span class="badge ${isF ? 'badge-front' : 'badge-dom'}">${isF ? '3D Frontier' : 'Dominated'}</span>
+        </div>
+        <div class="detail-sub">
+          <span class="badge ${focusScheme.measured ? 'badge-meas' : 'badge-model'}">${focusScheme.measured ? 'Measured' : 'Modeled'}</span>
+          <span>${focusScheme.primitive} &middot; ${HOSTS[state.host].label}</span>
+        </div>
+        <div class="kv-sec">Plotted 3-Way Pareto Axes</div>
+        <dl class="kv-grid">
+          <dt>Sig Size</dt><dd>${fmtBytes(m.sig)}${dSig}</dd>
+          <dt>64 B Verify</dt><dd>${fmtUs(m.verify)}${dVer}</dd>
+          <dt>64 B Sign</dt><dd>${fmtMs(m.sign)}${dSgn}</dd>
+        </dl>
+        <div class="kv-sec">Whole-System Security &amp; Key Profile</div>
+        <dl class="kv-grid">
+          <dt>Eff. Sec (U=1)</dt><dd>${focusScheme.secU1}</dd>
+          <dt>Eff. Sec (U=10<sup>15</sup>)</dt><dd class="${focusScheme.secU15Warn ? 'sec-warn' : 'sec-good'}">${focusScheme.secU15}</dd>
+          <dt>KeyGen Time</dt><dd>${fmtMs(m.keygen)}${dKg}</dd>
+          <dt>Verifying Key (VK)</dt><dd>${focusScheme.vk} B</dd>
+          <dt>Signature Budget</dt><dd>${focusScheme.budget.replace('10^9', '10<sup>9</sup>').replace('2^21', '2<sup>21</sup>').replace('2^28', '2<sup>28</sup>').replace('2^64', '2<sup>64</sup>')}</dd>
+          <dt>F<sub>2</sub>-R1CS (hash-core)</dt><dd>${focusScheme.r1cs.toFixed(2)}M${dR1}</dd>
+        </dl>
+        <div class="detail-dom">
+          <div><strong>Security basis:</strong> ${focusScheme.secU1Note}.</div>
+          <div style="margin-top:3px;"><strong>Multi-user (10<sup>15</sup>):</strong> ${focusScheme.secU15Note}.</div>
+          <div style="margin-top:3px;"><strong>Data basis:</strong> ${focusScheme.basisNote}.</div>
+          ${doms.length > 0 ? `<div style="margin-top:4px;"><strong>Dominated on (Sig, Ver, Sign) by:</strong> ${doms.map(x => x.short).join(', ')}.</div>` : `<div style="margin-top:4px;"><strong>Pareto status:</strong> Nondominated across all active schemes on (Sig, Verify, Sign).</div>`}
+        </div>
+      `;
+    }
+  }
+
+  function renderTable(active, frontier3D, focusScheme) {
+    document.getElementById('tbl-host-lbl').textContent = HOSTS[state.host].label;
+    const tb = document.getElementById('ref-tbody');
+    tb.innerHTML = '';
+    const base = metrics(schemeById.blincs_128);
+    const baseR1 = schemeById.blincs_128.r1cs;
+
+    for (const s of SCHEMES) {
+      const m = metrics(s);
+      const on = state.enabled.has(s.id);
+      const isBase = s.id === 'blincs_128';
+      const isAct = focusScheme && focusScheme.id === s.id;
+      const tr = document.createElement('tr');
+      tr.className = (isBase ? 'row-blincs ' : '') + (isAct ? 'is-active ' : '') + (!on ? 'is-hidden' : '');
+
+      const tdD = (val, b) => isBase ? '' : ` <span class="delta-s">${fmtDelta(val, b)}</span>`;
+      const budgetHtml = s.budget.replace('10^9', '10<sup>9</sup>').replace('2^21', '2<sup>21</sup>').replace('2^28', '2<sup>28</sup>').replace('2^64', '2<sup>64</sup>');
+
+      tr.innerHTML = `
+        <td><input type="checkbox" class="row-check" ${on ? 'checked' : ''} aria-label="Toggle ${s.name}">${s.name}</td>
+        <td>${s.primitive}</td>
+        <td><span class="pill ${s.measured ? 'pill-meas' : 'pill-model'}">${s.measured ? 'Meas.' : 'Model'}</span></td>
+        <td>${fmtBytes(m.sig)}${tdD(m.sig, base.sig)}</td>
+        <td>${fmtUs(m.verify)}${tdD(m.verify, base.verify)}</td>
+        <td>${fmtMs(m.sign)}${tdD(m.sign, base.sign)}</td>
+        <td>${fmtMs(m.keygen)}${tdD(m.keygen, base.keygen)}</td>
+        <td>${s.vk} B</td>
+        <td>${budgetHtml}</td>
+        <td>${s.secU1}</td>
+        <td class="${s.secU15Warn ? 'sec-warn' : 'sec-good'}">${s.secU15}</td>
+        <td>${s.r1cs.toFixed(2)}M${tdD(s.r1cs, baseR1)}</td>
+      `;
+      const cb = tr.querySelector('input.row-check');
+      cb.addEventListener('click', (ev) => { ev.stopPropagation(); });
+      cb.addEventListener('change', (ev) => {
+        ev.stopPropagation();
+        if (cb.checked) state.enabled.add(s.id); else state.enabled.delete(s.id);
+        if (state.hovered === s.id && !cb.checked) state.hovered = null;
+        state.preset = 'custom';
+        updatePresetButtons();
+        render();
+      });
+      tr.addEventListener('click', () => {
+        if (!state.enabled.has(s.id)) state.enabled.add(s.id);
+        state.pinned = s.id;
+        render();
+      });
+      tr.addEventListener('mouseenter', () => { if (state.enabled.has(s.id)) { state.hovered = s.id; renderPlotAndInspector(); } });
+      tr.addEventListener('mouseleave', () => { if (state.hovered === s.id) { state.hovered = null; renderPlotAndInspector(); } });
+      tb.appendChild(tr);
+    }
+  }
+
+  function updatePresetButtons() {
+    document.querySelectorAll('#preset-grid .quick-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.preset === state.preset);
+    });
+  }
+
+  // Host switcher
+  document.querySelectorAll('.seg-btn[data-host]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.host = btn.dataset.host;
+      document.querySelectorAll('.seg-btn[data-host]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+      render();
+    });
+  });
+
+  // Cohort quick-bar
+  document.querySelectorAll('#preset-grid .quick-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const p = btn.dataset.preset;
+      const curActive = SCHEMES.filter(s => state.enabled.has(s.id));
+      state.selectedAlt = null;
+      state.enabled = PRESETS[p](curActive);
+      state.preset = p;
+      updateUrlQuery(p === 'all' ? null : 'preset', p === 'all' ? null : p);
+      updatePresetButtons();
+      render();
+    });
+  });
+
+  document.getElementById('chk-frontiers').addEventListener('change', (e) => { state.showFrontiers = e.target.checked; render(); });
+  document.getElementById('chk-curve').addEventListener('change', (e) => { state.showCurve = e.target.checked; render(); });
+  document.getElementById('chk-loop').addEventListener('change', (e) => { state.showLoop = e.target.checked; render(); });
+
+  // Optional URL query: ?compare=<altId> or ?preset=<matched|n128|n144|n160|measured|all>
+  try {
+    const sp = new URLSearchParams(window.location.search);
+    const cmp = sp.get('compare');
+    const qp = sp.get('preset');
+    if (cmp && altById[cmp]) {
+      state.selectedAlt = cmp;
+      state.preset = 'custom';
+      state.enabled = new Set(altById[cmp].cohort);
+      state.pinned = cmp;
+      updatePresetButtons();
+    } else if (qp && PRESETS[qp]) {
+      state.enabled = PRESETS[qp]();
+      state.preset = qp;
+      if (!state.enabled.has(state.pinned)) {
+        const first = SCHEMES.find(s => state.enabled.has(s.id));
+        if (first) state.pinned = first.id;
+      }
+      updatePresetButtons();
+    }
+  } catch (_) {}
+
+  render();
+})();
+</script>
+</body>
+</html>
