@@ -158,40 +158,38 @@ def render_readme_table(metrics: dict) -> str:
 
 
 def patch_pareto_html(html: str, metrics: dict) -> str:
-    """Update the embedded JSON numbers for all real-silicon host/payload entries in pareto-3way.html."""
+    """Update the embedded JSON `const SCHEMES = [...];` numbers and dataset tag in pareto-3way.html."""
     m6 = metrics["hosts"]["apple-m6"]["contenders"]
     m4 = metrics["hosts"]["apple-m4"]["contenders"]
     z5 = metrics["hosts"]["x86-9700x"]["contenders"]
 
-    def repl_scheme(match: re.Match[str]) -> str:
-        block = match.group(0)
-        mid = re.search(r'"id":\s*"([^"]+)"', block)
-        if not mid or mid.group(1) not in PARETO_ID_TO_CONTENDER:
-            return block
-        cid = PARETO_ID_TO_CONTENDER[mid.group(1)]
-        if cid not in m6:
-            return block
+    pat = re.compile(r"(const SCHEMES = )(\[.*?\n\])(;)", re.DOTALL)
+    m = pat.search(html)
+    if not m:
+        raise ValueError("pareto-3way.html missing `const SCHEMES = [...];` block")
+    schemes = json.loads(m.group(2))
+    for item in schemes:
+        cid = PARETO_ID_TO_CONTENDER.get(item.get("id", ""))
+        if not cid or cid not in m6:
+            continue
+        mm = item.get("m")
+        if not isinstance(mm, dict):
+            continue
         updates = {
             "m6_64": (m6[cid]["sign"]["64 B"], m6[cid]["verify"]["64 B"]),
-            "m6_1m": (m6[cid]["sign"]["1 MiB"], m6[cid]["verify"]["1 MiB"]),
+            "m6_1m": (m6[cid]["sign"]["64 B"], m6[cid]["verify"]["1 MiB"]),
             "zen5_64": (z5[cid]["sign"]["64 B"], z5[cid]["verify"]["64 B"]),
             "m4_64": (m4[cid]["sign"]["64 B"], m4[cid]["verify"]["64 B"]),
         }
         for key, (sg, vg) in updates.items():
-            pat = re.compile(
-                rf'("{key}":\s*\{{\s*"sign":\s*)[0-9.]+(,\s*"verify":\s*)[0-9.]+',
-                re.DOTALL,
-            )
-            block = pat.sub(rf"\g<1>{sg:.3f}\g<2>{vg:.3f}", block, count=1)
-        return block
-
-    # Match each contender object `{ "id": "...", ... "m": { ... } }` inside the schemes array.
-    return re.sub(
-        r'\{\s*"id":\s*"[a-z0-9_]+",.*?"m":\s*\{.*?\n\s*\}\s*\}',
-        repl_scheme,
-        html,
-        flags=re.DOTALL,
-    )
+            if key in mm and isinstance(mm[key], dict):
+                mm[key]["sign"] = round(sg, 3)
+                mm[key]["verify"] = round(vg, 3)
+    dumped = json.dumps(schemes, indent=2)
+    out = html[: m.start(2)] + dumped + html[m.end(2) :]
+    dataset = Path(metrics["results_dir"]).name
+    out = re.sub(r"2026-\d{2}-\d{2}-blincs-128(?:-[a-z0-9]+)?", dataset, out)
+    return out
 
 
 def patch_blincs_paper_index(html: str, metrics: dict) -> str:

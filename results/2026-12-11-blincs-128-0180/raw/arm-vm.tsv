@@ -1,0 +1,504 @@
+#meta	contender	blincs_128
+#meta	source_url	https://github.com/servil-software-factory/blincs
+#meta	source_version	0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + blake3-servil-core 0.18.0)
+#meta	source_commit	99b5a194039ebf5abdb48a085d5bd97db8f2b6a5
+#meta	source_b3_tar	7330aa29e1f74b37f69c8702cb3e97fb845f9ab07aad9c51840f12488bf2c415
+#meta	pk_bytes	48
+#meta	sk_bytes	64
+#meta	sig_bytes	6656
+#meta	wire_total_bytes	6704
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+blincs_128	keygen	seed	64	1	154965920	0	0	0	0	0
+blincs_128	keygen	seed	64	1	154756280	0	0	0	0	0
+blincs_128	keygen	seed	64	1	154579200	0	0	0	0	0
+blincs_128	keygen	seed	64	1	154487060	0	0	0	0	0
+blincs_128	keygen	seed	64	1	154669520	0	0	0	0	0
+blincs_128	keygen	seed	64	1	155894840	0	0	0	0	0
+blincs_128	keygen	seed	64	1	154943060	0	0	0	0	0
+blincs_128	keygen	seed	64	1	155459260	0	0	0	0	0
+blincs_128	sign	64 B	64	11	83097580	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82366580	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82947000	0	0	0	0	0
+blincs_128	sign	64 B	64	11	83210240	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82950440	0	0	0	0	0
+blincs_128	sign	64 B	64	11	83056020	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82417180	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82869720	0	0	0	0	0
+blincs_128	verify	64 B	64	2950	79033480	0	0	0	0	0
+blincs_128	verify	64 B	64	2950	78265200	0	0	0	0	0
+blincs_128	verify	64 B	64	2950	79735640	0	0	0	0	0
+blincs_128	verify	64 B	64	2950	79986560	0	0	0	0	0
+blincs_128	verify	64 B	64	2950	79807100	0	0	0	0	0
+blincs_128	verify	64 B	64	2950	78701660	0	0	0	0	0
+blincs_128	verify	64 B	64	2950	78363120	0	0	0	0	0
+blincs_128	verify	64 B	64	2950	79763440	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7617980	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7740040	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7525660	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7516280	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7509840	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7505420	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7499040	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7528500	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7583620	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7613460	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7671200	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7555160	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30700	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31980	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31120	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31980	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31140	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31820	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30640	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30080	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30800	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30760	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30820	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30360	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82690100	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82887320	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	83323540	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82530040	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82662480	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82944180	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82405960	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	84014140	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2898	79634960	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2898	80594240	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2898	79674640	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2898	79601900	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2898	79688360	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2898	79559500	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2898	79736740	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2898	79909680	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	84170980	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	84301380	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	85685580	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	85104980	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	84648940	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83474820	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83971680	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	84025920	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1189	80723340	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1189	79679880	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1189	79844220	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1189	82844960	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1189	82006700	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1189	82093200	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1189	81568280	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1189	79850760	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	80616800	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81036040	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81151540	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	80071580	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81667900	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81257380	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81809440	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	80320740	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	118	80952400	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	118	82082320	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	118	81944400	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	118	82211900	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	118	80392020	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	118	80489860	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	118	80151140	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	118	80218360	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	93509120	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	94635040	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	95376740	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	96391720	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	95700060	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	95371720	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	95825280	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	96784200	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	81818600	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	80322600	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	79995880	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	79167020	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	79293780	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	81403640	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	82571500	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	81696520	0	0	0	0	0
+#meta	contender	blincs_128
+#meta	source_url	https://github.com/servil-software-factory/blincs
+#meta	source_version	0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + blake3-servil-core 0.18.0)
+#meta	source_commit	99b5a194039ebf5abdb48a085d5bd97db8f2b6a5
+#meta	source_b3_tar	7330aa29e1f74b37f69c8702cb3e97fb845f9ab07aad9c51840f12488bf2c415
+#meta	pk_bytes	48
+#meta	sk_bytes	64
+#meta	sig_bytes	6656
+#meta	wire_total_bytes	6704
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+blincs_128	keygen	seed	64	1	156949920	0	0	0	0	0
+blincs_128	keygen	seed	64	1	158257420	0	0	0	0	0
+blincs_128	keygen	seed	64	1	157032220	0	0	0	0	0
+blincs_128	keygen	seed	64	1	156912220	0	0	0	0	0
+blincs_128	keygen	seed	64	1	155641140	0	0	0	0	0
+blincs_128	keygen	seed	64	1	155625020	0	0	0	0	0
+blincs_128	keygen	seed	64	1	155049140	0	0	0	0	0
+blincs_128	keygen	seed	64	1	155536740	0	0	0	0	0
+blincs_128	sign	64 B	64	11	84087520	0	0	0	0	0
+blincs_128	sign	64 B	64	11	83516440	0	0	0	0	0
+blincs_128	sign	64 B	64	11	83609080	0	0	0	0	0
+blincs_128	sign	64 B	64	11	83204880	0	0	0	0	0
+blincs_128	sign	64 B	64	11	83208620	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82671780	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82652360	0	0	0	0	0
+blincs_128	sign	64 B	64	11	83022320	0	0	0	0	0
+blincs_128	verify	64 B	64	3027	81162400	0	0	0	0	0
+blincs_128	verify	64 B	64	3027	80418880	0	0	0	0	0
+blincs_128	verify	64 B	64	3027	80088760	0	0	0	0	0
+blincs_128	verify	64 B	64	3027	79966760	0	0	0	0	0
+blincs_128	verify	64 B	64	3027	79554960	0	0	0	0	0
+blincs_128	verify	64 B	64	3027	81692140	0	0	0	0	0
+blincs_128	verify	64 B	64	3027	81886180	0	0	0	0	0
+blincs_128	verify	64 B	64	3027	79746940	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7581120	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7591480	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7613640	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7530000	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7542500	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7552980	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7567320	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7545740	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7537260	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7518620	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7589460	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7530040	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31480	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	32760	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31800	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31340	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30640	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	35360	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	54080	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30540	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	54200	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	33320	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31660	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	32800	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	83662620	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82744140	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	83429240	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	83384440	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82755240	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	83907100	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	83014780	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82781040	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2896	80918300	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2896	79928400	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2896	79702160	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2896	80230580	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2896	81376320	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2896	80128140	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2896	79811640	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2896	79607080	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83777240	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83689360	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83630160	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	85638540	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	84514200	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	84927980	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83972100	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	84211760	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1179	79538340	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1179	81719120	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1179	80734880	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1179	79447260	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1179	80092360	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1179	79383300	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1179	79270620	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1179	79385000	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81002900	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81151660	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	80979480	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	82395860	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	84224720	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81865880	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81476220	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81278880	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	114	80548300	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	114	80145580	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	114	80745200	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	114	82184200	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	114	80361880	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	114	80349880	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	114	80909320	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	114	82344420	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	95686580	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	95904040	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	96002480	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	95663980	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97242080	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	95706240	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	96822420	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	96759480	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	84170600	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	82730480	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	83351220	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	81350060	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	81283420	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	80382960	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	81792360	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	83778420	0	0	0	0	0
+#meta	contender	blincs_128
+#meta	source_url	https://github.com/servil-software-factory/blincs
+#meta	source_version	0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + blake3-servil-core 0.18.0)
+#meta	source_commit	99b5a194039ebf5abdb48a085d5bd97db8f2b6a5
+#meta	source_b3_tar	7330aa29e1f74b37f69c8702cb3e97fb845f9ab07aad9c51840f12488bf2c415
+#meta	pk_bytes	48
+#meta	sk_bytes	64
+#meta	sig_bytes	6656
+#meta	wire_total_bytes	6704
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+blincs_128	keygen	seed	64	1	154891880	0	0	0	0	0
+blincs_128	keygen	seed	64	1	155068500	0	0	0	0	0
+blincs_128	keygen	seed	64	1	154688380	0	0	0	0	0
+blincs_128	keygen	seed	64	1	154514560	0	0	0	0	0
+blincs_128	keygen	seed	64	1	154355500	0	0	0	0	0
+blincs_128	keygen	seed	64	1	155217720	0	0	0	0	0
+blincs_128	keygen	seed	64	1	156607740	0	0	0	0	0
+blincs_128	keygen	seed	64	1	156554020	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82881000	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82452520	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82522280	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82321060	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82573180	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82408740	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82395560	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82852380	0	0	0	0	0
+blincs_128	verify	64 B	64	3039	79899840	0	0	0	0	0
+blincs_128	verify	64 B	64	3039	80206040	0	0	0	0	0
+blincs_128	verify	64 B	64	3039	81595660	0	0	0	0	0
+blincs_128	verify	64 B	64	3039	81253080	0	0	0	0	0
+blincs_128	verify	64 B	64	3039	79709120	0	0	0	0	0
+blincs_128	verify	64 B	64	3039	79926420	0	0	0	0	0
+blincs_128	verify	64 B	64	3039	79813200	0	0	0	0	0
+blincs_128	verify	64 B	64	3039	80011000	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7638760	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7537660	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7519260	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7579360	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7527400	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7538120	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7539000	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7522460	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7502280	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7535500	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7516060	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7526460	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	32060	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	32260	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	34160	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	32640	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	32120	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	36260	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	52640	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30660	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31780	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31560	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31740	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	29980	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	83853920	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82933640	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82908640	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82575860	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82471580	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82908740	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82508860	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	83060860	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2908	79915140	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2908	80206980	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2908	79823640	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2908	79961240	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2908	81080140	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2908	79968420	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2908	80076440	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2908	79838460	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83620940	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83675180	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83666100	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83718440	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83452740	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83478800	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	84096440	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83676860	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1183	81395420	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1183	80096480	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1183	81660020	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1183	79191060	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1183	80127460	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1183	79571080	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1183	80470160	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1183	81350320	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	80734860	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	80889660	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81492400	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	80986980	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81035080	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81002620	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	80612980	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	80735560	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	80259940	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	80939500	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	80168340	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	79226580	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	79792500	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	79718800	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	78963480	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	78835480	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97774420	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97394100	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	96430820	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97037720	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	98051340	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97569760	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97344460	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97805160	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	84093980	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	82458980	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	82008300	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	85036020	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	87744800	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	85142600	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	85023300	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	84935180	0	0	0	0	0
+#meta	contender	blincs_128
+#meta	source_url	https://github.com/servil-software-factory/blincs
+#meta	source_version	0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + blake3-servil-core 0.18.0)
+#meta	source_commit	99b5a194039ebf5abdb48a085d5bd97db8f2b6a5
+#meta	source_b3_tar	7330aa29e1f74b37f69c8702cb3e97fb845f9ab07aad9c51840f12488bf2c415
+#meta	pk_bytes	48
+#meta	sk_bytes	64
+#meta	sig_bytes	6656
+#meta	wire_total_bytes	6704
+#meta	cpu	unknown
+#meta	governor	unknown
+#meta	wall_clock	CLOCK_MONOTONIC_RAW (stops during suspend; the raw counter, no NTP slew)
+#meta	counter_overhead	not measured
+contender	workload	point	bytes	calls	wall_ns	cycles	insns	cache_misses	mhz	e_pct
+blincs_128	keygen	seed	64	1	156839060	0	0	0	0	0
+blincs_128	keygen	seed	64	1	155625380	0	0	0	0	0
+blincs_128	keygen	seed	64	1	156432180	0	0	0	0	0
+blincs_128	keygen	seed	64	1	155085620	0	0	0	0	0
+blincs_128	keygen	seed	64	1	154516880	0	0	0	0	0
+blincs_128	keygen	seed	64	1	154496040	0	0	0	0	0
+blincs_128	keygen	seed	64	1	154896360	0	0	0	0	0
+blincs_128	keygen	seed	64	1	154644160	0	0	0	0	0
+blincs_128	sign	64 B	64	11	83406380	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82997460	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82251580	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82566760	0	0	0	0	0
+blincs_128	sign	64 B	64	11	83530800	0	0	0	0	0
+blincs_128	sign	64 B	64	11	83394780	0	0	0	0	0
+blincs_128	sign	64 B	64	11	83316760	0	0	0	0	0
+blincs_128	sign	64 B	64	11	82713720	0	0	0	0	0
+blincs_128	verify	64 B	64	3041	80145640	0	0	0	0	0
+blincs_128	verify	64 B	64	3041	79776880	0	0	0	0	0
+blincs_128	verify	64 B	64	3041	80858440	0	0	0	0	0
+blincs_128	verify	64 B	64	3041	80043500	0	0	0	0	0
+blincs_128	verify	64 B	64	3041	79561000	0	0	0	0	0
+blincs_128	verify	64 B	64	3041	79882960	0	0	0	0	0
+blincs_128	verify	64 B	64	3041	80348140	0	0	0	0	0
+blincs_128	verify	64 B	64	3041	80891120	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7802360	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7528320	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7701880	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7602520	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7647300	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7559440	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7592000	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7518080	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7513400	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7510340	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7538200	0	0	0	0	0
+blincs_128	sign_idle	64 B	64	1	7526120	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	32180	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30840	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31700	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30840	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30760	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	36540	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31740	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30680	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30440	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	49720	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	30760	0	0	0	0	0
+blincs_128	verify_idle	64 B	64	1	31880	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	83403080	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82426160	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82632160	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	83278260	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82762100	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82603020	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82362020	0	0	0	0	0
+blincs_128	sign	1 KiB	1024	11	82926420	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2857	79871680	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2857	79375540	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2857	79451740	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2857	80199100	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2857	79528620	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2857	78322200	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2857	79236780	0	0	0	0	0
+blincs_128	verify	1 KiB	1024	2857	78320660	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83585660	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83422040	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	84250580	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	84358080	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	84507460	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	84589940	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83572240	0	0	0	0	0
+blincs_128	sign	64 KiB	65536	11	83255380	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1173	79133940	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1173	78659800	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1173	78633740	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1173	79034400	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1173	78672740	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1173	79114400	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1173	79042660	0	0	0	0	0
+blincs_128	verify	64 KiB	65536	1173	80849620	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81630720	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81374000	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81299500	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	80343980	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	82220140	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	81526960	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	82894840	0	0	0	0	0
+blincs_128	sign	1 MiB	1048576	9	80947900	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	79314180	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	78864020	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	78871240	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	78719500	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	78732060	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	78734960	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	78523900	0	0	0	0	0
+blincs_128	verify	1 MiB	1048576	116	78650080	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97338860	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97798920	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	98494880	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	98396220	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97192680	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97448420	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97673940	0	0	0	0	0
+blincs_128	sign	16 MiB	16777216	3	97466600	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	84954580	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	82469500	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	81738980	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	79746400	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	79659060	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	81143740	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	81670840	0	0	0	0	0
+blincs_128	verify	16 MiB	16777216	7	80608580	0	0	0	0	0

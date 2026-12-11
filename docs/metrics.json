@@ -1,0 +1,305 @@
+{
+  "schema": "ssf.bench-sigs.metrics.v1",
+  "results_dir": "2026-12-11-blincs-128-0180",
+  "generated_utc": "2026-12-11T10:04:42Z",
+  "canonical_url": "https://servil-software-factory.github.io/bench-sigs/metrics.json",
+  "provenance": {
+    "bonsai_custody": {
+      "source_url": "https://github.com/valargroup/bonsai",
+      "source_version": "zpq-blake2-160 0.4.0-rc.2 (BLAKE2s FORS/XMSS parents + personalized context + zeroize)",
+      "source_commit": "8b4c6d7087b2683f7feca6bfa0b8f242496d946d",
+      "source_b3_tar": "de91ebf2c1d3727862f3a40dbe1085afc71d825f9f8d91db1999268dd6552207",
+      "pk_bytes": "40",
+      "sk_bytes": "60",
+      "sig_bytes": "7812",
+      "wire_total_bytes": "7852",
+      "cpu": "Apple M6",
+      "governor": "unknown",
+      "wall_clock": "CLOCK_UPTIME_RAW (mach_absolute_time; stops during sleep; the raw counter, no NTP)",
+      "counter_overhead": "not measured"
+    },
+    "blincs_128": {
+      "source_url": "https://github.com/servil-software-factory/blincs",
+      "source_version": "0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + blake3-servil-core 0.18.0)",
+      "source_commit": "99b5a194039ebf5abdb48a085d5bd97db8f2b6a5",
+      "source_b3_tar": "7330aa29e1f74b37f69c8702cb3e97fb845f9ab07aad9c51840f12488bf2c415",
+      "pk_bytes": "48",
+      "sk_bytes": "64",
+      "sig_bytes": "6656",
+      "wire_total_bytes": "6704",
+      "cpu": "Apple M6",
+      "governor": "unknown",
+      "wall_clock": "CLOCK_UPTIME_RAW (mach_absolute_time; stops during sleep; the raw counter, no NTP)",
+      "counter_overhead": "not measured"
+    }
+  },
+  "hosts": {
+    "apple-m6": {
+      "label": "Apple M6",
+      "arch": "bare metal",
+      "contenders": {
+        "bonsai_custody": {
+          "keygen": {
+            "seed": 1729916.917
+          },
+          "sign": {
+            "64 B": 18211.267,
+            "1 KiB": 17482.833,
+            "64 KiB": 19232.929,
+            "1 MiB": 18902.758,
+            "16 MiB": 36672.361
+          },
+          "verify": {
+            "64 B": 43.402,
+            "1 KiB": 43.826,
+            "64 KiB": 79.681,
+            "1 MiB": 625.552,
+            "16 MiB": 9358.94
+          },
+          "sign_idle": {
+            "64 B": 17973.688
+          },
+          "verify_idle": {
+            "64 B": 96.438
+          }
+        },
+        "blincs_128": {
+          "keygen": {
+            "seed": 31491.458
+          },
+          "sign": {
+            "64 B": 1625.816,
+            "1 KiB": 1627.356,
+            "64 KiB": 1647.216,
+            "1 MiB": 1903.233,
+            "16 MiB": 6131.134
+          },
+          "verify": {
+            "64 B": 9.068,
+            "1 KiB": 9.713,
+            "64 KiB": 20.947,
+            "1 MiB": 147.708,
+            "16 MiB": 2258.581
+          },
+          "sign_idle": {
+            "64 B": 2506.458
+          },
+          "verify_idle": {
+            "64 B": 61.542
+          }
+        }
+      }
+    },
+    "apple-m4": {
+      "label": "Apple M4",
+      "arch": "bare metal",
+      "contenders": {
+        "bonsai_custody": {
+          "keygen": {
+            "seed": 1936989.146
+          },
+          "sign": {
+            "64 B": 20206.693,
+            "1 KiB": 19327.383,
+            "64 KiB": 21346.021,
+            "1 MiB": 21002.625,
+            "16 MiB": 40821.208
+          },
+          "verify": {
+            "64 B": 48.661,
+            "1 KiB": 49.652,
+            "64 KiB": 90.013,
+            "1 MiB": 708.541,
+            "16 MiB": 10577.154
+          },
+          "sign_idle": {
+            "64 B": 19776.98
+          },
+          "verify_idle": {
+            "64 B": 120.25
+          }
+        },
+        "blincs_128": {
+          "keygen": {
+            "seed": 36196.486
+          },
+          "sign": {
+            "64 B": 1921.44,
+            "1 KiB": 1923.565,
+            "64 KiB": 1943.999,
+            "1 MiB": 2227.319,
+            "16 MiB": 7290.915
+          },
+          "verify": {
+            "64 B": 10.36,
+            "1 KiB": 11.087,
+            "64 KiB": 24.488,
+            "1 MiB": 167.136,
+            "16 MiB": 2692.117
+          },
+          "sign_idle": {
+            "64 B": 2914.688
+          },
+          "verify_idle": {
+            "64 B": 66.374
+          }
+        }
+      }
+    },
+    "x86-9700x": {
+      "label": "Ryzen 7 9700X",
+      "arch": "Zen 5 AVX-512",
+      "contenders": {
+        "blincs_128": {
+          "keygen": {
+            "seed": 13750.28
+          },
+          "sign": {
+            "64 B": 674.279,
+            "1 KiB": 675.718,
+            "64 KiB": 682.368,
+            "1 MiB": 795.538,
+            "16 MiB": 2618.645
+          },
+          "verify": {
+            "64 B": 4.909,
+            "1 KiB": 5.847,
+            "64 KiB": 8.663,
+            "1 MiB": 65.002,
+            "16 MiB": 976.737
+          },
+          "sign_idle": {
+            "64 B": 965.235
+          },
+          "verify_idle": {
+            "64 B": 7.78
+          }
+        }
+      }
+    },
+    "x86-epyc-9255": {
+      "label": "EPYC 9255",
+      "arch": "Zen 5 AVX-512",
+      "contenders": {
+        "blincs_128": {
+          "keygen": {
+            "seed": 17205.032
+          },
+          "sign": {
+            "64 B": 842.398,
+            "1 KiB": 844.811,
+            "64 KiB": 852.673,
+            "1 MiB": 992.716,
+            "16 MiB": 3259.631
+          },
+          "verify": {
+            "64 B": 6.444,
+            "1 KiB": 7.631,
+            "64 KiB": 11.036,
+            "1 MiB": 81.31,
+            "16 MiB": 1212.231
+          },
+          "sign_idle": {
+            "64 B": 844.251
+          },
+          "verify_idle": {
+            "64 B": 6.765
+          }
+        }
+      }
+    },
+    "x86-icelake": {
+      "label": "Xeon Gold 6330",
+      "arch": "Ice Lake AVX-512",
+      "contenders": {
+        "blincs_128": {
+          "keygen": {
+            "seed": 57368.151
+          },
+          "sign": {
+            "64 B": 2801.14,
+            "1 KiB": 2804.208,
+            "64 KiB": 2834.017,
+            "1 MiB": 3326.105,
+            "16 MiB": 11234.165
+          },
+          "verify": {
+            "64 B": 15.404,
+            "1 KiB": 16.725,
+            "64 KiB": 31.657,
+            "1 MiB": 273.371,
+            "16 MiB": 4233.127
+          },
+          "sign_idle": {
+            "64 B": 2841.394
+          },
+          "verify_idle": {
+            "64 B": 48.702
+          }
+        }
+      }
+    },
+    "x86-avx2": {
+      "label": "2\u00d7 EPYC 7443",
+      "arch": "Zen 3 AVX2",
+      "contenders": {
+        "blincs_128": {
+          "keygen": {
+            "seed": 55245.526
+          },
+          "sign": {
+            "64 B": 2689.972,
+            "1 KiB": 2692.642,
+            "64 KiB": 2714.385,
+            "1 MiB": 3108.433,
+            "16 MiB": 9495.891
+          },
+          "verify": {
+            "64 B": 11.27,
+            "1 KiB": 12.132,
+            "64 KiB": 24.133,
+            "1 MiB": 218.889,
+            "16 MiB": 3416.145
+          },
+          "sign_idle": {
+            "64 B": 3378.771
+          },
+          "verify_idle": {
+            "64 B": 25.969
+          }
+        }
+      }
+    },
+    "arm-vm": {
+      "label": "AmpereOne (VM)",
+      "arch": "ARM64 VM",
+      "contenders": {
+        "blincs_128": {
+          "keygen": {
+            "seed": 155077.06
+          },
+          "sign": {
+            "64 B": 7537.636,
+            "1 KiB": 7536.18,
+            "64 KiB": 7633.808,
+            "1 MiB": 9016.844,
+            "16 MiB": 32310.023
+          },
+          "verify": {
+            "64 B": 26.494,
+            "1 KiB": 27.548,
+            "64 KiB": 67.463,
+            "1 MiB": 686.634,
+            "16 MiB": 11686.497
+          },
+          "sign_idle": {
+            "64 B": 7538.16
+          },
+          "verify_idle": {
+            "64 B": 31.72
+          }
+        }
+      }
+    }
+  }
+}
