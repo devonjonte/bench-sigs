@@ -97,6 +97,8 @@ unsafe extern "C" {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Contender {
     Blincs128,
+    BlincsBase,
+    BlincsPr40,
     BonsaiRegular,
     BonsaiCustody,
     LeanSphincs,
@@ -121,6 +123,8 @@ impl Contender {
     fn from_str(s: &str) -> Self {
         match s {
             "blincs_128" => Self::Blincs128,
+            "blincs_base" => Self::BlincsBase,
+            "blincs_pr40" => Self::BlincsPr40,
             "bonsai_regular" => Self::BonsaiRegular,
             "bonsai_custody" => Self::BonsaiCustody,
             "leansphincs" => Self::LeanSphincs,
@@ -146,6 +150,8 @@ impl Contender {
     fn key(self) -> &'static str {
         match self {
             Self::Blincs128 => "blincs_128",
+            Self::BlincsBase => "blincs_base",
+            Self::BlincsPr40 => "blincs_pr40",
             Self::BonsaiRegular => "bonsai_regular",
             Self::BonsaiCustody => "bonsai_custody",
             Self::LeanSphincs => "leansphincs",
@@ -175,6 +181,18 @@ impl Contender {
                 "0.1.0 (BLINCS-128 = SLINCS-128[BLAKE3], rev 2026-12-10-r2 + blake3-servil-core 0.18.0)",
                 "99b5a194039ebf5abdb48a085d5bd97db8f2b6a5",
                 "7330aa29e1f74b37f69c8702cb3e97fb845f9ab07aad9c51840f12488bf2c415",
+            ),
+            Self::BlincsBase => (
+                "https://github.com/servil-software-factory/blincs",
+                "main base (af3e4f93, blake3-servil-core 0.20.0)",
+                "af3e4f933754b762a9dcaf4034ab3b0832946dce",
+                "0000000000000000000000000000000000000000000000000000000000000000",
+            ),
+            Self::BlincsPr40 => (
+                "https://github.com/servil-software-factory/blincs",
+                "PR #40 head (6e6505a0, blake3-servil-core 0.20.0)",
+                "6e6505a0cc7e2d0cdfd9d3688a927619f612d4d1",
+                "0000000000000000000000000000000000000000000000000000000000000000",
             ),
             Self::BonsaiRegular | Self::BonsaiCustody => (
                 "https://github.com/valargroup/bonsai",
@@ -247,7 +265,7 @@ impl Contender {
 
     fn sizes(self) -> (usize, usize, usize) {
         match self {
-            Self::Blincs128 => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
+            Self::Blincs128 | Self::BlincsBase | Self::BlincsPr40 => (SIGNET_ID_LEN, SEED_LEN, IMPRINT_LEN),
             Self::BonsaiRegular | Self::BonsaiCustody => (BONSAI_PK_BYTES, 60, BONSAI_SIG_BYTES),
             Self::LeanSphincs => (LEAN_PK_BYTES, LEAN_SEED_BYTES, LEAN_SIG_BYTES),
             Self::Ed25519 | Self::Ed25519Vg => (32, 32, 64),
@@ -679,6 +697,27 @@ fn self_test_all() {
         bad_bytes[0] ^= 1;
         assert!(vk.verify(&msg, &bad_bytes).is_err(), "blincs_128 bad sig rejected");
         eprintln!("SELF-TEST PASS: blincs_128 (pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)", pk_b + sig_b);
+    }
+
+    // 1b. Cross-verify blincs_base (af3e4f93) <-> blincs_pr40 (6e6505a0) on BOTH host & standalone verify!
+    {
+        let seed64 = make_seed64(0);
+        let st_b = dir.join("blincs-base.salt");
+        blincs::Randomness::create(&st_b).unwrap();
+        let rng_b = blincs::Randomness::initialize(&st_b).unwrap();
+        let st_p = dir.join("blincs-pr40.salt");
+        blincs_pr40::Randomness::create(&st_p).unwrap();
+        let rng_p = blincs_pr40::Randomness::initialize(&st_p).unwrap();
+        let sk_b = blincs::Signet::from_seed(&seed64);
+        let sk_p = blincs_pr40::Signet::from_seed(&seed64);
+        assert_eq!(sk_b.id().as_bytes(), sk_p.id().as_bytes());
+        let sig_b = sk_b.imprint(&rng_b, &msg);
+        let sig_p = sk_p.imprint(&rng_p, &msg);
+        blincs_verify::SignetId::from_bytes(sk_b.id().as_bytes()).verify(&msg, sig_p.as_bytes()).unwrap();
+        blincs_verify_pr40::SignetId::from_bytes(sk_p.id().as_bytes()).verify(&msg, sig_b.as_bytes()).unwrap();
+        blincs::SignetId::from_bytes(sk_b.id().as_bytes()).verify_bytes(&msg, sig_p.as_bytes()).unwrap();
+        blincs_pr40::SignetId::from_bytes(sk_p.id().as_bytes()).verify_bytes(&msg, sig_b.as_bytes()).unwrap();
+        eprintln!("SELF-TEST PASS: blincs_base (af3e4f93) <-> blincs_pr40 (6e6505a0) cross-verified on host + blincs-verify");
     }
 
     // 2. ML-DSA-44
@@ -1115,6 +1154,127 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 }
             }
             let _ = fs::remove_dir_all(&dir);
+        }
+        Contender::BlincsBase | Contender::BlincsPr40 => {
+            macro_rules! bench_blincs_pair {
+                ($host_crate:ident, $verify_crate:ident) => {{
+                    let dir = env::temp_dir().join(format!("bench-sigs-{}-{}", c.key(), process::id()));
+                    let _ = fs::remove_dir_all(&dir);
+                    fs::create_dir_all(&dir).unwrap();
+                    let state = dir.join("blincs.salt");
+                    $host_crate::Randomness::create(&state).unwrap();
+                    let rng = $host_crate::Randomness::initialize(&state).unwrap();
+
+                    let seeds64: Vec<[u8; $host_crate::SEED_LEN]> = (0..POOL_SIZE).map(make_seed64).collect();
+                    let sks: Vec<$host_crate::Signet> = seeds64.iter().map($host_crate::Signet::from_seed).collect();
+                    let vks: Vec<[u8; $host_crate::SIGNET_ID_LEN]> = sks.iter().map(|s| *s.id().as_bytes()).collect();
+
+                    for i in 0..4 {
+                        let s = sks[i].imprint(&rng, b"warmup");
+                        $verify_crate::SignetId::from_bytes(&vks[i]).verify(b"warmup", s.as_bytes()).unwrap();
+                        $host_crate::SignetId::from_bytes(&vks[i]).verify_bytes(b"warmup", s.as_bytes()).unwrap();
+                    }
+
+                    let mut ki = 0usize;
+                    let b = clocks::measure(batches, batch_ns, || {
+                        let s = &seeds64[ki % POOL_SIZE];
+                        ki += 1;
+                        black_box($host_crate::Signet::from_seed(black_box(s)));
+                    });
+                    emit_batches(c.key(), "keygen", "seed", $host_crate::SEED_LEN, &b);
+
+                    let ab_sizes: &[(&str, usize)] = &[("64 B", 64), ("1 KiB", 1024), ("64 KiB", 65_536), ("1 MiB", 1_048_576)];
+                    for &(label, len) in ab_sizes {
+                        let msg = make_msg(len);
+                        let sigs: Vec<$host_crate::Imprint> = sks.iter().map(|sk| sk.imprint(&rng, &msg)).collect();
+                        for (vk, sig) in vks.iter().zip(sigs.iter()) {
+                            $verify_crate::SignetId::from_bytes(vk).verify(&msg, sig.as_bytes()).unwrap();
+                            $host_crate::SignetId::from_bytes(vk).verify_bytes(&msg, sig.as_bytes()).unwrap();
+                        }
+
+                        // 1. active_tile / Signet::imprint
+                        let mut si = 0usize;
+                        let sb = clocks::measure(batches, batch_ns, || {
+                            let sk = &sks[si % POOL_SIZE];
+                            si += 1;
+                            black_box(sk.imprint(&rng, black_box(&msg)));
+                        });
+                        emit_batches(c.key(), "sign", label, len, &sb);
+
+                        // 2. Standalone no_std blincs-verify::SignetId::verify (verify_wots_slice_with)
+                        let mut vi = 0usize;
+                        let vb = clocks::measure(batches, batch_ns, || {
+                            let idx = vi % POOL_SIZE;
+                            vi += 1;
+                            assert!(black_box($verify_crate::SignetId::from_bytes(black_box(&vks[idx])).verify(black_box(&msg), black_box(sigs[idx].as_bytes()))).is_ok());
+                        });
+                        emit_batches(c.key(), "verify", label, len, &vb);
+
+                        // 3. Host std blincs::SignetId::verify_bytes (verify_wots_layer_with)
+                        let mut vhi = 0usize;
+                        let vhb = clocks::measure(batches, batch_ns, || {
+                            let idx = vhi % POOL_SIZE;
+                            vhi += 1;
+                            assert!(black_box($host_crate::SignetId::from_bytes(black_box(&vks[idx])).verify_bytes(black_box(&msg), black_box(sigs[idx].as_bytes()))).is_ok());
+                        });
+                        emit_batches(c.key(), "verify_host", label, len, &vhb);
+
+                        if len == 64 && idle_batches > 0 {
+                            let mut isi = 0usize;
+                            let mut idx_slot = 0usize;
+                            let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                                .map(|_| {
+                                    clocks::measure_after_gaps_prepared(
+                                        1,
+                                        clocks::Gap::Idle,
+                                        5_000_000,
+                                        &mut idx_slot,
+                                        |slot| { *slot = isi % POOL_SIZE; isi += 1; },
+                                        |idx| { black_box(sks[*idx].imprint(&rng, black_box(&msg))); },
+                                    )
+                                })
+                                .collect();
+                            emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                            let mut ivi = 0usize;
+                            let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                                .map(|_| {
+                                    clocks::measure_after_gaps_prepared(
+                                        1,
+                                        clocks::Gap::Idle,
+                                        5_000_000,
+                                        &mut idx_slot,
+                                        |slot| { *slot = ivi % POOL_SIZE; ivi += 1; },
+                                        |idx| { assert!(black_box($verify_crate::SignetId::from_bytes(black_box(&vks[*idx])).verify(black_box(&msg), black_box(sigs[*idx].as_bytes()))).is_ok()); },
+                                    )
+                                })
+                                .collect();
+                            emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+
+                            let mut ivhi = 0usize;
+                            let ivhb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                                .map(|_| {
+                                    clocks::measure_after_gaps_prepared(
+                                        1,
+                                        clocks::Gap::Idle,
+                                        5_000_000,
+                                        &mut idx_slot,
+                                        |slot| { *slot = ivhi % POOL_SIZE; ivhi += 1; },
+                                        |idx| { assert!(black_box($host_crate::SignetId::from_bytes(black_box(&vks[*idx])).verify_bytes(black_box(&msg), black_box(sigs[*idx].as_bytes()))).is_ok()); },
+                                    )
+                                })
+                                .collect();
+                            emit_prepared(c.key(), "verify_host_idle", label, len, &ivhb);
+                        }
+                    }
+                    let _ = fs::remove_dir_all(&dir);
+                }};
+            }
+            match c {
+                Contender::BlincsBase => bench_blincs_pair!(blincs, blincs_verify),
+                Contender::BlincsPr40 => bench_blincs_pair!(blincs_pr40, blincs_verify_pr40),
+                _ => unreachable!(),
+            }
         }
         Contender::Mldsa44 => {
             let mut pks = vec![vec![0u8; pk_b]; POOL_SIZE];
