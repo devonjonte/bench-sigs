@@ -225,6 +225,40 @@ CONTENDER_INFO = {
         "sig_bytes": 3466,
         "wire_bytes": 3498,
     },
+    "uov_is": {
+        "name": "UOV-Is",
+        "short": "UOV-Is",
+        "color": "#d97706",
+        "param": "OV(16,160,64)-classic (NIST Cat. 1, GF(16))",
+        "impl": "jedisct1/rust-uov (uov-signatures 0.9.0, pure Rust with runtime AVX2+GFNI / AVX2 / NEON dispatch, 1 core)",
+        "version": "uov-signatures 0.9.0 (.crate SHA-256 b02207d444a731ab59635c3717b2b6e4a7f3acd67ee0301d913d901aef5f422f)",
+        "repo_url": "https://github.com/jedisct1/rust-uov",
+        "commit": "77f4b6a73f6b0468a52ccb29d0a4712dc82a7126",
+        "b3_tar": "94acb7c2981c7d7c8f82cba38edb990d615c0a0d6aba82812382117999fed9bf",
+        "assumption": "Multivariate quadratic equations (MQ / UOV over GF(16))",
+        "caveat": "Tiny 96 B signatures, but classic verifying keys are 412,160 B (~402.5 KiB); toggle 'Verifying key + Signature' to compare full wire size.",
+        "pk_bytes": 412160,
+        "sk_bytes": 348704,
+        "sig_bytes": 96,
+        "wire_bytes": 412256,
+    },
+    "uov_ip": {
+        "name": "UOV-Ip",
+        "short": "UOV-Ip",
+        "color": "#b45309",
+        "param": "OV(256,119,45)-classic (NIST Cat. 1, GF(256))",
+        "impl": "jedisct1/rust-uov (uov-signatures 0.9.0, pure Rust with runtime AVX2+GFNI / AVX2 / NEON dispatch, 1 core)",
+        "version": "uov-signatures 0.9.0 (.crate SHA-256 b02207d444a731ab59635c3717b2b6e4a7f3acd67ee0301d913d901aef5f422f)",
+        "repo_url": "https://github.com/jedisct1/rust-uov",
+        "commit": "77f4b6a73f6b0468a52ccb29d0a4712dc82a7126",
+        "b3_tar": "94acb7c2981c7d7c8f82cba38edb990d615c0a0d6aba82812382117999fed9bf",
+        "assumption": "Multivariate quadratic equations (MQ / UOV over GF(256))",
+        "caveat": "135 B signatures and faster GF(256) ops than UOV-Is, with 321,300 B (~313.8 KiB) classic verifying keys.",
+        "pk_bytes": 321300,
+        "sk_bytes": 278087,
+        "sig_bytes": 135,
+        "wire_bytes": 321435,
+    },
     "ed25519_vg": {
         "name": "Ed25519",
         "short": "Ed25519",
@@ -300,12 +334,12 @@ CONTENDER_INFO = {
 FAMILIES = {
     "hash": {"label": "Hash-based (PQ)", "symbol": "solid circle", "tone": "violet, greens and teals"},
     "lattice": {"label": "Lattice-based (PQ)", "symbol": "open diamond", "tone": "reds and oranges"},
-    "other": {"label": "Symmetric / VOLE-in-the-head (PQ)", "symbol": "open square", "tone": "gold"},
+    "other": {"label": "Symmetric / Multivariate (PQ)", "symbol": "open square", "tone": "golds and ambers"},
     "prequantum": {"label": "Pre-quantum (ECC & RSA)", "symbol": "open triangle", "tone": "greys"},
 }
 GROUPS = {
     "pq-hash": {"label": "pq-hash", "desc": "Post-quantum hash-based signatures"},
-    "pq-other": {"label": "pq-other", "desc": "Post-quantum lattice & symmetric signatures"},
+    "pq-other": {"label": "pq-other", "desc": "Post-quantum lattice, symmetric & multivariate signatures"},
     "prequantum": {"label": "prequantum", "desc": "Pre-quantum baselines (ECC & RSA)"},
 }
 # (family, group, color, default_on)
@@ -324,6 +358,8 @@ FAMILY_OF = {
     "mldsa44": ("lattice", "pq-other", "#dc2626", False),
     "faest_em_128s_libfaest": ("other", "pq-other", "#ca8a04", True),
     "faest_em_128s": ("other", "pq-other", "#a16207", False),
+    "uov_is": ("other", "pq-other", "#d97706", True),
+    "uov_ip": ("other", "pq-other", "#b45309", True),
     "ed25519_vg": ("prequantum", "prequantum", "#334155", True),
     "ecdsa_secp256k1": ("prequantum", "prequantum", "#78716c", True),
     "rsa2048_vg": ("prequantum", "prequantum", "#a8a29e", True),
@@ -610,7 +646,7 @@ HTML_TEMPLATE = r"""<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Post-Quantum Signatures: BLINCS vs Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44, FAEST &amp; pre-quantum baselines — Benchmark Map</title>
+<title>Post-Quantum Signatures: BLINCS vs Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44, FAEST, UOV &amp; pre-quantum baselines — Benchmark Map</title>
 <style>
 :root {
   --bg: #fdfdfc;
@@ -808,7 +844,7 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
 </style>
 </head>
 <body>
-<h1>Post-quantum signatures: BLINCS, Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44 &amp; FAEST-EM-128s, with pre-quantum Ed25519, ECDSA and RSA for scale</h1>
+<h1>Post-quantum signatures: BLINCS, Bonsai, leanSPHINCS, SLH-DSA, FN-DSA-512, ML-DSA-44, FAEST-EM-128s &amp; UOV, with pre-quantum Ed25519, ECDSA and RSA for scale</h1>
 <p class="sub">
   Single-core, bare-metal comparison of post-quantum signature schemes across 7 CPUs (Apple M6/M4, Zen 5, Ice Lake, Zen 3, AmpereOne) plus <b>ARM Cortex-M (M4/M33 &amp; M55 Helium MVE)</b> —
   weighting <b>signature &amp; verifying-key wire size</b> alongside verification latency, signing latency, key generation, and large-message scaling.
@@ -981,7 +1017,7 @@ const REPORT = @REPORT_JSON@;
 const ORDER = [
   "blincs_128", "bonsai_regular", "bonsai_custody", "leansphincs",
   "slh_dsa_sha2_128s", "slh_dsa_sha2_128f", "fndsa512",
-  "mldsa44_vg", "mldsa44", "faest_em_128s_libfaest", "faest_em_128s",
+  "mldsa44_vg", "mldsa44", "faest_em_128s_libfaest", "faest_em_128s", "uov_is", "uov_ip",
   "ed25519_vg", "ecdsa_secp256k1", "rsa2048_vg", "ecdsa_p256_vg"
 ].filter(k => REPORT.contenders[k]);
 const GROUP_ORDER = ["pq-hash", "pq-other", "prequantum"];
@@ -1370,7 +1406,8 @@ function renderPareto(containerId, workload) {
   // Clean non-colliding log-spaced X ticks (powers of 4: 64 B, 256 B, 1 KiB, 4 KiB, 16 KiB)
   const xTicks = [
     [64, "64 B"], [256, "256 B"], [1024, "1 KiB"], [4096, "4 KiB"], [16384, "16 KiB"],
-    [512, "512 B"], [2048, "2 KiB"], [8192, "8 KiB"], [32768, "32 KiB"],
+    [65536, "64 KiB"], [262144, "256 KiB"], [524288, "512 KiB"],
+    [512, "512 B"], [2048, "2 KiB"], [8192, "8 KiB"], [32768, "32 KiB"], [131072, "128 KiB"],
   ];
   const shownTickX = [];
   for (const [xv, lbl] of xTicks) {

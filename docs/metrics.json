@@ -1,7 +1,7 @@
 {
   "schema": "ssf.bench-sigs.metrics.v1",
-  "results_dir": "2026-12-16-libfaest",
-  "generated_utc": "2026-12-16T20:17:52Z",
+  "results_dir": "2026-12-16-uov",
+  "generated_utc": "2026-12-16T23:38:01Z",
   "canonical_url": "https://servil-software-factory.github.io/bench-sigs/metrics.json",
   "provenance": {
     "bonsai_custody": {
@@ -84,6 +84,34 @@
       "sig_bytes": "3466",
       "wire_total_bytes": "3498",
       "libfaest_impl": "neon_sha3",
+      "cpu": "Apple M6",
+      "governor": "unknown",
+      "wall_clock": "CLOCK_UPTIME_RAW (mach_absolute_time; stops during sleep; the raw counter, no NTP)",
+      "counter_overhead": "not measured"
+    },
+    "uov_is": {
+      "source_url": "https://github.com/jedisct1/rust-uov",
+      "source_version": "uov-signatures 0.9.0 (OV(16,160,64)-classic; .crate SHA-256 b02207d444a731ab59635c3717b2b6e4a7f3acd67ee0301d913d901aef5f422f)",
+      "source_commit": "77f4b6a73f6b0468a52ccb29d0a4712dc82a7126",
+      "source_b3_tar": "94acb7c2981c7d7c8f82cba38edb990d615c0a0d6aba82812382117999fed9bf",
+      "pk_bytes": "412160",
+      "sk_bytes": "348704",
+      "sig_bytes": "96",
+      "wire_total_bytes": "412256",
+      "cpu": "Apple M6",
+      "governor": "unknown",
+      "wall_clock": "CLOCK_UPTIME_RAW (mach_absolute_time; stops during sleep; the raw counter, no NTP)",
+      "counter_overhead": "not measured"
+    },
+    "uov_ip": {
+      "source_url": "https://github.com/jedisct1/rust-uov",
+      "source_version": "uov-signatures 0.9.0 (OV(256,119,45)-classic; .crate SHA-256 b02207d444a731ab59635c3717b2b6e4a7f3acd67ee0301d913d901aef5f422f)",
+      "source_commit": "77f4b6a73f6b0468a52ccb29d0a4712dc82a7126",
+      "source_b3_tar": "94acb7c2981c7d7c8f82cba38edb990d615c0a0d6aba82812382117999fed9bf",
+      "pk_bytes": "321300",
+      "sk_bytes": "278087",
+      "sig_bytes": "135",
+      "wire_total_bytes": "321435",
       "cpu": "Apple M6",
       "governor": "unknown",
       "wall_clock": "CLOCK_UPTIME_RAW (mach_absolute_time; stops during sleep; the raw counter, no NTP)",
@@ -569,6 +597,56 @@
           "verify_idle": {
             "64 B": 4966.104
           }
+        },
+        "uov_is": {
+          "keygen": {
+            "seed": 425.237
+          },
+          "sign": {
+            "64 B": 11.463,
+            "1 KiB": 12.217,
+            "64 KiB": 64.997,
+            "1 MiB": 862.627,
+            "16 MiB": 13634.687
+          },
+          "verify": {
+            "64 B": 7.594,
+            "1 KiB": 8.376,
+            "64 KiB": 61.013,
+            "1 MiB": 857.6,
+            "16 MiB": 13665.62
+          },
+          "sign_idle": {
+            "64 B": 40.146
+          },
+          "verify_idle": {
+            "64 B": 59.167
+          }
+        },
+        "uov_ip": {
+          "keygen": {
+            "seed": 216.859
+          },
+          "sign": {
+            "64 B": 7.416,
+            "1 KiB": 8.154,
+            "64 KiB": 60.984,
+            "1 MiB": 862.328,
+            "16 MiB": 13691.317
+          },
+          "verify": {
+            "64 B": 4.647,
+            "1 KiB": 5.413,
+            "64 KiB": 58.161,
+            "1 MiB": 859.637,
+            "16 MiB": 13705.715
+          },
+          "sign_idle": {
+            "64 B": 26.354
+          },
+          "verify_idle": {
+            "64 B": 39.438
+          }
         }
       }
     },
@@ -1049,6 +1127,56 @@
           },
           "verify_idle": {
             "64 B": 5015.042
+          }
+        },
+        "uov_is": {
+          "keygen": {
+            "seed": 488.173
+          },
+          "sign": {
+            "64 B": 13.62,
+            "1 KiB": 14.442,
+            "64 KiB": 73.307,
+            "1 MiB": 969.048,
+            "16 MiB": 15315.875
+          },
+          "verify": {
+            "64 B": 8.68,
+            "1 KiB": 9.544,
+            "64 KiB": 68.567,
+            "1 MiB": 963.89,
+            "16 MiB": 15379.802
+          },
+          "sign_idle": {
+            "64 B": 59.5
+          },
+          "verify_idle": {
+            "64 B": 59.291
+          }
+        },
+        "uov_ip": {
+          "keygen": {
+            "seed": 252.375
+          },
+          "sign": {
+            "64 B": 8.53,
+            "1 KiB": 9.39,
+            "64 KiB": 68.48,
+            "1 MiB": 966.811,
+            "16 MiB": 15378.221
+          },
+          "verify": {
+            "64 B": 5.311,
+            "1 KiB": 6.185,
+            "64 KiB": 65.287,
+            "1 MiB": 962.835,
+            "16 MiB": 15335.575
+          },
+          "sign_idle": {
+            "64 B": 40.584
+          },
+          "verify_idle": {
+            "64 B": 46.229
           }
         }
       }
@@ -1531,6 +1659,56 @@
           "verify_idle": {
             "64 B": 375.579
           }
+        },
+        "uov_is": {
+          "keygen": {
+            "seed": 265.896
+          },
+          "sign": {
+            "64 B": 9.499,
+            "1 KiB": 10.715,
+            "64 KiB": 93.245,
+            "1 MiB": 1349.042,
+            "16 MiB": 21435.261
+          },
+          "verify": {
+            "64 B": 5.194,
+            "1 KiB": 6.381,
+            "64 KiB": 88.896,
+            "1 MiB": 1344.595,
+            "16 MiB": 21435.877
+          },
+          "sign_idle": {
+            "64 B": 14.387
+          },
+          "verify_idle": {
+            "64 B": 7.584
+          }
+        },
+        "uov_ip": {
+          "keygen": {
+            "seed": 189.953
+          },
+          "sign": {
+            "64 B": 5.807,
+            "1 KiB": 7.267,
+            "64 KiB": 89.504,
+            "1 MiB": 1344.713,
+            "16 MiB": 21423.601
+          },
+          "verify": {
+            "64 B": 4.441,
+            "1 KiB": 5.654,
+            "64 KiB": 88.172,
+            "1 MiB": 1343.574,
+            "16 MiB": 21429.135
+          },
+          "sign_idle": {
+            "64 B": 8.822
+          },
+          "verify_idle": {
+            "64 B": 6.497
+          }
         }
       }
     },
@@ -2011,6 +2189,56 @@
           },
           "verify_idle": {
             "64 B": 325.52
+          }
+        },
+        "uov_is": {
+          "keygen": {
+            "seed": 338.918
+          },
+          "sign": {
+            "64 B": 11.985,
+            "1 KiB": 13.45,
+            "64 KiB": 117.638,
+            "1 MiB": 1698.151,
+            "16 MiB": 26980.597
+          },
+          "verify": {
+            "64 B": 6.344,
+            "1 KiB": 7.911,
+            "64 KiB": 111.723,
+            "1 MiB": 1692.357,
+            "16 MiB": 26980.722
+          },
+          "sign_idle": {
+            "64 B": 13.46
+          },
+          "verify_idle": {
+            "64 B": 6.665
+          }
+        },
+        "uov_ip": {
+          "keygen": {
+            "seed": 240.077
+          },
+          "sign": {
+            "64 B": 7.382,
+            "1 KiB": 8.909,
+            "64 KiB": 112.795,
+            "1 MiB": 1692.796,
+            "16 MiB": 26977.568
+          },
+          "verify": {
+            "64 B": 5.478,
+            "1 KiB": 7.013,
+            "64 KiB": 110.86,
+            "1 MiB": 1691.367,
+            "16 MiB": 26986.033
+          },
+          "sign_idle": {
+            "64 B": 7.93
+          },
+          "verify_idle": {
+            "64 B": 5.69
           }
         }
       }
@@ -2493,6 +2721,56 @@
           "verify_idle": {
             "64 B": 1064.586
           }
+        },
+        "uov_is": {
+          "keygen": {
+            "seed": 1121.989
+          },
+          "sign": {
+            "64 B": 32.576,
+            "1 KiB": 35.874,
+            "64 KiB": 243.698,
+            "1 MiB": 3399.092,
+            "16 MiB": 53886.873
+          },
+          "verify": {
+            "64 B": 26.983,
+            "1 KiB": 30.003,
+            "64 KiB": 232.156,
+            "1 MiB": 3299.78,
+            "16 MiB": 52402.712
+          },
+          "sign_idle": {
+            "64 B": 54.855
+          },
+          "verify_idle": {
+            "64 B": 49.531
+          }
+        },
+        "uov_ip": {
+          "keygen": {
+            "seed": 911.998
+          },
+          "sign": {
+            "64 B": 22.1,
+            "1 KiB": 25.272,
+            "64 KiB": 233.056,
+            "1 MiB": 3388.275,
+            "16 MiB": 53879.249
+          },
+          "verify": {
+            "64 B": 20.091,
+            "1 KiB": 23.085,
+            "64 KiB": 225.072,
+            "1 MiB": 3293.091,
+            "16 MiB": 52395.302
+          },
+          "sign_idle": {
+            "64 B": 46.314
+          },
+          "verify_idle": {
+            "64 B": 45.924
+          }
         }
       }
     },
@@ -2974,6 +3252,56 @@
           "verify_idle": {
             "64 B": 1910.3
           }
+        },
+        "uov_is": {
+          "keygen": {
+            "seed": 968.168
+          },
+          "sign": {
+            "64 B": 19.894,
+            "1 KiB": 21.953,
+            "64 KiB": 157.166,
+            "1 MiB": 2215.475,
+            "16 MiB": 35149.613
+          },
+          "verify": {
+            "64 B": 11.686,
+            "1 KiB": 13.753,
+            "64 KiB": 148.336,
+            "1 MiB": 2195.66,
+            "16 MiB": 34990.488
+          },
+          "sign_idle": {
+            "64 B": 65.625
+          },
+          "verify_idle": {
+            "64 B": 33.275
+          }
+        },
+        "uov_ip": {
+          "keygen": {
+            "seed": 767.291
+          },
+          "sign": {
+            "64 B": 17.254,
+            "1 KiB": 19.356,
+            "64 KiB": 154.457,
+            "1 MiB": 2212.663,
+            "16 MiB": 35143.865
+          },
+          "verify": {
+            "64 B": 11.876,
+            "1 KiB": 14.015,
+            "64 KiB": 148.798,
+            "1 MiB": 2196.081,
+            "16 MiB": 34952.753
+          },
+          "sign_idle": {
+            "64 B": 64.15
+          },
+          "verify_idle": {
+            "64 B": 33.834
+          }
         }
       }
     },
@@ -3454,6 +3782,56 @@
           },
           "verify_idle": {
             "64 B": 2289.29
+          }
+        },
+        "uov_is": {
+          "keygen": {
+            "seed": 1791.714
+          },
+          "sign": {
+            "64 B": 62.473,
+            "1 KiB": 64.24,
+            "64 KiB": 199.328,
+            "1 MiB": 2298.629,
+            "16 MiB": 35379.337
+          },
+          "verify": {
+            "64 B": 47.403,
+            "1 KiB": 50.39,
+            "64 KiB": 184.529,
+            "1 MiB": 2299.54,
+            "16 MiB": 35350.368
+          },
+          "sign_idle": {
+            "64 B": 129.56
+          },
+          "verify_idle": {
+            "64 B": 132.5
+          }
+        },
+        "uov_ip": {
+          "keygen": {
+            "seed": 1122.181
+          },
+          "sign": {
+            "64 B": 62.046,
+            "1 KiB": 66.084,
+            "64 KiB": 201.262,
+            "1 MiB": 2310.025,
+            "16 MiB": 35392.465
+          },
+          "verify": {
+            "64 B": 49.334,
+            "1 KiB": 51.582,
+            "64 KiB": 185.398,
+            "1 MiB": 2328.647,
+            "16 MiB": 35428.432
+          },
+          "sign_idle": {
+            "64 B": 169.22
+          },
+          "verify_idle": {
+            "64 B": 161.6
           }
         }
       }
