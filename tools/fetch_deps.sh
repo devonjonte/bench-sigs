@@ -33,4 +33,9 @@ if [ ! -d "$DEPS/pqclean-falcon512" ]; then
   git -C "$DEPS/pqclean-falcon512" checkout 0586a824fc0d49df0b6b6e9179d8d15d06d0974f 2>/dev/null || true
 fi
 
+if [ ! -d "$DEPS/libfaest" ]; then
+  git clone https://github.com/jedisct1/libfaest.git "$DEPS/libfaest"
+  git -C "$DEPS/libfaest" checkout 15018b708fcc28f9698b6b8c86ed7306798b7d51
+fi
+
 echo "Dependencies ready in $DEPS"

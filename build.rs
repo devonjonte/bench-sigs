@@ -13,15 +13,42 @@ fn main() {
     println!("cargo:rerun-if-env-changed=BENCH_SIGS_DEPS");
     println!("cargo:rerun-if-changed=csrc/mldsa44_wrap.c");
     println!("cargo:rerun-if-changed=csrc/faest_em_128s_wrap.cpp");
+    println!("cargo:rerun-if-changed=csrc/libfaest_em_128s_wrap.c");
     println!("cargo:rerun-if-changed=csrc/slhdsa_sha2_128s_wrap.c");
     println!("cargo:rerun-if-changed=csrc/slhdsa_sha2_128f_wrap.c");
     println!("cargo:rerun-if-changed=csrc/fndsa512_wrap.c");
 
     build_mldsa44(&deps_dir, &arch);
     build_faest_em_128s(&deps_dir, &out_dir, &arch);
+    build_libfaest_em_128s(&deps_dir);
     build_slhdsa_sha2_128s(&deps_dir, &arch);
     build_slhdsa_sha2_128f(&deps_dir, &out_dir, &arch);
     build_fndsa512(&deps_dir, &arch);
+}
+
+fn build_libfaest_em_128s(deps_dir: &Path) {
+    let lf = deps_dir.join("libfaest");
+    let mut b = cc::Build::new();
+    b.opt_level(3)
+        .flag("-std=c99")
+        .define("NDEBUG", None)
+        .include(lf.join("src/include"))
+        .file("csrc/libfaest_em_128s_wrap.c");
+
+    for sub in ["src/common", "src/faest"] {
+        let mut files: Vec<PathBuf> = fs::read_dir(lf.join(sub))
+            .expect("read libfaest source dir")
+            .filter_map(|e| {
+                let p = e.ok()?.path();
+                (p.extension().and_then(|s| s.to_str()) == Some("c")).then_some(p)
+            })
+            .collect();
+        files.sort();
+        for f in files {
+            b.file(f);
+        }
+    }
+    b.compile("libfaest_em_128s");
 }
 
 fn build_mldsa44(deps_dir: &Path, arch: &str) {
