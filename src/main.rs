@@ -13,7 +13,43 @@ use std::fs;
 use std::hint::black_box;
 use std::process;
 use verified_garbage::mldsa44::{SigningKey44 as VgSk44, VerifyingKey44 as VgVk44};
+use uov_signatures::{Params as UovParams, PublicKey as UovPk, SecretKey as UovSk, UOV_IP, UOV_IS};
 use zpq_blake2_160::{KeyMode as BonsaiMode, PUBLIC_KEY_BYTES as BONSAI_PK_BYTES, SIGNATURE_BYTES as BONSAI_SIG_BYTES, SigningKey as BonsaiSk, verify as bonsai_verify};
+
+/// Fast deterministic SplitMix64 RNG implementing `rand_core::TryCryptoRng` for reproducible UOV signing salts.
+struct BenchDetRng(u64);
+
+impl BenchDetRng {
+    fn next_word(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9e37_79b9_7f4a_7c15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
+        z ^ (z >> 31)
+    }
+}
+
+impl rand_core::TryRng for BenchDetRng {
+    type Error = core::convert::Infallible;
+
+    fn try_next_u32(&mut self) -> Result<u32, Self::Error> {
+        Ok(self.next_word() as u32)
+    }
+
+    fn try_next_u64(&mut self) -> Result<u64, Self::Error> {
+        Ok(self.next_word())
+    }
+
+    fn try_fill_bytes(&mut self, dst: &mut [u8]) -> Result<(), Self::Error> {
+        for chunk in dst.chunks_mut(8) {
+            let b = self.next_word().to_le_bytes();
+            chunk.copy_from_slice(&b[..chunk.len()]);
+        }
+        Ok(())
+    }
+}
+
+impl rand_core::TryCryptoRng for BenchDetRng {}
 
 const BENCH_CTX_BYTES: &[u8] = b"sig-bench v1";
 const POOL_SIZE: usize = 16;
@@ -113,6 +149,8 @@ enum Contender {
     FnDsa512,
     FaestEm128s,
     FaestEm128sLibfaest,
+    UovIs,
+    UovIp,
     SlhDsaSha2_128s,
     SlhDsaSha2_128f,
 }
@@ -137,6 +175,8 @@ impl Contender {
             "fndsa512" => Self::FnDsa512,
             "faest_em_128s" => Self::FaestEm128s,
             "faest_em_128s_libfaest" => Self::FaestEm128sLibfaest,
+            "uov_is" => Self::UovIs,
+            "uov_ip" => Self::UovIp,
             "slh_dsa_sha2_128s" => Self::SlhDsaSha2_128s,
             "slh_dsa_sha2_128f" => Self::SlhDsaSha2_128f,
             other => panic!("unknown contender: {other}"),
@@ -162,6 +202,8 @@ impl Contender {
             Self::FnDsa512 => "fndsa512",
             Self::FaestEm128s => "faest_em_128s",
             Self::FaestEm128sLibfaest => "faest_em_128s_libfaest",
+            Self::UovIs => "uov_is",
+            Self::UovIp => "uov_ip",
             Self::SlhDsaSha2_128s => "slh_dsa_sha2_128s",
             Self::SlhDsaSha2_128f => "slh_dsa_sha2_128f",
         }
@@ -236,6 +278,18 @@ impl Contender {
                 "15018b708fcc28f9698b6b8c86ed7306798b7d51",
                 "ad49030f2ec0fe70b792676abac6af34b11597a8b8934a2ddd1f42789e9a4a48",
             ),
+            Self::UovIs => (
+                "https://github.com/jedisct1/rust-uov",
+                "uov-signatures 0.9.0 (OV(16,160,64)-classic; .crate SHA-256 b02207d444a731ab59635c3717b2b6e4a7f3acd67ee0301d913d901aef5f422f)",
+                "77f4b6a73f6b0468a52ccb29d0a4712dc82a7126",
+                "94acb7c2981c7d7c8f82cba38edb990d615c0a0d6aba82812382117999fed9bf",
+            ),
+            Self::UovIp => (
+                "https://github.com/jedisct1/rust-uov",
+                "uov-signatures 0.9.0 (OV(256,119,45)-classic; .crate SHA-256 b02207d444a731ab59635c3717b2b6e4a7f3acd67ee0301d913d901aef5f422f)",
+                "77f4b6a73f6b0468a52ccb29d0a4712dc82a7126",
+                "94acb7c2981c7d7c8f82cba38edb990d615c0a0d6aba82812382117999fed9bf",
+            ),
             Self::SlhDsaSha2_128s | Self::SlhDsaSha2_128f => (
                 "https://github.com/sphincs/sphincsplus",
                 "master (7ec789a)",
@@ -286,6 +340,8 @@ impl Contender {
                     bench_libfaest_sig_bytes(),
                 )
             },
+            Self::UovIs => (UOV_IS.public_key_len(), UOV_IS.secret_key_len(), UOV_IS.signature_len()),
+            Self::UovIp => (UOV_IP.public_key_len(), UOV_IP.secret_key_len(), UOV_IP.signature_len()),
             Self::SlhDsaSha2_128s => unsafe {
                 (
                     bench_slhdsa_pk_bytes(),
@@ -787,6 +843,29 @@ fn self_test_all() {
         }
         eprintln!(
             "SELF-TEST PASS: faest_em_128s_libfaest (impl={impl_name}, pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B; bidirectional cross-verify with faest-arch-opt OK)",
+            pk_b + sig_b
+        );
+    }
+
+    // 3c. UOV-Is & UOV-Ip (jedisct1/rust-uov, uov-signatures 0.9.0)
+    for (c, params) in [(Contender::UovIs, &UOV_IS), (Contender::UovIp, &UOV_IP)] {
+        let (pk_b, sk_b, sig_b) = c.sizes();
+        let (pk, sk) = params.keypair_from_seed(&seed);
+        assert_eq!(pk.as_bytes().len(), pk_b);
+        assert_eq!(sk.as_bytes().len(), sk_b);
+        let pk = UovPk::from_bytes(params, pk.as_bytes()).expect("uov pk roundtrip");
+        let sk = UovSk::from_bytes(params, sk.as_bytes()).expect("uov sk roundtrip");
+        let mut rng = BenchDetRng(0x554f_5630_3930_0001);
+        let mut sig = sk.sign(&msg, &mut rng).expect("uov sign");
+        assert_eq!(sig.len(), sig_b);
+        pk.verify(&msg, &sig).expect("uov verify ok");
+        assert!(pk.verify(&bad_msg, &sig).is_err(), "uov bad msg rejected");
+        sig[0] ^= 1;
+        assert!(pk.verify(&msg, &sig).is_err(), "uov bad sig rejected");
+        eprintln!(
+            "SELF-TEST PASS: {} ({}, pk={pk_b} B, sk={sk_b} B, sig={sig_b} B, pk+sig={} B)",
+            c.key(),
+            params.name,
             pk_b + sig_b
         );
     }
@@ -1695,6 +1774,94 @@ fn run_contender(c: Contender, batches: usize, batch_ms: u64, idle_batches: usiz
                 }
             }
         }
+        Contender::UovIs | Contender::UovIp => {
+            let params: &'static UovParams = if matches!(c, Contender::UovIs) { &UOV_IS } else { &UOV_IP };
+            let pairs: Vec<(UovPk, UovSk)> = seeds.iter().map(|s| params.keypair_from_seed(s)).collect();
+            let pks: Vec<UovPk> = pairs.iter().map(|(pk, _)| pk.clone()).collect();
+            let sks: Vec<UovSk> = pairs.iter().map(|(_, sk)| sk.clone()).collect();
+            let mut rng = BenchDetRng(0x554f_565f_4245_4e43);
+
+            // Warmup
+            for i in 0..4 {
+                let s = sks[i].sign(b"warmup", &mut rng).unwrap();
+                pks[i].verify(b"warmup", &s).unwrap();
+            }
+
+            let mut ki = 0usize;
+            let b = clocks::measure(batches, batch_ns, || {
+                let s = &seeds[ki % POOL_SIZE];
+                ki += 1;
+                black_box(params.keypair_from_seed(black_box(s)));
+            });
+            emit_batches(c.key(), "keygen", "seed", 32, &b);
+
+            for &(label, len) in sizes {
+                let msg = make_msg(len);
+                let sigs: Vec<Vec<u8>> = sks.iter().map(|sk| sk.sign(&msg, &mut rng).unwrap()).collect();
+                for (pk, sig) in pks.iter().zip(sigs.iter()) {
+                    pk.verify(&msg, sig).unwrap();
+                }
+
+                let mut si = 0usize;
+                let sb = clocks::measure(batches, batch_ns, || {
+                    let idx = si % POOL_SIZE;
+                    si += 1;
+                    black_box(sks[idx].sign(black_box(&msg), &mut rng).unwrap());
+                });
+                emit_batches(c.key(), "sign", label, len, &sb);
+
+                let mut vi = 0usize;
+                let vb = clocks::measure(batches, batch_ns, || {
+                    let idx = vi % POOL_SIZE;
+                    vi += 1;
+                    assert!(black_box(pks[idx].verify(black_box(&msg), black_box(&sigs[idx]))).is_ok());
+                });
+                emit_batches(c.key(), "verify", label, len, &vb);
+
+                if len == 64 && idle_batches > 0 {
+                    let mut isi = 0usize;
+                    let mut idx_slot = 0usize;
+                    let isb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = isi % POOL_SIZE;
+                                    isi += 1;
+                                },
+                                |idx| {
+                                    black_box(sks[*idx].sign(black_box(&msg), &mut rng).unwrap());
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "sign_idle", label, len, &isb);
+
+                    let mut ivi = 0usize;
+                    let ivb: Vec<clocks::PreparedBatch> = (0..idle_batches)
+                        .map(|_| {
+                            clocks::measure_after_gaps_prepared(
+                                1,
+                                clocks::Gap::Idle,
+                                5_000_000,
+                                &mut idx_slot,
+                                |slot| {
+                                    *slot = ivi % POOL_SIZE;
+                                    ivi += 1;
+                                },
+                                |idx| {
+                                    assert!(black_box(pks[*idx].verify(black_box(&msg), black_box(&sigs[*idx]))).is_ok());
+                                },
+                            )
+                        })
+                        .collect();
+                    emit_prepared(c.key(), "verify_idle", label, len, &ivb);
+                }
+            }
+        }
         Contender::SlhDsaSha2_128s => {
             let seed_b = unsafe { bench_slhdsa_seed_bytes() };
             let seeds48: Vec<Vec<u8>> = (0..POOL_SIZE)
@@ -2412,7 +2579,7 @@ fn main() {
     }
 
     let c = contender.expect(
-        "pass --contender blincs_128|bonsai_regular|bonsai_custody|leansphincs|ed25519|ecdsa_p256|ecdsa_secp256k1|rsa2048|ed25519_vg|ecdsa_p256_vg|ecdsa_secp256k1_vg|rsa2048_vg|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|faest_em_128s_libfaest|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
+        "pass --contender blincs_128|bonsai_regular|bonsai_custody|leansphincs|ed25519|ecdsa_p256|ecdsa_secp256k1|rsa2048|ed25519_vg|ecdsa_p256_vg|ecdsa_secp256k1_vg|rsa2048_vg|mldsa44|mldsa44_vg|fndsa512|faest_em_128s|faest_em_128s_libfaest|uov_is|uov_ip|slh_dsa_sha2_128s|slh_dsa_sha2_128f or --self-test",
     );
     if when_quiet {
         clocks::load::wait_until_quiet().expect("machine did not become quiet");
