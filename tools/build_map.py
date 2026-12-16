@@ -193,10 +193,26 @@ CONTENDER_INFO = {
         "sig_bytes": 2420,
         "wire_bytes": 3732,
     },
-    "faest_em_128s": {
-        "name": "FAEST-EM-128s",
-        "short": "FAEST-EM-128s",
+    "faest_em_128s_libfaest": {
+        "name": "FAEST-EM-128s (libfaest)",
+        "short": "FAEST (libfaest)",
         "color": "#ca8a04",
+        "param": "FAEST v3.0.0 EM-128s (Cat. 1), libfaest",
+        "impl": "jedisct1/libfaest pure C99 with runtime ISA dispatch (avx512 / vaes_avx2 / neon_sha3 / neon_aes / soft), 1 core; cross-verified bidirectionally against faest-arch-opt",
+        "version": "main (15018b7)",
+        "repo_url": "https://github.com/jedisct1/libfaest",
+        "commit": "15018b708fcc28f9698b6b8c86ed7306798b7d51",
+        "b3_tar": "ad49030f2ec0fe70b792676abac6af34b11597a8b8934a2ddd1f42789e9a4a48",
+        "assumption": "AES-128 (Even-Mansour) + VOLE-in-the-head",
+        "pk_bytes": 32,
+        "sk_bytes": 32,
+        "sig_bytes": 3466,
+        "wire_bytes": 3498,
+    },
+    "faest_em_128s": {
+        "name": "FAEST-EM-128s (faest-arch-opt)",
+        "short": "FAEST (arch-opt)",
+        "color": "#a16207",
         "param": "FAEST v3.0.0 EM-128s (Cat. 1)",
         "impl": "faest-sign/faest-arch-opt v3.0.0 (AVX2/VAES/ARMv8-crypto) + XKCP eb5244d6",
         "version": "v3.0.0 (1d83309)",
@@ -294,7 +310,8 @@ GROUPS = {
 }
 # (family, group, color, default_on)
 # Default subset: hide implementations overshadowed by a faster implementation of the same
-# algorithm (mldsa44 is overshadowed by mldsa44_vg on all 7 hosts) and hide ECDSA P-256.
+# algorithm (mldsa44 is overshadowed by mldsa44_vg, and faest_em_128s by faest_em_128s_libfaest,
+# across all 7 hosts) and hide ECDSA P-256.
 FAMILY_OF = {
     "blincs_128": ("hash", "pq-hash", "#6d28d9", True),
     "bonsai_regular": ("hash", "pq-hash", "#16a34a", True),
@@ -305,7 +322,8 @@ FAMILY_OF = {
     "fndsa512": ("lattice", "pq-other", "#ea580c", True),
     "mldsa44_vg": ("lattice", "pq-other", "#db2777", True),
     "mldsa44": ("lattice", "pq-other", "#dc2626", False),
-    "faest_em_128s": ("other", "pq-other", "#ca8a04", True),
+    "faest_em_128s_libfaest": ("other", "pq-other", "#ca8a04", True),
+    "faest_em_128s": ("other", "pq-other", "#a16207", False),
     "ed25519_vg": ("prequantum", "prequantum", "#334155", True),
     "ecdsa_secp256k1": ("prequantum", "prequantum", "#78716c", True),
     "rsa2048_vg": ("prequantum", "prequantum", "#a8a29e", True),
@@ -471,7 +489,7 @@ CORTEX_M_DATA = {
             "verify_stack": 8912,
             "note": "M4 cycles, code size (19,592 B), and stack (8,912 B Verify / 44,816 B Sign) are hardware-measured in mupq/pqm4 (ml-dsa-44 m4f; m4fstack shrinks Verify stack to 2,712 B at 3.24M cycles). M55 Helium NTT speedup (~1.9×) per Becker et al. TCHES 2022.",
         },
-        "faest_em_128s": {
+        "faest_em_128s_libfaest": {
             "m4_kind": "model",
             "m4_label": "model (ref + pqm4 aimer128s)",
             "m55_label": "model (MVE AES/GF128/Keccak)",
@@ -794,7 +812,7 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
 <p class="sub">
   Single-core, bare-metal comparison of post-quantum signature schemes across 7 CPUs (Apple M6/M4, Zen 5, Ice Lake, Zen 3, AmpereOne) plus <b>ARM Cortex-M (M4/M33 &amp; M55 Helium MVE)</b> —
   weighting <b>signature &amp; verifying-key wire size</b> alongside verification latency, signing latency, key generation, and large-message scaling.
-  Toggle groups (<b>pq-hash</b>, <b>pq-other</b>, <b>prequantum</b>) or individual algorithms in the bar below; overshadowed implementations of the same algorithm (<code>ML-DSA-44 (mldsa-native)</code>) and <code>ECDSA P-256</code> start off by default to keep the charts uncluttered.
+  Toggle groups (<b>pq-hash</b>, <b>pq-other</b>, <b>prequantum</b>) or individual algorithms in the bar below; overshadowed implementations of the same algorithm (<code>ML-DSA-44 (mldsa-native)</code> and <code>FAEST-EM-128s (faest-arch-opt)</code>) and <code>ECDSA P-256</code> start off by default to keep the charts uncluttered.
 </p>
 
 <details class="run">
@@ -963,7 +981,7 @@ const REPORT = @REPORT_JSON@;
 const ORDER = [
   "blincs_128", "bonsai_regular", "bonsai_custody", "leansphincs",
   "slh_dsa_sha2_128s", "slh_dsa_sha2_128f", "fndsa512",
-  "mldsa44_vg", "mldsa44", "faest_em_128s",
+  "mldsa44_vg", "mldsa44", "faest_em_128s_libfaest", "faest_em_128s",
   "ed25519_vg", "ecdsa_secp256k1", "rsa2048_vg", "ecdsa_p256_vg"
 ].filter(k => REPORT.contenders[k]);
 const GROUP_ORDER = ["pq-hash", "pq-other", "prequantum"];

@@ -1,7 +1,7 @@
 {
   "schema": "ssf.bench-sigs.metrics.v1",
-  "results_dir": "2026-12-11-blincs-128-0180",
-  "generated_utc": "2026-12-11T15:39:56Z",
+  "results_dir": "2026-12-16-libfaest",
+  "generated_utc": "2026-12-16T20:17:52Z",
   "canonical_url": "https://servil-software-factory.github.io/bench-sigs/metrics.json",
   "provenance": {
     "bonsai_custody": {
@@ -55,6 +55,35 @@
       "sk_bytes": "32",
       "sig_bytes": "5646",
       "wire_total_bytes": "5682",
+      "cpu": "Apple M6",
+      "governor": "unknown",
+      "wall_clock": "CLOCK_UPTIME_RAW (mach_absolute_time; stops during sleep; the raw counter, no NTP)",
+      "counter_overhead": "not measured"
+    },
+    "faest_em_128s": {
+      "source_url": "https://github.com/faest-sign/faest-arch-opt",
+      "source_version": "v3.0.0 (1d83309)",
+      "source_commit": "1d8330979cb467c54edac43ffe695da249fa3417",
+      "source_b3_tar": "ef2e8417736ffa62c2d6652e82a495d8ffe69c46a206572c59169939e53311e5",
+      "pk_bytes": "32",
+      "sk_bytes": "32",
+      "sig_bytes": "3466",
+      "wire_total_bytes": "3498",
+      "cpu": "Apple M6",
+      "governor": "unknown",
+      "wall_clock": "CLOCK_UPTIME_RAW (mach_absolute_time; stops during sleep; the raw counter, no NTP)",
+      "counter_overhead": "not measured"
+    },
+    "faest_em_128s_libfaest": {
+      "source_url": "https://github.com/jedisct1/libfaest",
+      "source_version": "main (15018b7)",
+      "source_commit": "15018b708fcc28f9698b6b8c86ed7306798b7d51",
+      "source_b3_tar": "ad49030f2ec0fe70b792676abac6af34b11597a8b8934a2ddd1f42789e9a4a48",
+      "pk_bytes": "32",
+      "sk_bytes": "32",
+      "sig_bytes": "3466",
+      "wire_total_bytes": "3498",
+      "libfaest_impl": "neon_sha3",
       "cpu": "Apple M6",
       "governor": "unknown",
       "wall_clock": "CLOCK_UPTIME_RAW (mach_absolute_time; stops during sleep; the raw counter, no NTP)",
@@ -264,31 +293,6 @@
           },
           "verify_idle": {
             "64 B": 70.312
-          }
-        },
-        "faest_em_128s": {
-          "keygen": {
-            "seed": 0.045
-          },
-          "sign": {
-            "64 B": 1817.322,
-            "1 KiB": 1913.126,
-            "64 KiB": 2401.213,
-            "1 MiB": 2574.065,
-            "16 MiB": 13964.69
-          },
-          "verify": {
-            "64 B": 1491.25,
-            "1 KiB": 1492.185,
-            "64 KiB": 1534.972,
-            "1 MiB": 2206.383,
-            "16 MiB": 13157.906
-          },
-          "sign_idle": {
-            "64 B": 2916.229
-          },
-          "verify_idle": {
-            "64 B": 8525.729
           }
         },
         "ed25519": {
@@ -515,6 +519,56 @@
           "verify_idle": {
             "64 B": 62.145
           }
+        },
+        "faest_em_128s": {
+          "keygen": {
+            "seed": 0.044
+          },
+          "sign": {
+            "64 B": 1818.964,
+            "1 KiB": 1920.481,
+            "64 KiB": 2434.326,
+            "1 MiB": 2613.328,
+            "16 MiB": 14259.882
+          },
+          "verify": {
+            "64 B": 1486.553,
+            "1 KiB": 1490.815,
+            "64 KiB": 1538.532,
+            "1 MiB": 2236.49,
+            "16 MiB": 13386.178
+          },
+          "sign_idle": {
+            "64 B": 2900.958
+          },
+          "verify_idle": {
+            "64 B": 7398.521
+          }
+        },
+        "faest_em_128s_libfaest": {
+          "keygen": {
+            "seed": 0.203
+          },
+          "sign": {
+            "64 B": 1034.797,
+            "1 KiB": 973.649,
+            "64 KiB": 1115.12,
+            "1 MiB": 1795.099,
+            "16 MiB": 14179.326
+          },
+          "verify": {
+            "64 B": 706.549,
+            "1 KiB": 709.974,
+            "64 KiB": 757.602,
+            "1 MiB": 1523.896,
+            "16 MiB": 13939.303
+          },
+          "sign_idle": {
+            "64 B": 1711.042
+          },
+          "verify_idle": {
+            "64 B": 4966.104
+          }
         }
       }
     },
@@ -720,31 +774,6 @@
           },
           "verify_idle": {
             "64 B": 100.937
-          }
-        },
-        "faest_em_128s": {
-          "keygen": {
-            "seed": 0.053
-          },
-          "sign": {
-            "64 B": 2203.675,
-            "1 KiB": 2311.4,
-            "64 KiB": 2882.49,
-            "1 MiB": 3053.237,
-            "16 MiB": 15631.823
-          },
-          "verify": {
-            "64 B": 1810.077,
-            "1 KiB": 1816.11,
-            "64 KiB": 1868.049,
-            "1 MiB": 2626.385,
-            "16 MiB": 14700.641
-          },
-          "sign_idle": {
-            "64 B": 3378.458
-          },
-          "verify_idle": {
-            "64 B": 7723.709
           }
         },
         "ed25519": {
@@ -971,6 +1000,56 @@
           "verify_idle": {
             "64 B": 67.854
           }
+        },
+        "faest_em_128s": {
+          "keygen": {
+            "seed": 0.053
+          },
+          "sign": {
+            "64 B": 2229.162,
+            "1 KiB": 2334.071,
+            "64 KiB": 2899.779,
+            "1 MiB": 3079.873,
+            "16 MiB": 15746.263
+          },
+          "verify": {
+            "64 B": 1831.843,
+            "1 KiB": 1831.514,
+            "64 KiB": 1884.709,
+            "1 MiB": 2649.178,
+            "16 MiB": 14834.884
+          },
+          "sign_idle": {
+            "64 B": 3226.146
+          },
+          "verify_idle": {
+            "64 B": 7130.292
+          }
+        },
+        "faest_em_128s_libfaest": {
+          "keygen": {
+            "seed": 0.255
+          },
+          "sign": {
+            "64 B": 1205.661,
+            "1 KiB": 1130.554,
+            "64 KiB": 1295.351,
+            "1 MiB": 2045.914,
+            "16 MiB": 15792.385
+          },
+          "verify": {
+            "64 B": 828.975,
+            "1 KiB": 831.124,
+            "64 KiB": 886.403,
+            "1 MiB": 1745.051,
+            "16 MiB": 15517.927
+          },
+          "sign_idle": {
+            "64 B": 1987.375
+          },
+          "verify_idle": {
+            "64 B": 5015.042
+          }
         }
       }
     },
@@ -1176,31 +1255,6 @@
           },
           "verify_idle": {
             "64 B": 16.706
-          }
-        },
-        "faest_em_128s": {
-          "keygen": {
-            "seed": 0.016
-          },
-          "sign": {
-            "64 B": 1337.097,
-            "1 KiB": 1375.634,
-            "64 KiB": 1648.923,
-            "1 MiB": 2786.132,
-            "16 MiB": 24418.981
-          },
-          "verify": {
-            "64 B": 1122.304,
-            "1 KiB": 1123.439,
-            "64 KiB": 1213.889,
-            "1 MiB": 2558.558,
-            "16 MiB": 24102.124
-          },
-          "sign_idle": {
-            "64 B": 1393.597
-          },
-          "verify_idle": {
-            "64 B": 1227.416
           }
         },
         "ed25519": {
@@ -1427,6 +1481,56 @@
           "verify_idle": {
             "64 B": 10.38
           }
+        },
+        "faest_em_128s": {
+          "keygen": {
+            "seed": 0.016
+          },
+          "sign": {
+            "64 B": 1335.143,
+            "1 KiB": 1378.394,
+            "64 KiB": 1651.708,
+            "1 MiB": 2797.425,
+            "16 MiB": 24604.141
+          },
+          "verify": {
+            "64 B": 1123.226,
+            "1 KiB": 1127.443,
+            "64 KiB": 1216.536,
+            "1 MiB": 2570.832,
+            "16 MiB": 24253.104
+          },
+          "sign_idle": {
+            "64 B": 1337.993
+          },
+          "verify_idle": {
+            "64 B": 1122.834
+          }
+        },
+        "faest_em_128s_libfaest": {
+          "keygen": {
+            "seed": 0.227
+          },
+          "sign": {
+            "64 B": 362.419,
+            "1 KiB": 342.175,
+            "64 KiB": 433.768,
+            "1 MiB": 1367.675,
+            "16 MiB": 16749.668
+          },
+          "verify": {
+            "64 B": 260.408,
+            "1 KiB": 261.289,
+            "64 KiB": 324.897,
+            "1 MiB": 1288.275,
+            "16 MiB": 16683.838
+          },
+          "sign_idle": {
+            "64 B": 443.231
+          },
+          "verify_idle": {
+            "64 B": 375.579
+          }
         }
       }
     },
@@ -1632,31 +1736,6 @@
           },
           "verify_idle": {
             "64 B": 14.59
-          }
-        },
-        "faest_em_128s": {
-          "keygen": {
-            "seed": 0.02
-          },
-          "sign": {
-            "64 B": 1682.707,
-            "1 KiB": 1734.102,
-            "64 KiB": 2072.682,
-            "1 MiB": 3513.718,
-            "16 MiB": 30756.582
-          },
-          "verify": {
-            "64 B": 1413.399,
-            "1 KiB": 1413.739,
-            "64 KiB": 1527.215,
-            "1 MiB": 3225.5,
-            "16 MiB": 30323.097
-          },
-          "sign_idle": {
-            "64 B": 1691.238
-          },
-          "verify_idle": {
-            "64 B": 1416.237
           }
         },
         "ed25519": {
@@ -1883,6 +1962,56 @@
           "verify_idle": {
             "64 B": 9.04
           }
+        },
+        "faest_em_128s": {
+          "keygen": {
+            "seed": 0.02
+          },
+          "sign": {
+            "64 B": 1685.765,
+            "1 KiB": 1734.421,
+            "64 KiB": 2075.001,
+            "1 MiB": 3526.831,
+            "16 MiB": 30946.934
+          },
+          "verify": {
+            "64 B": 1417.37,
+            "1 KiB": 1415.772,
+            "64 KiB": 1527.021,
+            "1 MiB": 3239.161,
+            "16 MiB": 30540.941
+          },
+          "sign_idle": {
+            "64 B": 1692.412
+          },
+          "verify_idle": {
+            "64 B": 1419.417
+          }
+        },
+        "faest_em_128s_libfaest": {
+          "keygen": {
+            "seed": 0.289
+          },
+          "sign": {
+            "64 B": 450.671,
+            "1 KiB": 426.139,
+            "64 KiB": 543.46,
+            "1 MiB": 1720.586,
+            "16 MiB": 21067.662
+          },
+          "verify": {
+            "64 B": 323.557,
+            "1 KiB": 326.833,
+            "64 KiB": 406.948,
+            "1 MiB": 1616.266,
+            "16 MiB": 20974.671
+          },
+          "sign_idle": {
+            "64 B": 388.966
+          },
+          "verify_idle": {
+            "64 B": 325.52
+          }
         }
       }
     },
@@ -2088,31 +2217,6 @@
           },
           "verify_idle": {
             "64 B": 64.309
-          }
-        },
-        "faest_em_128s": {
-          "keygen": {
-            "seed": 0.05
-          },
-          "sign": {
-            "64 B": 4499.323,
-            "1 KiB": 4662.45,
-            "64 KiB": 5659.408,
-            "1 MiB": 8160.146,
-            "16 MiB": 61534.335
-          },
-          "verify": {
-            "64 B": 3719.853,
-            "1 KiB": 3725.016,
-            "64 KiB": 3944.492,
-            "1 MiB": 7301.286,
-            "16 MiB": 60344.311
-          },
-          "sign_idle": {
-            "64 B": 4542.776
-          },
-          "verify_idle": {
-            "64 B": 3737.869
           }
         },
         "ed25519": {
@@ -2339,6 +2443,56 @@
           "verify_idle": {
             "64 B": 55.649
           }
+        },
+        "faest_em_128s": {
+          "keygen": {
+            "seed": 0.051
+          },
+          "sign": {
+            "64 B": 4506.86,
+            "1 KiB": 4664.423,
+            "64 KiB": 5660.177,
+            "1 MiB": 8163.122,
+            "16 MiB": 61528.432
+          },
+          "verify": {
+            "64 B": 3723.134,
+            "1 KiB": 3725.248,
+            "64 KiB": 3946.835,
+            "1 MiB": 7305.957,
+            "16 MiB": 60353.84
+          },
+          "sign_idle": {
+            "64 B": 4547.115
+          },
+          "verify_idle": {
+            "64 B": 3747.918
+          }
+        },
+        "faest_em_128s_libfaest": {
+          "keygen": {
+            "seed": 0.835
+          },
+          "sign": {
+            "64 B": 1473.632,
+            "1 KiB": 1377.633,
+            "64 KiB": 1714.588,
+            "1 MiB": 4732.844,
+            "16 MiB": 54192.27
+          },
+          "verify": {
+            "64 B": 1030.266,
+            "1 KiB": 1034.802,
+            "64 KiB": 1237.364,
+            "1 MiB": 4368.743,
+            "16 MiB": 53964.357
+          },
+          "sign_idle": {
+            "64 B": 1283.662
+          },
+          "verify_idle": {
+            "64 B": 1064.586
+          }
         }
       }
     },
@@ -2544,31 +2698,6 @@
           },
           "verify_idle": {
             "64 B": 42.04
-          }
-        },
-        "faest_em_128s": {
-          "keygen": {
-            "seed": 0.025
-          },
-          "sign": {
-            "64 B": 3039.821,
-            "1 KiB": 3133.803,
-            "64 KiB": 3770.655,
-            "1 MiB": 5037.41,
-            "16 MiB": 34141.822
-          },
-          "verify": {
-            "64 B": 2439.902,
-            "1 KiB": 2443.336,
-            "64 KiB": 2564.86,
-            "1 MiB": 4408.37,
-            "16 MiB": 33315.763
-          },
-          "sign_idle": {
-            "64 B": 3537.252
-          },
-          "verify_idle": {
-            "64 B": 2964.742
           }
         },
         "ed25519": {
@@ -2795,6 +2924,56 @@
           "verify_idle": {
             "64 B": 38.97
           }
+        },
+        "faest_em_128s": {
+          "keygen": {
+            "seed": 0.026
+          },
+          "sign": {
+            "64 B": 3051.314,
+            "1 KiB": 3164.047,
+            "64 KiB": 3788.934,
+            "1 MiB": 5072.397,
+            "16 MiB": 34274.145
+          },
+          "verify": {
+            "64 B": 2462.17,
+            "1 KiB": 2460.46,
+            "64 KiB": 2580.923,
+            "1 MiB": 4439.468,
+            "16 MiB": 33436.59
+          },
+          "sign_idle": {
+            "64 B": 3552.947
+          },
+          "verify_idle": {
+            "64 B": 2916.672
+          }
+        },
+        "faest_em_128s_libfaest": {
+          "keygen": {
+            "seed": 0.381
+          },
+          "sign": {
+            "64 B": 1588.794,
+            "1 KiB": 1469.285,
+            "64 KiB": 1741.842,
+            "1 MiB": 3138.407,
+            "16 MiB": 27869.228
+          },
+          "verify": {
+            "64 B": 1008.066,
+            "1 KiB": 1012.476,
+            "64 KiB": 1108.733,
+            "1 MiB": 2661.257,
+            "16 MiB": 27483.374
+          },
+          "sign_idle": {
+            "64 B": 2160.416
+          },
+          "verify_idle": {
+            "64 B": 1910.3
+          }
         }
       }
     },
@@ -3000,31 +3179,6 @@
           },
           "verify_idle": {
             "64 B": 44.8
-          }
-        },
-        "faest_em_128s": {
-          "keygen": {
-            "seed": 0.1
-          },
-          "sign": {
-            "64 B": 7238.327,
-            "1 KiB": 7655.479,
-            "64 KiB": 9937.302,
-            "1 MiB": 10963.297,
-            "16 MiB": 64901.735
-          },
-          "verify": {
-            "64 B": 5599.267,
-            "1 KiB": 5614.698,
-            "64 KiB": 5837.368,
-            "1 MiB": 9133.955,
-            "16 MiB": 61563.055
-          },
-          "sign_idle": {
-            "64 B": 7373.03
-          },
-          "verify_idle": {
-            "64 B": 5668.66
           }
         },
         "ed25519": {
@@ -3250,6 +3404,56 @@
           },
           "verify_idle": {
             "64 B": 37.34
+          }
+        },
+        "faest_em_128s": {
+          "keygen": {
+            "seed": 0.099
+          },
+          "sign": {
+            "64 B": 7236.326,
+            "1 KiB": 7678.745,
+            "64 KiB": 10017.085,
+            "1 MiB": 11046.619,
+            "16 MiB": 65113.79
+          },
+          "verify": {
+            "64 B": 5654.375,
+            "1 KiB": 5701.235,
+            "64 KiB": 5899.06,
+            "1 MiB": 9207.678,
+            "16 MiB": 61946.555
+          },
+          "sign_idle": {
+            "64 B": 7415.92
+          },
+          "verify_idle": {
+            "64 B": 5701.35
+          }
+        },
+        "faest_em_128s_libfaest": {
+          "keygen": {
+            "seed": 0.83
+          },
+          "sign": {
+            "64 B": 3236.144,
+            "1 KiB": 3031.159,
+            "64 KiB": 3518.212,
+            "1 MiB": 6555.854,
+            "16 MiB": 58423.99
+          },
+          "verify": {
+            "64 B": 2287.335,
+            "1 KiB": 2284.331,
+            "64 KiB": 2497.073,
+            "1 MiB": 5735.451,
+            "16 MiB": 57749.167
+          },
+          "sign_idle": {
+            "64 B": 2772.95
+          },
+          "verify_idle": {
+            "64 B": 2289.29
           }
         }
       }

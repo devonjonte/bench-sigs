@@ -49,7 +49,7 @@ PARETO_ID_TO_CONTENDER = {
     "bonsai": "bonsai_regular",
     "slh128s": "slh_dsa_sha2_128s",
     "slh128f": "slh_dsa_sha2_128f",
-    "faest": "faest_em_128s",
+    "faest": "faest_em_128s_libfaest",
     "mldsa": "mldsa44_vg",
     "fndsa": "fndsa512",
 }
