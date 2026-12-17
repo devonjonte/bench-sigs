@@ -31,3 +31,7 @@ opt-level = 3
 lto = "thin"
 codegen-units = 1
 
+
+[patch.crates-io]
+blake3-servil-core = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "1d9303fffa65bbc7fa8c9d5e26cc4657851035c3" }
+blake3-servil-version = { git = "https://github.com/servil-software-factory/BLAKE3", rev = "1d9303fffa65bbc7fa8c9d5e26cc4657851035c3" }
