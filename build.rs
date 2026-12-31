@@ -17,6 +17,7 @@ fn main() {
     println!("cargo:rerun-if-changed=csrc/slhdsa_sha2_128s_wrap.c");
     println!("cargo:rerun-if-changed=csrc/slhdsa_sha2_128f_wrap.c");
     println!("cargo:rerun-if-changed=csrc/fndsa512_wrap.c");
+    println!("cargo:rerun-if-changed=csrc/ox_leansphincs_wrap.c");
 
     build_mldsa44(&deps_dir, &arch);
     build_faest_em_128s(&deps_dir, &out_dir, &arch);
@@ -24,6 +25,25 @@ fn main() {
     build_slhdsa_sha2_128s(&deps_dir, &arch);
     build_slhdsa_sha2_128f(&deps_dir, &out_dir, &arch);
     build_fndsa512(&deps_dir, &arch);
+    build_ox_leansphincs(&deps_dir, &arch);
+}
+
+fn build_ox_leansphincs(deps_dir: &Path, arch: &str) {
+    let ox = deps_dir.join("wevm-ox/wasm/src");
+    let mut b = cc::Build::new();
+    b.opt_level(3)
+        .flag("-std=c11")
+        .flag("-Wno-unused-function")
+        .flag("-Wno-attributes")
+        .define("NDEBUG", None)
+        .include(&ox)
+        .file("csrc/ox_leansphincs_wrap.c");
+    if arch == "x86_64" {
+        b.flag("-march=native");
+    } else if arch == "aarch64" {
+        b.flag("-mcpu=native");
+    }
+    b.compile("ox_leansphincs");
 }
 
 fn build_libfaest_em_128s(deps_dir: &Path) {

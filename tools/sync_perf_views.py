@@ -38,14 +38,17 @@ HASH_CONTENDERS = [
     ("blincs_128", "**BLINCS**", True),
     ("bonsai_regular", "Bonsai (Regular)", False),
     ("bonsai_custody", "Bonsai (Custody)", False),
-    ("leansphincs", "leanSPHINCS", False),
+    ("bonsai_lite_regular", "Bonsai Lite (Regular)", False),
+    ("leansphincs_leanvm", "leanSPHINCS (leanVM)", False),
+    ("leansphincs_ox", "leanSPHINCS (ox)", False),
+    ("leansphincs", "leanSPHINCS (rs)", False),
     ("slh_dsa_sha2_128f", "SLH-DSA-128f", False),
     ("slh_dsa_sha2_128s", "SLH-DSA-128s", False),
 ]
 
 PARETO_ID_TO_CONTENDER = {
     "blincs": "blincs_128",
-    "leansphincs": "leansphincs",
+    "leansphincs": "leansphincs_leanvm",
     "bonsai": "bonsai_regular",
     "slh128s": "slh_dsa_sha2_128s",
     "slh128f": "slh_dsa_sha2_128f",

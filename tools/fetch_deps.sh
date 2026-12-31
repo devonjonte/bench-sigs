@@ -35,7 +35,15 @@ fi
 
 if [ ! -d "$DEPS/libfaest" ]; then
   git clone https://github.com/jedisct1/libfaest.git "$DEPS/libfaest"
-  git -C "$DEPS/libfaest" checkout 15018b708fcc28f9698b6b8c86ed7306798b7d51
 fi
+git -C "$DEPS/libfaest" fetch origin aea07033fb933525b2772014ed4db78b585de6be 2>/dev/null || git -C "$DEPS/libfaest" fetch origin --tags 2>/dev/null || true
+git -C "$DEPS/libfaest" checkout aea07033fb933525b2772014ed4db78b585de6be
+
+if [ ! -d "$DEPS/wevm-ox" ]; then
+  git clone --depth 1 --filter=blob:none --sparse https://github.com/wevm/ox.git "$DEPS/wevm-ox"
+  git -C "$DEPS/wevm-ox" sparse-checkout set wasm/src
+fi
+git -C "$DEPS/wevm-ox" fetch --depth 1 origin 2d509d9ef5e6dcdb9d3e1d63ed2150a2af80f483 2>/dev/null || true
+git -C "$DEPS/wevm-ox" checkout 2d509d9ef5e6dcdb9d3e1d63ed2150a2af80f483
 
 echo "Dependencies ready in $DEPS"

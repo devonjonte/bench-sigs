@@ -50,31 +50,50 @@ HOST_META = {
 CONTENDER_INFO = {
     "blincs_128": {
         "name": "BLINCS",
+        "scheme": "BLINCS",
         "short": "BLINCS",
+        "badge": "Hash-based",
+        "summary": "Over 1 billion signatures per key within its stated security bound.",
+        "details": [
+            "Parameter set: BLINCS Option 3 + Design X (canonical [10, 10, 14] profile).",
+            "Hash function: BLAKE3.",
+            "Claimed security: 128-bit post-quantum.",
+            "Signing bound: 2^30 per key under the stated multi-user security model.",
+            "Seed: 32 B.",
+        ],
         "color": "#6d28d9",
-        "param": "BLINCS = SLINCS-128[BLAKE3] (rev 2026-12-10-r2, [8,8,14], FORS 16×2¹¹, WOTS-MT w = 5 L = 64 S = 89, 128-bit PQ)",
-        "impl": "servil-software-factory/blincs (rev 2026-12-10-r2, 99b5a194) + official crates.io blake3-servil-core 0.18.0+249db98d (Z3-proved SME2 sep-hybrids h18/h19 + sme2_packed_tweak64_h19, fused trunc16 Merkle walkers, AVX2 packed_tweak_p9)",
-        "version": "0.1.0 (BLINCS rev 2026-12-10-r2, 99b5a194 + blake3-servil-core 0.18.0)",
+        "param": "BLINCS (Option 3 + Design X [10, 10, 14], 128-bit PQ)",
+        "impl": "servil-software-factory/blincs (main 1c4b58e0) + blake3-servil-core 0.21.0 (1 core)",
+        "version": "0.1.0 (BLINCS main 1c4b58e0 + blake3-servil-core 0.21.0)",
         "repo_url": "https://github.com/servil-software-factory/blincs",
-        "commit": "99b5a194039ebf5abdb48a085d5bd97db8f2b6a5",
-        "b3_tar": "2d77ae0bfb985487b53231d40dede78ae329348e0a48b1ead21744f3f38a34bf",
-        "assumption": "Hash-only (standard BLAKE3 keyed compression t < 2⁵⁸, 32 B folded Dual PRF, N = 16 B, ≥128-bit QROM @ U = 2⁵⁰, q ≤ 2³⁰, zero grinding)",
-        "pk_bytes": 48,
-        "sk_bytes": 64,
-        "sig_bytes": 6656,
-        "wire_bytes": 6704,
+        "commit": "1c4b58e0449fad97ede2acbd96ae958ee88d3171",
+        "b3_tar": "d7a231c9a733a4b376aa6e71a3946b6c2bf0e5f0ef240e48070491bd11f56c8f",
+        "assumption": "Hash-only (BLAKE3)",
+        "pk_bytes": 24,
+        "sk_bytes": 32,
+        "sig_bytes": 5972,
+        "wire_bytes": 5996,
     },
     "bonsai_regular": {
         "name": "Bonsai (Regular)",
+        "scheme": "Bonsai (Regular)",
         "short": "Bonsai (Reg)",
+        "badge": "Hash-based",
+        "summary": "About 2.1 million signatures per key.",
+        "details": [
+            "Parameter set: ZPQ-B2SB-160 Regular (0.5.0-alpha.2).",
+            "Hash functions: BLAKE2s and BLAKE2b (SIMD multi-lane BLAKE2s).",
+            "Signing bound: 2^21 per key.",
+            "Secret key / seed: 60 B.",
+        ],
         "color": "#16a34a",
-        "param": "ZPQ-B2SB-160 Regular (0.4.0-rc.2, BLAKE2s/2b + WOTS+C, 512 top leaves, q ≤ 2²¹)",
-        "impl": "valargroup/bonsai zpq-blake2-160 0.4.0-rc.2 (BLAKE2s FORS/XMSS parents + personalized context + zeroize, RustCrypto blake2 0.10.6, features=[\"sign\"], 1 core)",
-        "version": "zpq-blake2-160 0.4.0-rc.2 (main 8b4c6d70; default-features=false, features=[\"sign\"])",
+        "param": "ZPQ-B2SB-160 Regular (0.5.0-alpha.2)",
+        "impl": "valargroup/bonsai zpq-blake2-160 0.5.0-alpha.2 (main 56402e90, features=[\"simd\"], 1 core)",
+        "version": "zpq-blake2-160 0.5.0-alpha.2 (main 56402e90; simd)",
         "repo_url": "https://github.com/valargroup/bonsai",
-        "commit": "8b4c6d7087b2683f7feca6bfa0b8f242496d946d",
-        "b3_tar": "de91ebf2c1d3727862f3a40dbe1085afc71d825f9f8d91db1999268dd6552207",
-        "assumption": "Hash-only (BLAKE2s-256 + BLAKE2b-512, N = 20 B, q ≤ 2²¹)",
+        "commit": "56402e903c480a72564d0432d420788208465be1",
+        "b3_tar": "6cd02862a4c43dec54a4f5160d49ff490fdb49ad93780de3fe7a5f89f3dd2724",
+        "assumption": "Hash-only (BLAKE2s + BLAKE2b)",
         "pk_bytes": 40,
         "sk_bytes": 60,
         "sig_bytes": 7812,
@@ -82,40 +101,175 @@ CONTENDER_INFO = {
     },
     "bonsai_custody": {
         "name": "Bonsai (Custody)",
+        "scheme": "Bonsai (Custody)",
         "short": "Bonsai (Cust)",
+        "badge": "Hash-based",
+        "summary": "About 268 million signatures per key, with the same sizes as Regular.",
+        "details": [
+            "Parameter set: ZPQ-B2SB-160 Custody (0.5.0-alpha.2).",
+            "Hash functions: BLAKE2s and BLAKE2b (SIMD multi-lane BLAKE2s).",
+            "Signing bound: 2^28 per key.",
+            "Note: upstream ties simd to std; Custody keygen uses 1 core on Linux (taskset) and available cores on macOS.",
+            "Secret key / seed: 60 B.",
+        ],
         "color": "#15803d",
-        "param": "ZPQ-B2SB-160 Custody (0.4.0-rc.2, BLAKE2s/2b + WOTS+C, 65,536 top leaves, q ≤ 2²⁸)",
-        "impl": "valargroup/bonsai zpq-blake2-160 0.4.0-rc.2 (BLAKE2s FORS/XMSS parents + personalized context + zeroize, RustCrypto blake2 0.10.6, features=[\"sign\"], 1 core)",
-        "version": "zpq-blake2-160 0.4.0-rc.2 (main 8b4c6d70; default-features=false, features=[\"sign\"])",
+        "param": "ZPQ-B2SB-160 Custody (0.5.0-alpha.2)",
+        "impl": "valargroup/bonsai zpq-blake2-160 0.5.0-alpha.2 (main 56402e90, features=[\"simd\"])",
+        "version": "zpq-blake2-160 0.5.0-alpha.2 (main 56402e90; simd)",
         "repo_url": "https://github.com/valargroup/bonsai",
-        "commit": "8b4c6d7087b2683f7feca6bfa0b8f242496d946d",
-        "b3_tar": "de91ebf2c1d3727862f3a40dbe1085afc71d825f9f8d91db1999268dd6552207",
-        "assumption": "Hash-only (BLAKE2s-256 + BLAKE2b-512, N = 20 B, q ≤ 2²⁸)",
+        "commit": "56402e903c480a72564d0432d420788208465be1",
+        "b3_tar": "6cd02862a4c43dec54a4f5160d49ff490fdb49ad93780de3fe7a5f89f3dd2724",
+        "assumption": "Hash-only (BLAKE2s + BLAKE2b)",
         "pk_bytes": 40,
         "sk_bytes": 60,
         "sig_bytes": 7812,
         "wire_bytes": 7852,
     },
-    "leansphincs": {
-        "name": "leanSPHINCS",
-        "short": "leanSPHINCS",
-        "color": "#b45309",
-        "param": "ethereum/lean-sphincs (Keccak-256 + SHAKE256, [5,5,18] HT, FORS 16×2¹⁰, WOTS+C 36×16 S=340, Profile::Standard b=10 q ≤ 340,000; Automated b=18 q ≤ 32.6M)",
-        "impl": "symbolicsoft/leansphincs-rs 0.1.0 (#![forbid(unsafe_code)], Profile::Standard b=10, default-features=false features=[\"signing\"], 1 core). Signs a 36-byte message, so this harness hashes arbitrary messages with SHAKE256->36 B inside timed sign and verify.",
-        "version": "leansphincs 0.1.0 (symbolicsoft/leansphincs-rs @ 46689453; Profile::Standard, single-core)",
-        "repo_url": "https://github.com/symbolicsoft/leansphincs-rs",
-        "commit": "466894536bf9032231f72fb170184fa564bf1796",
-        "b3_tar": "90afb50b8a5c41abeef1f460f46961412d3c0ddf5a5fc9496539d0f838244ecb",
-        "assumption": "Hash-only (Keccak-256 + SHAKE256, N = 18 B, 143-bit RPM, q ≤ 340,000 Standard / 32.6M Automated)",
-        "caveat": "Built single-core (default-features=false, features=[\"signing\"]). Profile::Standard uses b=10 (565k Keccak KeyGen, q ≤ 340,000); Profile::Automated uses b=18 (144.7M Keccak KeyGen, q ≤ 32.6M) with identical Sign & Verify. Messages are hashed to 36 B via SHAKE256 inside timed sign and verify.",
+    "bonsai_lite_regular": {
+        "name": "Bonsai Lite (Regular)",
+        "scheme": "Bonsai Lite (Regular)",
+        "short": "Bonsai Lite (Reg)",
+        "badge": "Hash-based",
+        "summary": "Experimental Lite profile with smaller public keys and larger signatures.",
+        "details": [
+            "Parameter set: Bonsai Lite Regular (zpq-blake2-144 0.1.0-alpha.1).",
+            "Hash functions: BLAKE2s and BLAKE2b (144-bit nodes, SIMD multi-lane BLAKE2s).",
+            "Status: experimental; formal signing budget not yet finalized upstream.",
+            "Secret key / seed: 54 B.",
+        ],
+        "color": "#22c55e",
+        "param": "Bonsai Lite Regular (zpq-blake2-144 0.1.0-alpha.1)",
+        "impl": "valargroup/bonsai zpq-blake2-144 0.1.0-alpha.1 (main 56402e90, features=[\"simd\"], 1 core)",
+        "version": "zpq-blake2-144 0.1.0-alpha.1 (main 56402e90; simd)",
+        "repo_url": "https://github.com/valargroup/bonsai",
+        "commit": "56402e903c480a72564d0432d420788208465be1",
+        "b3_tar": "6cd02862a4c43dec54a4f5160d49ff490fdb49ad93780de3fe7a5f89f3dd2724",
+        "assumption": "Hash-only (BLAKE2s + BLAKE2b)",
         "pk_bytes": 36,
+        "sk_bytes": 54,
+        "sig_bytes": 8954,
+        "wire_bytes": 8990,
+    },
+    "bonsai_lite_custody": {
+        "name": "Bonsai Lite (Custody)",
+        "scheme": "Bonsai Lite (Custody)",
+        "short": "Bonsai Lite (Cust)",
+        "badge": "Hash-based",
+        "summary": "Experimental Lite Custody profile with larger top tree and same wire sizes.",
+        "details": [
+            "Parameter set: Bonsai Lite Custody (zpq-blake2-144 0.1.0-alpha.1).",
+            "Hash functions: BLAKE2s and BLAKE2b (144-bit nodes, SIMD multi-lane BLAKE2s).",
+            "Status: experimental; formal signing budget not yet finalized upstream.",
+            "Secret key / seed: 54 B.",
+        ],
+        "color": "#4ade80",
+        "param": "Bonsai Lite Custody (zpq-blake2-144 0.1.0-alpha.1)",
+        "impl": "valargroup/bonsai zpq-blake2-144 0.1.0-alpha.1 (main 56402e90, features=[\"simd\"])",
+        "version": "zpq-blake2-144 0.1.0-alpha.1 (main 56402e90; simd)",
+        "repo_url": "https://github.com/valargroup/bonsai",
+        "commit": "56402e903c480a72564d0432d420788208465be1",
+        "b3_tar": "6cd02862a4c43dec54a4f5160d49ff490fdb49ad93780de3fe7a5f89f3dd2724",
+        "assumption": "Hash-only (BLAKE2s + BLAKE2b)",
+        "pk_bytes": 36,
+        "sk_bytes": 54,
+        "sig_bytes": 8954,
+        "wire_bytes": 8990,
+    },
+    "leansphincs_leanvm": {
+        "name": "leanSPHINCS (leanVM)",
+        "scheme": "leanSPHINCS",
+        "impl_tag": "leanVM",
+        "short": "leanSPHINCS (leanVM)",
+        "badge": "Hash-based",
+        "summary": "Standard profile: 130,687 signatures per key.",
+        "details": [
+            "Parameter set: leanSPHINCS:160-v1, Standard profile.",
+            "Hash functions: Keccak-256 and SHAKE256.",
+            "Claimed security: 159-bit single-user strong unforgeability.",
+            "Alternative profile: Automated supports approximately 33.98 million signatures per key.",
+            "Implementation: leanEthereum/leanVM (Rust, runtime AVX-512 / AVX2 / NEON+SHA3 SIMD).",
+            "Seed: 32 B.",
+        ],
+        "color": "#65a30d",
+        "param": "leanSPHINCS:160-v1 (Standard profile), leanVM",
+        "impl": "leanEthereum/leanVM crates/lean_sphincs + crates/keccak256 (Rust runtime AVX-512/AVX2/NEON+SHA3, 1 core; 40 B SHAKE256 message digest inside sign/verify)",
+        "version": "lean_sphincs (leanEthereum/leanVM @ 4747573c; single-core SIMD)",
+        "repo_url": "https://github.com/leanEthereum/leanVM",
+        "commit": "4747573cd981f0cd73c042486ced6bc698fb5682",
+        "b3_tar": "49cccb04627fb2b12de17cdff65c4f1e5000380e0f012705db13ce78d7bf7356",
+        "assumption": "Hash-only (Keccak-256 + SHAKE256)",
+        "pk_bytes": 40,
         "sk_bytes": 32,
-        "sig_bytes": 5646,
-        "wire_bytes": 5682,
+        "sig_bytes": 6772,
+        "wire_bytes": 6812,
+    },
+    "leansphincs_ox": {
+        "name": "leanSPHINCS (ox)",
+        "scheme": "leanSPHINCS",
+        "impl_tag": "ox",
+        "short": "leanSPHINCS (ox)",
+        "badge": "Hash-based",
+        "summary": "Same 160-bit scheme, C99 multi-lane SIMD implementation.",
+        "details": [
+            "Parameter set: leanSPHINCS:160-v1, Standard profile (130,687 signatures per key).",
+            "Hash functions: Keccak-256 and SHAKE256.",
+            "Claimed security: 159-bit single-user strong unforgeability.",
+            "Implementation: wevm/ox (C99 compiler-vectorized multi-lane Keccak).",
+            "Seed: 32 B.",
+        ],
+        "color": "#84cc16",
+        "param": "leanSPHINCS:160-v1 (Standard profile), wevm/ox",
+        "impl": "wevm/ox wasm/src/leansphincs.c (C99 -march=native multi-lane SIMD, 1 core; cross-verified byte-for-byte with leanVM & leansphincs-rs)",
+        "version": "wevm/ox @ 2d509d9e (C99 multi-lane SIMD, single-core)",
+        "repo_url": "https://github.com/wevm/ox",
+        "commit": "2d509d9ef5e6dcdb9d3e1d63ed2150a2af80f483",
+        "b3_tar": "f30cd963d815915b80a756ab89a91aa95c8087a2cd465254a0413bb20da686b5",
+        "assumption": "Hash-only (Keccak-256 + SHAKE256)",
+        "pk_bytes": 40,
+        "sk_bytes": 32,
+        "sig_bytes": 6772,
+        "wire_bytes": 6812,
+    },
+    "leansphincs": {
+        "name": "leanSPHINCS (leansphincs-rs)",
+        "scheme": "leanSPHINCS",
+        "impl_tag": "leansphincs-rs",
+        "short": "leanSPHINCS (rs)",
+        "badge": "Hash-based",
+        "summary": "Same 160-bit scheme, small-footprint scalar Rust implementation.",
+        "details": [
+            "Parameter set: leanSPHINCS:160-v1, Standard profile (130,687 signatures per key).",
+            "Hash functions: Keccak-256 and SHAKE256.",
+            "Claimed security: 159-bit single-user strong unforgeability.",
+            "Implementation: symbolicsoft/leansphincs-rs 0.2.0 (scalar no_std Rust).",
+            "Seed: 32 B.",
+        ],
+        "color": "#4d7c0f",
+        "param": "leanSPHINCS:160-v1 (Standard profile), leansphincs-rs 0.2.0",
+        "impl": "symbolicsoft/leansphincs-rs 0.2.0 (scalar no_std Rust, 1 core; 40 B SHAKE256 message digest inside sign/verify)",
+        "version": "leansphincs 0.2.0 (symbolicsoft/leansphincs-rs @ 937ff061; scalar, single-core)",
+        "repo_url": "https://github.com/symbolicsoft/leansphincs-rs",
+        "commit": "937ff0613d46e0dec4fda80b41161f006a286ba0",
+        "b3_tar": "47e59dcd3544cfe7db1bd9460f7e6fbb58329d5467b6452331a8a6fcfb6509a1",
+        "assumption": "Hash-only (Keccak-256 + SHAKE256)",
+        "pk_bytes": 40,
+        "sk_bytes": 32,
+        "sig_bytes": 6772,
+        "wire_bytes": 6812,
     },
     "slh_dsa_sha2_128s": {
         "name": "SLH-DSA-SHA2-128s",
+        "scheme": "SLH-DSA-SHA2-128s",
         "short": "SLH-DSA-128s",
+        "badge": "Hash-based",
+        "summary": "Standardized for smaller signatures at the cost of speed.",
+        "details": [
+            "Standard: FIPS 205, SHA2-128s.",
+            "Security category: NIST 1.",
+            "Hash function: SHA-256.",
+            "Signing bound: 2^64 per key.",
+            "Secret key: 64 B.",
+        ],
         "color": "#0d9488",
         "param": "FIPS 205 SHA2-128s (Cat. 1, small)",
         "impl": "sphincs/sphincsplus (sha2-avx2 on x86-64, ref on ARM64; thash_sha2_simple)",
@@ -123,7 +277,7 @@ CONTENDER_INFO = {
         "repo_url": "https://github.com/sphincs/sphincsplus",
         "commit": "7ec789ace6874d875f4bb84cb61b81155398167e",
         "b3_tar": "752d4a6809ac304e53a3a34dc8629c1fe08d178e453c445487d23aafa77c03ec",
-        "assumption": "Hash-only (SHA-256, q ≤ 2⁶⁴)",
+        "assumption": "Hash-only (SHA-256, q <= 2^64)",
         "pk_bytes": 32,
         "sk_bytes": 64,
         "sig_bytes": 7856,
@@ -131,7 +285,17 @@ CONTENDER_INFO = {
     },
     "slh_dsa_sha2_128f": {
         "name": "SLH-DSA-SHA2-128f",
+        "scheme": "SLH-DSA-SHA2-128f",
         "short": "SLH-DSA-128f",
+        "badge": "Hash-based",
+        "summary": "Faster than 128s, but signatures are more than twice as large.",
+        "details": [
+            "Standard: FIPS 205, SHA2-128f.",
+            "Security category: NIST 1.",
+            "Hash function: SHA-256.",
+            "Signing bound: 2^64 per key.",
+            "Secret key: 64 B.",
+        ],
         "color": "#0891b2",
         "param": "FIPS 205 SHA2-128f (Cat. 1, fast)",
         "impl": "sphincs/sphincsplus (sha2-avx2 on x86-64, ref on ARM64; thash_sha2_simple)",
@@ -139,7 +303,7 @@ CONTENDER_INFO = {
         "repo_url": "https://github.com/sphincs/sphincsplus",
         "commit": "7ec789ace6874d875f4bb84cb61b81155398167e",
         "b3_tar": "752d4a6809ac304e53a3a34dc8629c1fe08d178e453c445487d23aafa77c03ec",
-        "assumption": "Hash-only (SHA-256, q ≤ 2⁶⁴)",
+        "assumption": "Hash-only (SHA-256, q <= 2^64)",
         "pk_bytes": 32,
         "sk_bytes": 64,
         "sig_bytes": 17088,
@@ -147,7 +311,17 @@ CONTENDER_INFO = {
     },
     "fndsa512": {
         "name": "FN-DSA-512 (Falcon-512)",
+        "scheme": "FN-DSA-512",
+        "impl_tag": "Falcon-512",
         "short": "FN-DSA-512",
+        "badge": "Lattice-based",
+        "summary": "Compact signatures, but secure signing is complex to implement.",
+        "details": [
+            "Benchmarked variant: Falcon-padded-512 (fixed-length padded signatures).",
+            "Security category: NIST 1.",
+            "Assumption: NTRU lattices; signing uses a floating-point FFT sampler.",
+            "Secret key: 1,281 B.",
+        ],
         "color": "#ea580c",
         "param": "Falcon-padded-512 (Cat. 1, fixed 666 B)",
         "impl": "PQClean/PQClean (falcon-padded-512: avx2 on x86-64, aarch64 NEON on ARM64)",
@@ -163,7 +337,18 @@ CONTENDER_INFO = {
     },
     "mldsa44": {
         "name": "ML-DSA-44 (mldsa-native)",
+        "scheme": "ML-DSA-44",
+        "impl_tag": "mldsa-native",
         "short": "ML-DSA-44",
+        "badge": "Lattice-based",
+        "summary": "Standardized with a balance of speed and signature size.",
+        "details": [
+            "Standard: FIPS 204, ML-DSA-44.",
+            "Security category: NIST 2.",
+            "Assumptions: Module-LWE and Module-SIS.",
+            "Implementation: pq-code-package/mldsa-native v2.1.0.",
+            "Secret key: 2,560 B.",
+        ],
         "color": "#0284c7",
         "param": "FIPS 204 ML-DSA-44 (Cat. 2)",
         "impl": "pq-code-package/mldsa-native v2.1.0 (native AVX2/AVX-512/NEON C90 + asm)",
@@ -179,14 +364,25 @@ CONTENDER_INFO = {
     },
     "mldsa44_vg": {
         "name": "ML-DSA-44 (VG)",
+        "scheme": "ML-DSA-44",
+        "impl_tag": "VG",
         "short": "ML-DSA-44 (VG)",
+        "badge": "Lattice-based",
+        "summary": "Same standardized scheme, different implementation.",
+        "details": [
+            "Standard: FIPS 204, ML-DSA-44.",
+            "Security category: NIST 2.",
+            "Assumptions: Module-LWE and Module-SIS.",
+            "Implementation: pyca/verified-garbage (Lean-verified assembly).",
+            "Secret key: 2,560 B.",
+        ],
         "color": "#db2777",
         "param": "FIPS 204 ML-DSA-44 (Cat. 2), Verified Garbage",
-        "impl": "pyca/verified-garbage, an experimental library whose assembly is proved correct in Lean; 1 core",
-        "version": "verified-garbage 0.1.0, main (ca960e35)",
+        "impl": "pyca/verified-garbage (main 4703bfa0, Lean-verified assembly, 1 core)",
+        "version": "verified-garbage 0.1.1, main (4703bfa0)",
         "repo_url": "https://github.com/pyca/verified-garbage",
-        "commit": "ca960e35dc7d360654daab8d593d1396a9f6dfcb",
-        "b3_tar": "cd52d03c1224202715f474134a83d8654595293bca78dbaf3f2356bee06b9412",
+        "commit": "4703bfa0533f4d1b98a8fc406f732eb54c6caead",
+        "b3_tar": "f068c89cd470b65bef40242c11d6ed0da6f7d40e8837ad85717ebf20182c9bad",
         "assumption": "Module-LWE / Module-SIS lattices",
         "pk_bytes": 1312,
         "sk_bytes": 2560,
@@ -195,14 +391,25 @@ CONTENDER_INFO = {
     },
     "faest_em_128s_libfaest": {
         "name": "FAEST-EM-128s (libfaest)",
+        "scheme": "FAEST-EM-128s",
+        "impl_tag": "libfaest",
         "short": "FAEST (libfaest)",
+        "badge": "AES-based",
+        "summary": "Tiny public keys, but larger signatures than ML-DSA-44.",
+        "details": [
+            "Parameter set: FAEST v3.0.0 EM-128s.",
+            "Target security category: NIST 1.",
+            "Construction: AES-128 Even-Mansour and VOLE-in-the-head.",
+            "Implementation: jedisct1/libfaest v0.1.0.",
+            "Secret key: 32 B.",
+        ],
         "color": "#ca8a04",
-        "param": "FAEST v3.0.0 EM-128s (Cat. 1), libfaest",
-        "impl": "jedisct1/libfaest pure C99 with runtime ISA dispatch (avx512 / vaes_avx2 / neon_sha3 / neon_aes / soft), 1 core; cross-verified bidirectionally against faest-arch-opt",
-        "version": "main (15018b7)",
+        "param": "FAEST v3.0.0 EM-128s (Cat. 1), libfaest v0.1.0",
+        "impl": "jedisct1/libfaest v0.1.0 pure C99 with runtime ISA dispatch (avx512 / vaes_avx2 / neon_sha3 / neon_aes / soft), 1 core",
+        "version": "v0.1.0 (aea07033)",
         "repo_url": "https://github.com/jedisct1/libfaest",
-        "commit": "15018b708fcc28f9698b6b8c86ed7306798b7d51",
-        "b3_tar": "ad49030f2ec0fe70b792676abac6af34b11597a8b8934a2ddd1f42789e9a4a48",
+        "commit": "aea07033fb933525b2772014ed4db78b585de6be",
+        "b3_tar": "be9df4d18dcd8af269c981c01a1a7add577015a8837462bad5272faabc72a915",
         "assumption": "AES-128 (Even-Mansour) + VOLE-in-the-head",
         "pk_bytes": 32,
         "sk_bytes": 32,
@@ -211,7 +418,18 @@ CONTENDER_INFO = {
     },
     "faest_em_128s": {
         "name": "FAEST-EM-128s (faest-arch-opt)",
+        "scheme": "FAEST-EM-128s",
+        "impl_tag": "faest-arch-opt",
         "short": "FAEST (arch-opt)",
+        "badge": "AES-based",
+        "summary": "Same FAEST parameter set, different implementation.",
+        "details": [
+            "Parameter set: FAEST v3.0.0 EM-128s.",
+            "Target security category: NIST 1.",
+            "Construction: AES-128 Even-Mansour and VOLE-in-the-head.",
+            "Implementation: faest-sign/faest-arch-opt v3.0.0.",
+            "Secret key: 32 B.",
+        ],
         "color": "#a16207",
         "param": "FAEST v3.0.0 EM-128s (Cat. 1)",
         "impl": "faest-sign/faest-arch-opt v3.0.0 (AVX2/VAES/ARMv8-crypto) + XKCP eb5244d6",
@@ -227,7 +445,17 @@ CONTENDER_INFO = {
     },
     "uov_is": {
         "name": "UOV-Is",
+        "scheme": "UOV-Is",
         "short": "UOV-Is",
+        "badge": "Multivariate",
+        "summary": "Tiny signatures, but a 402.5 KiB public key.",
+        "details": [
+            "Parameter set: OV(16,160,64)-classic.",
+            "Target security category: NIST 1.",
+            "Assumption: multivariate quadratic equations over GF(16).",
+            "Implementation: jedisct1/rust-uov (uov-signatures 0.9.7).",
+            "Secret key: 348,704 B.",
+        ],
         "color": "#d97706",
         "param": "OV(16,160,64)-classic (NIST Cat. 1, GF(16))",
         "impl": "jedisct1/rust-uov (uov-signatures 0.9.7, pure Rust with runtime AVX2+GFNI / AVX2 / NEON dispatch, 1 core)",
@@ -236,7 +464,6 @@ CONTENDER_INFO = {
         "commit": "6ac149a6c2fe619b8b3a0fc7845dda4ea78a5888",
         "b3_tar": "f5f39c2c8637afeb8896570d27ff9931ab695c5b4cedd7528da4939e9b01479b",
         "assumption": "Multivariate quadratic equations (MQ / UOV over GF(16))",
-        "caveat": "Tiny 96 B signatures, but classic verifying keys are 412,160 B (~402.5 KiB); toggle 'Verifying key + Signature' to compare full wire size.",
         "pk_bytes": 412160,
         "sk_bytes": 348704,
         "sig_bytes": 96,
@@ -244,7 +471,17 @@ CONTENDER_INFO = {
     },
     "uov_ip": {
         "name": "UOV-Ip",
+        "scheme": "UOV-Ip",
         "short": "UOV-Ip",
+        "badge": "Multivariate",
+        "summary": "Smaller public key than UOV-Is, but still 313.8 KiB.",
+        "details": [
+            "Parameter set: OV(256,119,45)-classic.",
+            "Target security category: NIST 1.",
+            "Assumption: multivariate quadratic equations over GF(256).",
+            "Implementation: jedisct1/rust-uov (uov-signatures 0.9.7).",
+            "Secret key: 278,087 B.",
+        ],
         "color": "#b45309",
         "param": "OV(256,119,45)-classic (NIST Cat. 1, GF(256))",
         "impl": "jedisct1/rust-uov (uov-signatures 0.9.7, pure Rust with runtime AVX2+GFNI / AVX2 / NEON dispatch, 1 core)",
@@ -253,7 +490,6 @@ CONTENDER_INFO = {
         "commit": "6ac149a6c2fe619b8b3a0fc7845dda4ea78a5888",
         "b3_tar": "f5f39c2c8637afeb8896570d27ff9931ab695c5b4cedd7528da4939e9b01479b",
         "assumption": "Multivariate quadratic equations (MQ / UOV over GF(256))",
-        "caveat": "135 B signatures and faster GF(256) ops than UOV-Is, with 321,300 B (~313.8 KiB) classic verifying keys.",
         "pk_bytes": 321300,
         "sk_bytes": 278087,
         "sig_bytes": 135,
@@ -261,16 +497,24 @@ CONTENDER_INFO = {
     },
     "ed25519_vg": {
         "name": "Ed25519",
+        "scheme": "Ed25519",
         "short": "Ed25519",
+        "badge": "Elliptic curve",
+        "summary": "Classical baseline. Not quantum-resistant.",
+        "details": [
+            "Standard: RFC 8032, EdDSA over Edwards25519.",
+            "Assumption: elliptic-curve discrete logarithm (~128-bit classical).",
+            "Implementation: pyca/verified-garbage (Lean-verified assembly).",
+            "Seed: 32 B.",
+        ],
         "color": "#475569",
         "param": "EdDSA over Curve25519 (RFC 8032), Verified Garbage, pre-quantum",
-        "impl": "pyca/verified-garbage, an experimental library whose assembly is proved correct in Lean; 1 core",
-        "version": "verified-garbage 0.1.0, main (ca960e35)",
+        "impl": "pyca/verified-garbage (main 4703bfa0, Lean-verified assembly, 1 core)",
+        "version": "verified-garbage 0.1.1, main (4703bfa0)",
         "repo_url": "https://github.com/pyca/verified-garbage",
-        "commit": "ca960e35dc7d360654daab8d593d1396a9f6dfcb",
-        "b3_tar": "cd52d03c1224202715f474134a83d8654595293bca78dbaf3f2356bee06b9412",
+        "commit": "4703bfa0533f4d1b98a8fc406f732eb54c6caead",
+        "b3_tar": "f068c89cd470b65bef40242c11d6ed0da6f7d40e8837ad85717ebf20182c9bad",
         "assumption": "Elliptic-curve discrete log (~128-bit classical)",
-        "caveat": "Pre-quantum: a large quantum computer breaks it.",
         "pk_bytes": 32,
         "sk_bytes": 32,
         "sig_bytes": 64,
@@ -278,16 +522,25 @@ CONTENDER_INFO = {
     },
     "ecdsa_p256_vg": {
         "name": "ECDSA P-256",
+        "scheme": "ECDSA P-256",
         "short": "ECDSA P-256",
+        "badge": "Elliptic curve",
+        "summary": "Classical baseline. Not quantum-resistant.",
+        "details": [
+            "Standard: FIPS 186-5, ECDSA over NIST P-256 with SHA-256.",
+            "Classical security: approximately 128 bits.",
+            "Encoding: raw fixed-width signature and uncompressed public key.",
+            "Implementation: pyca/verified-garbage (Lean-verified assembly).",
+            "Private key: 32 B.",
+        ],
         "color": "#64748b",
         "param": "ECDSA over NIST P-256 with SHA-256 (FIPS 186-5), Verified Garbage, pre-quantum",
-        "impl": "pyca/verified-garbage, an experimental library whose assembly is proved correct in Lean; 1 core; uncompressed public key, fixed-width signature, deterministic nonce (RFC 6979)",
-        "version": "verified-garbage 0.1.0, main (ca960e35)",
+        "impl": "pyca/verified-garbage (main 4703bfa0, Lean-verified assembly, 1 core)",
+        "version": "verified-garbage 0.1.1, main (4703bfa0)",
         "repo_url": "https://github.com/pyca/verified-garbage",
-        "commit": "ca960e35dc7d360654daab8d593d1396a9f6dfcb",
-        "b3_tar": "cd52d03c1224202715f474134a83d8654595293bca78dbaf3f2356bee06b9412",
+        "commit": "4703bfa0533f4d1b98a8fc406f732eb54c6caead",
+        "b3_tar": "f068c89cd470b65bef40242c11d6ed0da6f7d40e8837ad85717ebf20182c9bad",
         "assumption": "Elliptic-curve discrete log (~128-bit classical)",
-        "caveat": "Pre-quantum: a large quantum computer breaks it.",
         "pk_bytes": 65,
         "sk_bytes": 32,
         "sig_bytes": 64,
@@ -295,16 +548,25 @@ CONTENDER_INFO = {
     },
     "ecdsa_secp256k1": {
         "name": "ECDSA secp256k1",
+        "scheme": "ECDSA secp256k1",
         "short": "secp256k1",
+        "badge": "Elliptic curve",
+        "summary": "Classical blockchain baseline. Not quantum-resistant.",
+        "details": [
+            "Scheme: ECDSA over secp256k1 (~128-bit classical).",
+            "Encoding: compact signature and compressed public key.",
+            "Benchmark includes SHA-256 message hashing.",
+            "Implementation: Bitcoin Core libsecp256k1 v0.8.0 via secp256k1 0.33.1.",
+            "Private key: 32 B.",
+        ],
         "color": "#78716c",
         "param": "ECDSA over secp256k1 (Bitcoin, Ethereum), pre-quantum",
-        "impl": "Bitcoin Core's libsecp256k1 through the secp256k1 crate, 1 core; compressed public key, compact signature. It signs a 32-byte digest, so this harness hashes each message with SHA-256 inside the timed sign and verify.",
-        "version": "secp256k1 0.33.1 from crates.io (.crate SHA-256 d7f404a8dab7a7a5a631e741d8699aa9c8e1d689fc26ccf897c7187565490b69; libsecp256k1 6e2c8bc4ecdc via secp256k1-sys 0.14.1)",
+        "impl": "Bitcoin Core libsecp256k1 v0.8.0 via secp256k1 0.33.1, 1 core (SHA-256 message hash inside sign/verify)",
+        "version": "secp256k1 0.33.1 (libsecp256k1 v0.8.0)",
         "repo_url": "https://github.com/rust-bitcoin/rust-secp256k1",
         "commit": "8820a6e310be639d27ded9e3cc9bf3895fde545a",
         "b3_tar": "f41c99abc14a746965d8909596ec7152fb53439819a5f656d913d441e6ab4f59",
         "assumption": "Elliptic-curve discrete log (~128-bit classical)",
-        "caveat": "Pre-quantum: a large quantum computer breaks it. Messages are hashed with SHA-256 by this harness, inside the timings.",
         "pk_bytes": 33,
         "sk_bytes": 32,
         "sig_bytes": 64,
@@ -312,16 +574,24 @@ CONTENDER_INFO = {
     },
     "rsa2048_vg": {
         "name": "RSA-2048",
+        "scheme": "RSA-2048",
         "short": "RSA-2048",
+        "badge": "Factoring",
+        "summary": "Classical baseline. Not quantum-resistant.",
+        "details": [
+            "Scheme: RSA-2048, PKCS #1 v1.5 with SHA-256 (e = 65,537).",
+            "Classical security: approximately 112 bits.",
+            "Implementation: pyca/verified-garbage (compared against OpenSSL 4.1.1).",
+            "Private key: ~1,218 B.",
+        ],
         "color": "#a8a29e",
         "param": "RSA-2048, PKCS#1 v1.5 with SHA-256, e = 65537, Verified Garbage, pre-quantum",
-        "impl": "pyca/verified-garbage, an experimental library whose assembly is proved correct in Lean; 1 core; a fresh key per key generation",
-        "version": "verified-garbage 0.1.0, main (ca960e35)",
+        "impl": "pyca/verified-garbage (main 4703bfa0, Lean-verified assembly, 1 core; fresh key per keygen)",
+        "version": "verified-garbage 0.1.1, main (4703bfa0)",
         "repo_url": "https://github.com/pyca/verified-garbage",
-        "commit": "ca960e35dc7d360654daab8d593d1396a9f6dfcb",
-        "b3_tar": "cd52d03c1224202715f474134a83d8654595293bca78dbaf3f2356bee06b9412",
+        "commit": "4703bfa0533f4d1b98a8fc406f732eb54c6caead",
+        "b3_tar": "f068c89cd470b65bef40242c11d6ed0da6f7d40e8837ad85717ebf20182c9bad",
         "assumption": "Integer factoring (~112-bit classical)",
-        "caveat": "Pre-quantum: a large quantum computer breaks it.",
         "pk_bytes": 270,
         "sk_bytes": 1218,
         "sig_bytes": 256,
@@ -350,7 +620,11 @@ FAMILY_OF = {
     "blincs_128": ("hash", "pq-hash", "#6d28d9", True),
     "bonsai_regular": ("hash", "pq-hash", "#16a34a", True),
     "bonsai_custody": ("hash", "pq-hash", "#15803d", True),
-    "leansphincs": ("hash", "pq-hash", "#65a30d", True),
+    "bonsai_lite_regular": ("hash", "pq-hash", "#22c55e", True),
+    "bonsai_lite_custody": ("hash", "pq-hash", "#4ade80", False),
+    "leansphincs_leanvm": ("hash", "pq-hash", "#65a30d", True),
+    "leansphincs_ox": ("hash", "pq-hash", "#84cc16", False),
+    "leansphincs": ("hash", "pq-hash", "#4d7c0f", False),
     "slh_dsa_sha2_128s": ("hash", "pq-hash", "#0d9488", True),
     "slh_dsa_sha2_128f": ("hash", "pq-hash", "#0891b2", True),
     "fndsa512": ("lattice", "pq-other", "#ea580c", True),
@@ -840,15 +1114,23 @@ h3 { font-size: 13px; margin: 0 0 8px; color: var(--ink2); font-weight: 600; }
 .prof.off { opacity: 0.36; filter: grayscale(0.6); }
 .prof.off:hover { opacity: 0.6; }
 .prof-title { font-weight: 700; font-size: 14px; display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
-.prof-state { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; padding: 1px 6px; border-radius: 9px; background: #f3f4f6; color: var(--ink2); flex-shrink: 0; }
-.prof.off .prof-state { text-decoration: line-through; color: var(--muted); }
-.prof-param { font-size: 11px; color: var(--muted); font-weight: 500; margin-top: 2px; }
-.prof-meta { font-size: 12px; color: var(--ink2); margin-top: 4px; }
+.prof-impl { font-weight: 500; font-size: 12px; color: var(--muted); }
+.prof-badge { font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 9px; background: #f3f4f6; color: var(--ink2); flex-shrink: 0; white-space: nowrap; }
+.prof.off .prof-badge { text-decoration: line-through; color: var(--muted); }
+.prof-summary { font-size: 12px; color: var(--ink2); margin-top: 5px; line-height: 1.4; }
 .prof-sizes {
-  display: flex; flex-wrap: wrap; gap: 8px 12px; margin-top: 7px; padding-top: 7px;
-  border-top: 1px solid #f3f4f6; font-size: 12px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; padding-top: 7px;
+  border-top: 1px solid #f3f4f6; font-size: 11px; color: var(--muted);
 }
-.prof-sizes b { color: var(--ink); }
+.prof-sizes span { display: flex; flex-direction: column; gap: 1px; }
+.prof-sizes b { color: var(--ink); font-size: 12px; }
+.prof-details { margin-top: 7px; padding-top: 6px; border-top: 1px dashed #e5e7eb; font-size: 11.5px; color: var(--ink2); cursor: auto; }
+.prof-details summary { cursor: pointer; font-weight: 600; color: var(--muted); user-select: none; }
+.prof-details summary:hover { color: var(--ink); }
+.prof-details ul { margin: 5px 0 0 16px; padding: 0; line-height: 1.45; }
+.prof-section-note { font-size: 12px; color: var(--muted); margin: 0 0 10px; }
+.prof-subhead { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); margin: 14px 0 8px; }
+.fastest-tag { display: inline-block; font-size: 10px; font-weight: 700; color: #5b21b6; background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 9px; padding: 0 6px; margin-left: 4px; }
 
 /* Detail cards grid */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
@@ -947,7 +1229,8 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
 </div>
 
 <div class="symbol-legend" id="families" role="region" aria-label="Geometric symbol legend"></div>
-<div class="profiles" id="profiles"></div>
+<p class="prof-section-note">Click any card to show or hide that scheme in the charts. Signing budgets reflect the stated security bounds for each profile, not necessarily limits enforced by the implementation. Key + signature omits protocol framing.</p>
+<div id="profiles"></div>
 
 <h2>1. Wire footprint &amp; core 64 B latency</h2>
 <div class="two-col">
@@ -1137,7 +1420,8 @@ footer.appendix code { font-size: 10.5px; word-break: break-all; }
 <script>
 const REPORT = @REPORT_JSON@;
 const ORDER = [
-  "blincs_128", "bonsai_regular", "bonsai_custody", "leansphincs",
+  "blincs_128", "bonsai_regular", "bonsai_custody", "bonsai_lite_regular", "bonsai_lite_custody",
+  "leansphincs_leanvm", "leansphincs_ox", "leansphincs",
   "slh_dsa_sha2_128s", "slh_dsa_sha2_128f", "fndsa512",
   "mldsa44_vg", "mldsa44", "faest_em_128s_libfaest", "faest_em_128s", "uov_is", "uov_ip",
   "ed25519_vg", "ecdsa_secp256k1", "rsa2048_vg", "ecdsa_p256_vg"
@@ -1398,24 +1682,41 @@ function toggleContender(ck) {
   renderAll();
 }
 
+function renderProfileCard(ck) {
+  const info = REPORT.contenders[ck];
+  const on = state.enabled[ck];
+  const titleHtml = info.impl_tag
+    ? `${sw(info, 6)}<span>${info.scheme} <span class="prof-impl">· ${info.impl_tag}</span></span>`
+    : `${sw(info, 6)}<span>${info.scheme || info.name}</span>`;
+  const detailsItems = (info.details || []).map(item => `<li>${item}</li>`).join("");
+  const detailsHtml = detailsItems
+    ? `<details class="prof-details"><summary>Technical details</summary><ul>${detailsItems}</ul></details>`
+    : "";
+  return `<div class="prof ${on ? "" : "off"}" role="button" tabindex="0" aria-pressed="${on}" data-c="${ck}" style="--c:${info.color}" title="Click to ${on ? "hide" : "show"} ${info.short}">
+    <div class="prof-title"><span style="display:inline-flex;align-items:center">${titleHtml}</span><span class="prof-badge">${info.badge || ""}</span></div>
+    <div class="prof-summary">${info.summary || info.param}</div>
+    <div class="prof-sizes mono">
+      <span>Signature<b>${fmtBytes(info.sig_bytes)}</b></span>
+      <span>Public key<b>${fmtBytes(info.pk_bytes)}</b></span>
+      <span>Key + signature<b>${fmtBytes(info.wire_bytes)}</b></span>
+    </div>
+    ${detailsHtml}
+  </div>`;
+}
+
 function renderProfiles() {
   const el = document.getElementById("profiles");
-  el.innerHTML = ORDER.map(ck => {
-    const info = REPORT.contenders[ck];
-    const on = state.enabled[ck];
-    return `<div class="prof ${on ? "" : "off"}" role="button" tabindex="0" aria-pressed="${on}" data-c="${ck}" style="--c:${info.color}" title="Click to ${on ? "hide" : "show"} ${info.short}">
-      <div class="prof-title"><span>${sw(info, 6)}${info.name}</span><span class="prof-state">${on ? "on" : "off"}</span></div>
-      <div class="prof-param">${info.param}</div>
-      <div class="prof-meta">${info.assumption}</div>
-      ${info.caveat ? `<div class="prof-meta" style="font-style:italic">${info.caveat}</div>` : ""}
-      <div class="prof-sizes mono">
-        <span>Sig <b>${fmtBytes(info.sig_bytes)}</b></span>
-        <span>PK <b>${fmtBytes(info.pk_bytes)}</b></span>
-        <span>PK+Sig <b>${fmtBytes(info.wire_bytes)}</b></span>
-        <span>SK/Seed <b>${fmtBytes(info.sk_bytes)}</b></span>
-      </div>
-    </div>`;
-  }).join("");
+  const pq = ORDER.filter(ck => REPORT.contenders[ck].group !== "prequantum");
+  const classical = ORDER.filter(ck => REPORT.contenders[ck].group === "prequantum");
+  el.innerHTML =
+    `<div class="profiles">${pq.map(renderProfileCard).join("")}</div>` +
+    (classical.length
+      ? `<div class="prof-subhead">Classical baselines — not quantum-resistant</div><div class="profiles">${classical.map(renderProfileCard).join("")}</div>`
+      : "");
+  el.querySelectorAll(".prof-details").forEach(det => {
+    det.onclick = ev => ev.stopPropagation();
+    det.onkeydown = ev => ev.stopPropagation();
+  });
   el.querySelectorAll(".prof").forEach(card => {
     const ck = card.dataset.c;
     card.onclick = () => toggleContender(ck);
@@ -1426,6 +1727,15 @@ function renderProfiles() {
       }
     };
   });
+}
+
+function fmtRelativeTip(val, minV, fastestName) {
+  if (!(minV > 0) || val <= minV) return "Fastest selected scheme";
+  const ratio = val / minV;
+  const rStr = ratio >= 1e6 ? (ratio / 1e6).toFixed(1) + "M×"
+    : ratio >= 1e3 ? (ratio / 1e3).toFixed(1) + "k×"
+    : ratio.toFixed(1) + "×";
+  return `Takes ${rStr} as long as ${fastestName}, the fastest selected scheme`;
 }
 
 function renderHeroBars() {
@@ -1447,8 +1757,8 @@ function renderHeroBars() {
     const pkPct = Math.max((info.pk_bytes / maxWire) * 100, 1.0); // keep 32 B visibly present
     const val = state.wire === "sig" ? info.sig_bytes : info.wire_bytes;
     const extra = state.wire === "sig"
-      ? `VK ${fmtBytes(info.pk_bytes)} · VK+Sig ${fmtBytes(info.wire_bytes)} · Base64 ${fmtBytes(Math.ceil(info.sig_bytes / 3) * 4)}`
-      : `${fmtBytes(info.sig_bytes)} sig + ${fmtBytes(info.pk_bytes)} verifying key = ${fmtBytes(info.wire_bytes)}`;
+      ? `Public key ${fmtBytes(info.pk_bytes)} · Key + signature ${fmtBytes(info.wire_bytes)}`
+      : `${fmtBytes(info.sig_bytes)} signature + ${fmtBytes(info.pk_bytes)} public key = ${fmtBytes(info.wire_bytes)}`;
     const barInner = state.wire === "sig"
       ? `<div class="bar-fill solo" style="width:${(info.sig_bytes / Math.max(...cs.map(x => REPORT.contenders[x].sig_bytes))) * 100}%;background:${info.color}"></div>`
       : `<div class="bar-fill" style="width:${sigPct}%;background:${info.color}"></div><div class="bar-fill split-pk" style="left:${sigPct}%;width:${pkPct}%;background-color:${info.color}"></div>`;
@@ -1465,33 +1775,31 @@ function renderHeroBars() {
   const h = REPORT.hosts[state.host];
   document.getElementById("host-badge").textContent = `${h.meta.short} · ${h.meta.arch}`;
   const ops = [
-    ["verify", "64 B", "Verify (64 B)"],
-    ["sign", "64 B", "Sign (64 B)"],
-    ["keygen", "seed", "Keygen / Load"],
+    ["verify", "64 B", "Verify (64 B) · Lower is better · Log scale"],
+    ["sign", "64 B", "Sign (64 B) · Lower is better · Log scale"],
+    ["keygen", "seed", "Keygen / Load · Lower is better · Log scale"],
   ];
   let speedHtml = "";
   for (const [wl, pt, label] of ops) {
-    const vals = cs.map(ck => cell(state.host, wl, pt, ck)?.median_ns || 0);
-    const maxV = Math.max(...vals, 1);
-    const minV = Math.min(...vals.filter(v => v > 0));
+    const entries = cs.map(ck => ({ ck, info: REPORT.contenders[ck], d: cell(state.host, wl, pt, ck) })).filter(e => e.d && e.d.median_ns > 0);
+    if (!entries.length) continue;
+    const maxV = Math.max(...entries.map(e => e.d.median_ns), 1);
+    let best = entries[0];
+    for (const e of entries) { if (e.d.median_ns < best.d.median_ns) best = e; }
+    const minV = best.d.median_ns;
     speedHtml += `<div style="font-size:11px;font-weight:600;color:#4b5563;margin:8px 0 3px;text-transform:uppercase;letter-spacing:.03em">${label}</div>`;
-    for (const ck of cs) {
-      const info = REPORT.contenders[ck];
-      const d = cell(state.host, wl, pt, ck);
-      if (!d) continue;
+    for (const { ck, info, d } of entries) {
       // Log-scaled width so 30 us and 10 ms are both legible
       const lo = Math.log10(Math.max(minV * 0.5, 100));
       const hi = Math.log10(Math.max(maxV * 1.15, minV * 2));
       const pct = Math.max(8, Math.min(100, ((Math.log10(Math.max(d.median_ns, 1)) - lo) / (hi - lo)) * 100));
-      const ratio = d.median_ns / minV;
-      const ratioStr = ratio < 1.03 ? "fastest"
-        : ratio >= 1e6 ? (ratio / 1e6).toFixed(1) + "M×"
-        : ratio >= 1e3 ? (ratio / 1e3).toFixed(1) + "k×"
-        : ratio.toFixed(1) + "×";
-      speedHtml += `<div class="bar-row" style="margin:4px 0">
+      const isFastest = ck === best.ck;
+      const tip = fmtRelativeTip(d.median_ns, minV, best.info.short);
+      const badge = isFastest ? `<span class="fastest-tag">Fastest</span>` : "";
+      speedHtml += `<div class="bar-row" style="margin:4px 0" title="${tip}">
         <div class="bar-name">${sw(info)}${info.short}</div>
         <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${info.color}"></div></div>
-        <div class="bar-val mono"><b>${fmtTime(d.median_ns)}</b> <span style="color:#6b7280;font-size:10px">${ratioStr}</span></div>
+        <div class="bar-val mono"><b>${fmtTime(d.median_ns)}</b>${badge}</div>
       </div>`;
     }
   }
@@ -2321,21 +2629,23 @@ function renderCortexM() {
   function drawCmBars(elId, op) {
     const nsVals = cs.map(ck => (cm.schemes[ck][cycKey][op] / (mhz * 1e6)) * 1e9);
     const minV = Math.min(...nsVals.filter(v => v > 0));
+    const bestIdx = nsVals.findIndex(v => v === minV);
+    const bestName = bestIdx >= 0 ? REPORT.contenders[cs[bestIdx]].short : "";
     const maxV = Math.max(...nsVals, 1);
     const lo = Math.log10(Math.max(minV * 0.5, 1000));
     const hi = Math.log10(Math.max(maxV * 1.15, minV * 2));
     document.getElementById(elId).innerHTML = cs.map((ck, idx) => {
       const info = REPORT.contenders[ck];
       const sc = cm.schemes[ck];
-      const cyc = sc[cycKey][op];
       const ns = nsVals[idx];
       const pct = Math.max(8, Math.min(100, ((Math.log10(Math.max(ns, 1)) - lo) / (hi - lo)) * 100));
-      const ratio = ns / minV;
-      const rStr = ratio < 1.03 ? "fastest" : ratio >= 1e3 ? (ratio / 1e3).toFixed(1) + "k×" : ratio.toFixed(1) + "×";
-      return `<div class="bar-row" style="margin:5px 0">
+      const isFastest = idx === bestIdx;
+      const tip = fmtRelativeTip(ns, minV, bestName);
+      const badge = isFastest ? `<span class="fastest-tag">Fastest</span>` : "";
+      return `<div class="bar-row" style="margin:5px 0" title="${tip}">
         <div class="bar-name">${sw(info)}${info.short}</div>
         <div class="bar-track"><div class="bar-fill solo" style="width:${pct}%;background:${info.color}"></div></div>
-        <div class="bar-val mono"><b>${fmtTime(ns)}</b> <span style="color:#6b7280;font-size:10px">${rStr}</span></div>
+        <div class="bar-val mono"><b>${fmtTime(ns)}</b>${badge}</div>
       </div>`;
     }).join("");
   }

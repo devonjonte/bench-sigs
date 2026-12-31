@@ -5,21 +5,26 @@ edition = "2024"
 publish = false
 
 [dependencies]
-blincs = { git = "https://github.com/servil-software-factory/blincs", rev = "99b5a194039ebf5abdb48a085d5bd97db8f2b6a5" }
-blincs-verify = { git = "https://github.com/servil-software-factory/blincs", rev = "99b5a194039ebf5abdb48a085d5bd97db8f2b6a5" }
-zpq-blake2-160 = { git = "https://github.com/valargroup/bonsai", rev = "8b4c6d7087b2683f7feca6bfa0b8f242496d946d", default-features = false, features = ["sign"] }
-# leanSPHINCS as ethereum/lean-sphincs specifies it (36 B PK, 5,646 B sig, [5,5,18] HT, 16x2^10 FORS, WOTS+C 36x16 sum 340).
-# default-features = false, features = ["signing"] disables parallel keygen: strictly single-core, like every contender.
-leansphincs = { git = "https://github.com/symbolicsoft/leansphincs-rs", rev = "466894536bf9032231f72fb170184fa564bf1796", default-features = false, features = ["signing"] }
-# SHAKE256 of the message to 36 bytes: ethereum/lean-sphincs signs a 36-byte message, so the harness hashes longer ones first.
+blincs = { git = "https://github.com/servil-software-factory/blincs", rev = "1c4b58e0449fad97ede2acbd96ae958ee88d3171" }
+blincs-verify = { git = "https://github.com/servil-software-factory/blincs", rev = "1c4b58e0449fad97ede2acbd96ae958ee88d3171" }
+zpq-blake2-160 = { git = "https://github.com/valargroup/bonsai", rev = "56402e903c480a72564d0432d420788208465be1", default-features = false, features = ["simd"] }
+zpq-blake2-144 = { git = "https://github.com/valargroup/bonsai", rev = "56402e903c480a72564d0432d420788208465be1", default-features = false, features = ["simd"] }
+# leanSPHINCS:160-v1 (40 B PK, 6,772 B sig, [5,5,20] HT, 17x2^10 FORS, WOTS+C 40x16 sum 375).
+# symbolicsoft/leansphincs-rs: default-features = false, features = ["signing"] disables parallel keygen (1 core).
+leansphincs = { git = "https://github.com/symbolicsoft/leansphincs-rs", rev = "937ff0613d46e0dec4fda80b41161f006a286ba0", default-features = false, features = ["signing"] }
+# leanEthereum/leanVM: single-core Rust with runtime-dispatched AVX-512 / AVX2 / NEON+SHA3 multi-lane Keccak-256.
+# Note: keccak256's `std` feature is required for runtime CPU dispatch (AVX-512 / AVX2 / ARMv8.2 SHA3).
+lean_sphincs = { git = "https://github.com/leanEthereum/leanVM", rev = "4747573cd981f0cd73c042486ced6bc698fb5682" }
+keccak256 = { git = "https://github.com/leanEthereum/leanVM", rev = "4747573cd981f0cd73c042486ced6bc698fb5682", features = ["std"] }
+# SHAKE256 of the message to 40 bytes: ethereum/lean-sphincs-specs v0.3 signs a 40-byte message, so the harness hashes longer ones first.
 tiny-keccak = { version = "2", features = ["shake"] }
 # Pre-quantum baselines, in libraries most deployments use: ring (BoringSSL's assembly), OpenSSL and Bitcoin Core's libsecp256k1.
 ring = "=0.17.14"
-# RSA-2048 comes from OpenSSL, which generates keys as well as signing with them; built from source so every host runs one version.
-openssl = { version = "=0.10.82", features = ["vendored"] }
+# RSA-2048 comes from OpenSSL 4.1.1, which generates keys as well as signing with them; built from source so every host runs one version.
+openssl = { version = "=0.10.83", features = ["vendored"] }
 secp256k1 = { version = "=0.33.1", default-features = false, features = ["std"] }
 clocks = { git = "https://github.com/servil-software-factory/bench-hashes", rev = "523e5c96126cf9cc2767e50095bf9e2abbf27abf" }
-verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "ca960e35dc7d360654daab8d593d1396a9f6dfcb" }
+verified-garbage = { git = "https://github.com/pyca/verified-garbage", rev = "4703bfa0533f4d1b98a8fc406f732eb54c6caead" }
 uov-signatures = "=0.9.7"
 rand_core = "=0.10.1"
 
